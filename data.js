@@ -222,7 +222,7 @@ const PORTFOLIO_DATA = {
         {
             "id": "uiux",
             "title": "UI/UX Design",
-            "image": "assets/images/uiux-imssa-media-cover.png",
+            "image": "assets/images/uiux-imssa-media-cover.webp",
             "imagePositionX": 50,
             "imagePositionY": 50,
             "imageZoom": 1,
@@ -238,7 +238,7 @@ const PORTFOLIO_DATA = {
         {
             "id": "graphic",
             "title": "Graphic Design",
-            "image": "assets/images/graphic-design-medimate.jpeg",
+            "image": "assets/images/graphic-design-medimate.webp",
             "imagePositionX": 50,
             "imagePositionY": 50,
             "imageZoom": 1,
@@ -254,7 +254,7 @@ const PORTFOLIO_DATA = {
         {
             "id": "video",
             "title": "Video Editing",
-            "image": "assets/images/video-exposition-cover.png",
+            "image": "assets/images/video-exposition-cover.webp",
             "imagePositionX": 50,
             "imagePositionY": 50,
             "imageZoom": 1,
@@ -270,7 +270,7 @@ const PORTFOLIO_DATA = {
         {
             "id": "photography",
             "title": "Photography",
-            "image": "assets/images/IMG_7169.JPG",
+            "image": "assets/images/IMG_7169.webp",
             "imagePositionX": 50,
             "imagePositionY": 31,
             "imageZoom": 1,
@@ -289,7 +289,7 @@ const PORTFOLIO_DATA = {
             "id": 1,
             "title": "Ceylon",
             "category": "graphic",
-            "image": "assets/images/project2.png",
+            "image": "assets/images/project2.webp",
             "description": "Visual identity and editorial system for a luxury premium brand characterized by sharp, minimalist architecture and structured typography.",
             "tags": [
                 "Identity",
@@ -307,7 +307,7 @@ const PORTFOLIO_DATA = {
             "id": 2,
             "title": "Legacy in Bloom",
             "category": "uiux",
-            "image": "assets/images/project1.png",
+            "image": "assets/images/project1.webp",
             "description": "An immersive digital platform showcasing intricate design patterns and monochrome aesthetics through structured UI and UX research.",
             "tags": [
                 "Figma",
@@ -325,7 +325,7 @@ const PORTFOLIO_DATA = {
             "id": 3,
             "title": "HackX 11.0: The Startup Challenge",
             "category": "graphic",
-            "image": "assets/images/project3.png",
+            "image": "assets/images/project3.webp",
             "description": "Directed the overarching visual narrative and media assets for an inter-university startup challenge, encompassing 3D mascot design, dynamic flyer layouts, and cinematic teaser scripts.",
             "tags": [
                 "3D Design",
@@ -343,7 +343,7 @@ const PORTFOLIO_DATA = {
             "id": 4,
             "title": "Pixel Rent",
             "category": "software",
-            "image": "assets/images/project4.png",
+            "image": "assets/images/project4.webp",
             "description": "Engineered a comprehensive digital camera renting system from the ground up, highlighting the seamless integration of logical database management with structured user flows for inventory tracking.",
             "tags": [
                 "Java",
