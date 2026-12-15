@@ -3672,3 +3672,130 @@ h1, h2, h3, h4, h5, h6,
         mask-image: radial-gradient(ellipse 62% 70% at 52% 50%, #000 55%, transparent 100%);
     }
 }
+
+/* ==========================================================================
+   NEW MIXED-EFFECT PHOTOGRAPHER IMAGES
+   Cut-out photos with the warm tones, light trail, prism streak and grain baked
+   in (scratch/person_fx.py). They have transparent backgrounds, so they sit
+   straight on the warm gradients.
+   ========================================================================== */
+.hero-v2-portrait {
+    right: 2vw;
+    width: min(54vw, 82rem);
+    height: 100%;
+    -webkit-mask-image: linear-gradient(to bottom, #000 72%, transparent 98%);
+    mask-image: linear-gradient(to bottom, #000 72%, transparent 98%);
+}
+
+.hero-v2-portrait img {
+    object-fit: contain;
+    object-position: 60% 100%;
+    filter: drop-shadow(0 3rem 6rem rgba(60, 6, 0, 0.45));
+}
+
+@media (max-width: 992px) {
+    .hero-v2-portrait {
+        right: -10vw;
+        width: 90vw;
+        height: 78%;
+        top: auto;
+        opacity: 0.85;
+    }
+}
+
+@media (max-width: 600px) {
+    .hero-v2-portrait {
+        right: -22vw;
+        width: 130vw;
+        height: 58%;
+        -webkit-mask-image: linear-gradient(to bottom, #000 70%, transparent 100%);
+        mask-image: linear-gradient(to bottom, #000 70%, transparent 100%);
+    }
+
+    .hero-v2-portrait img {
+        object-position: 50% 100%;
+    }
+}
+
+/* Contact figure */
+.contact-figure {
+    position: absolute;
+    z-index: -1;
+    right: -2rem;
+    bottom: 0;
+    width: min(34%, 46rem);
+    height: 92%;
+    margin: 0;
+    pointer-events: none;
+    -webkit-mask-image: linear-gradient(to bottom, #000 75%, transparent 100%);
+    mask-image: linear-gradient(to bottom, #000 75%, transparent 100%);
+}
+
+.contact-figure img {
+    width: 100%;
+    height: 100%;
+    display: block;
+    object-fit: contain;
+    object-position: 100% 100%;
+}
+
+.contact-content-wrapper > *:not(.contact-figure) {
+    position: relative;
+}
+
+@media (max-width: 1100px) {
+    .contact-figure {
+        opacity: 0.35;
+    }
+}
+
+@media (max-width: 768px) {
+    .contact-figure {
+        position: relative;
+        z-index: 0;
+        right: auto;
+        width: 100%;
+        height: 38rem;
+        margin: 4rem auto -6rem;
+        opacity: 1;
+    }
+
+    .contact-figure img {
+        object-position: 50% 100%;
+    }
+}
+
+/* Show the photographer large, cropped around the waist like a magazine cover */
+.hero-v2-portrait {
+    overflow: hidden;
+}
+
+.hero-v2-portrait img {
+    position: absolute;
+    top: 9%;
+    right: 0;
+    width: auto;
+    height: 150%;
+    max-width: none;
+}
+
+@media (max-width: 600px) {
+    .hero-v2-portrait img {
+        top: 4%;
+        right: 50%;
+        transform: translateX(62%);
+        height: 145%;
+    }
+}
+
+@media (max-width: 600px) {
+    .hero-v2-disciplines { display: none; }
+}
+
+@media (min-width: 769px) {
+    .contact-figure {
+        right: 1rem;
+        width: min(28%, 40rem);
+        height: 100%;
+    }
+}
