@@ -2973,3 +2973,414 @@ section {
     .nav-links { display: none; }
     .mobile-nav-toggle { display: flex; }
 }
+
+/* ==========================================================================
+   WARM THEME FOR THE REST OF THE SITE
+   Warm near-black surfaces, orange accents, rounded cards and pill controls,
+   with big condensed headings that echo the hero.
+   ========================================================================== */
+:root {
+    --bg-dark: #0d0504;
+    --bg-medium: rgba(38, 14, 9, 0.62);
+    --bg-light: rgba(56, 22, 14, 0.75);
+    --text-secondary: #cdb7b0;
+    --text-muted: #8a706a;
+    --border-subtle: rgba(255, 130, 90, 0.12);
+    --border-light: rgba(255, 130, 90, 0.28);
+    --accent-glow: rgba(255, 90, 31, 0.35);
+    --accent-glow-strong: rgba(255, 90, 31, 0.7);
+    --card-radius: 2.4rem;
+}
+
+html,
+body {
+    background-color: var(--bg-dark);
+}
+
+::selection {
+    background: var(--warm-hot);
+    color: #fff;
+}
+
+:focus-visible {
+    outline-color: var(--warm-hot);
+}
+
+/* Warm glows drifting behind the dark sections */
+.smooth-scroll-wrapper > section:not(.hero-v2) {
+    position: relative;
+}
+
+.about-section::before,
+.timeline-section::before,
+.repos-section::before {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    width: 60rem;
+    height: 60rem;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(255, 70, 20, 0.16), transparent 70%);
+    pointer-events: none;
+}
+
+.about-section::before { top: -10rem; right: -20rem; }
+.timeline-section::before { top: 20%; left: -24rem; }
+.repos-section::before { bottom: -10rem; right: -16rem; }
+
+/* The lotus pattern picks up a faint ember tint */
+.brand-lotus-image {
+    filter: sepia(1) saturate(3.2) hue-rotate(-18deg) brightness(0.9);
+}
+
+/* --- Section headings --- */
+.section-title {
+    font-family: var(--font-condensed);
+    font-weight: 400;
+    font-size: clamp(4.8rem, 7vw, 9.6rem);
+    line-height: 0.92;
+    letter-spacing: 0.005em;
+    text-shadow: none;
+}
+
+.section-subtitle,
+.tools-title,
+.social-title,
+.email-label {
+    color: var(--warm-hot);
+}
+
+.section-desc,
+.contact-subtitle {
+    color: var(--text-secondary);
+    font-weight: 400;
+}
+
+.section-header-center {
+    margin-bottom: 6.4rem;
+}
+
+/* --- Story --- */
+.about-lead {
+    text-shadow: none;
+}
+
+.about-lens {
+    border-left: none;
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--card-radius);
+    background: var(--bg-medium);
+}
+
+.about-lens:hover {
+    border-color: var(--border-light);
+    background: linear-gradient(135deg, rgba(255, 90, 31, 0.12), rgba(38, 14, 9, 0.6));
+    box-shadow: 0 2rem 5rem rgba(0, 0, 0, 0.35);
+}
+
+.about-lens-title {
+    color: #fff;
+}
+
+/* --- Cards (expertise, interests, projects, repos, toolkit, email) --- */
+.skill-card,
+.project-card,
+.repo-card,
+.tools-wrapper,
+.email-banner {
+    border-radius: var(--card-radius);
+    border-color: var(--border-subtle);
+    background-color: var(--bg-medium);
+}
+
+.skill-card:hover,
+.project-card:hover,
+.repo-card:hover {
+    border-color: var(--border-light);
+    box-shadow: 0 2.4rem 6rem rgba(0, 0, 0, 0.45), 0 0 0 1px rgba(255, 90, 31, 0.08);
+}
+
+.skill-card::after,
+.repo-card::before {
+    background: linear-gradient(90deg, var(--warm-hot), var(--warm-red));
+    box-shadow: 0 0 14px var(--accent-glow);
+}
+
+.skill-icon-box {
+    width: 5.6rem;
+    height: 5.6rem;
+    display: grid;
+    place-items: center;
+    border-radius: 50%;
+    background: rgba(255, 90, 31, 0.14);
+    color: var(--warm-hot);
+}
+
+.skill-card:hover .skill-icon-box {
+    background: var(--warm-hot);
+    color: #fff;
+}
+
+.skill-focus-dot {
+    background-color: rgba(255, 90, 31, 0.55);
+}
+
+.skill-card:hover .skill-focus-dot {
+    background-color: var(--warm-hot);
+    box-shadow: 0 0 6px var(--accent-glow-strong);
+}
+
+/* Toolkit bars */
+.tool-progress-bg {
+    height: 4px;
+    border-radius: 999px;
+    background-color: rgba(255, 255, 255, 0.08);
+}
+
+.tool-progress-fill,
+.tool-item:hover .tool-progress-fill {
+    border-radius: 999px;
+    background: linear-gradient(90deg, var(--warm-red), var(--warm-hot));
+}
+
+.tool-item:hover .tool-progress-fill {
+    box-shadow: 0 0 10px var(--accent-glow-strong);
+}
+
+/* --- Timeline --- */
+.timeline-line-fill {
+    background: linear-gradient(to bottom, var(--warm-hot), var(--warm-red));
+    box-shadow: 0 0 12px var(--accent-glow-strong);
+}
+
+.timeline-marker {
+    width: 14px;
+    height: 14px;
+    border-color: var(--border-light);
+}
+
+.timeline-item.active .timeline-marker {
+    border-color: var(--warm-hot);
+    background-color: var(--warm-hot);
+    box-shadow: 0 0 0 6px rgba(255, 90, 31, 0.18), 0 0 14px var(--accent-glow-strong);
+}
+
+.timeline-year {
+    display: inline-block;
+    padding: 0.4rem 1.4rem;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.06);
+    font-size: 1.4rem;
+}
+
+.timeline-item.active .timeline-year {
+    background: var(--warm-hot);
+    color: #fff;
+    text-shadow: none;
+}
+
+/* --- Projects --- */
+.project-image-box {
+    border-radius: calc(var(--card-radius) - 0.8rem);
+    margin: 0.8rem 0.8rem 0;
+    overflow: hidden;
+}
+
+.project-tag {
+    border-color: rgba(255, 130, 90, 0.2);
+    border-radius: 999px;
+    text-transform: none;
+    letter-spacing: 0.01em;
+    font-size: 1.2rem;
+}
+
+.project-card:hover .project-tag {
+    color: #fff;
+    border-color: rgba(255, 90, 31, 0.5);
+}
+
+.portfolio-link-btn {
+    border-radius: 999px;
+    padding: 1.1rem 2rem;
+    border: none;
+    background: #fff;
+    color: var(--warm-ink);
+    font-size: 1.3rem;
+    font-weight: 600;
+    text-transform: none;
+    letter-spacing: 0.01em;
+}
+
+.portfolio-link-btn:hover {
+    background: var(--warm-hot);
+    color: #fff;
+}
+
+.portfolio-link-btn.is-disabled,
+.portfolio-link-btn.is-disabled:hover {
+    background: rgba(255, 255, 255, 0.06);
+    color: var(--text-muted);
+}
+
+/* --- Repos --- */
+.repo-icon,
+.repo-card:hover .repo-arrow,
+.repo-card:hover .repo-link-text {
+    color: var(--warm-hot);
+}
+
+/* Shared button style outside the hero becomes a pill */
+.btn {
+    border-radius: 999px;
+    text-transform: none;
+    letter-spacing: 0.01em;
+    font-size: 1.5rem;
+}
+
+.btn-secondary {
+    background: rgba(255, 255, 255, 0.06);
+    border-color: var(--border-light);
+}
+
+.btn-secondary:hover {
+    background: #fff;
+    border-color: #fff;
+    color: var(--warm-ink);
+}
+
+/* --- Contact: a warm panel that bookends the hero --- */
+.contact-section {
+    padding-bottom: 0;
+}
+
+.contact-section > .container {
+    max-width: 1440px;
+    padding: 0 clamp(1.2rem, 2vw, 2.4rem);
+}
+
+.contact-content-wrapper {
+    position: relative;
+    isolation: isolate;
+    max-width: none;
+    padding: clamp(5.6rem, 8vw, 10rem) clamp(2.4rem, 6vw, 9.6rem);
+    border-radius: 3.2rem;
+    overflow: hidden;
+    background: radial-gradient(110% 120% at 80% 10%, var(--warm-hot) 0%, var(--warm-red) 45%, var(--warm-deep) 100%);
+}
+
+.contact-content-wrapper::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    opacity: 0.2;
+    mix-blend-mode: overlay;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+.contact-header {
+    margin-bottom: 4.8rem;
+}
+
+.contact-title {
+    font-family: var(--font-condensed);
+    font-weight: 400;
+    font-size: clamp(5.6rem, 10vw, 14rem);
+    line-height: 0.9;
+    text-shadow: none;
+}
+
+.contact-subtitle {
+    color: rgba(255, 255, 255, 0.88);
+    text-shadow: none;
+}
+
+.contact-section .email-banner {
+    max-width: 880px;
+    margin: 0 auto 5.6rem;
+    border: none;
+    background: #fff;
+    color: var(--warm-ink);
+    box-shadow: 0 2.4rem 6rem rgba(70, 8, 0, 0.35);
+}
+
+.contact-section .email-banner::after {
+    background: var(--warm-hot);
+    box-shadow: none;
+}
+
+.contact-section .email-label {
+    color: var(--warm-red);
+}
+
+.contact-section .email-kind,
+.contact-section .copy-text,
+.contact-section .copy-icon {
+    color: #8a4a3c;
+    text-shadow: none;
+}
+
+.contact-section .email-address {
+    color: var(--warm-ink);
+    text-shadow: none;
+}
+
+.contact-section .email-row:hover,
+.contact-section .email-row:focus-visible {
+    background: rgba(227, 38, 15, 0.08);
+    border-color: rgba(227, 38, 15, 0.2);
+}
+
+.contact-section .social-links-container {
+    max-width: 880px;
+    margin: 0 auto;
+}
+
+.contact-section .social-title {
+    color: rgba(255, 255, 255, 0.8);
+    text-shadow: none;
+}
+
+.social-item {
+    border-radius: 999px;
+    border-color: rgba(255, 255, 255, 0.35);
+    background: rgba(255, 255, 255, 0.12);
+    color: #fff;
+    text-transform: none;
+    letter-spacing: 0.01em;
+}
+
+.social-item:hover {
+    background: #fff;
+    border-color: #fff;
+    color: var(--warm-ink);
+}
+
+/* --- Footer --- */
+.main-footer {
+    background: var(--bg-dark);
+    border-top: none;
+}
+
+.credits {
+    color: var(--warm-hot);
+}
+
+@media (max-width: 600px) {
+    .contact-content-wrapper {
+        border-radius: 2.4rem;
+    }
+
+    .section-title {
+        font-size: clamp(4.4rem, 14vw, 6.4rem);
+    }
+
+    .skill-card,
+    .project-card,
+    .repo-card,
+    .tools-wrapper,
+    .email-banner,
+    .about-lens {
+        border-radius: 2rem;
+    }
+}
