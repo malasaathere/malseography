@@ -17,7 +17,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link
-        href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=Syne:wght@500;700;800&display=swap"
+        href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@300;400;500;600&family=Syne:wght@500;700;800&display=swap"
         rel="stylesheet">
 
     <!-- Custom Style Sheet -->
@@ -109,6 +109,7 @@
                 <span class="line"></span>
             </button>
         </div>
+        <div class="scroll-progress" aria-hidden="true"></div>
     </header>
 
     <!-- Mobile Navigation Overlay -->
@@ -127,37 +128,57 @@
     <main class="smooth-scroll-wrapper">
 
         <!-- 1. HERO SECTION -->
-        <section class="hero-section" id="hero">
-            <div class="container hero-container">
-                <div class="hero-content">
-                    <div class="hero-eyebrow font-syne scroll-reveal">STEP INTO MALEESHA'S UNIVERSE</div>
-                    <h1 class="hero-title font-syne scroll-reveal">
-                        <span class="brand-name">MALSEOGRAPHY</span>
-                        <span class="personal-name text-glow">MALEESHA RAJASOORIYA</span>
-                    </h1>
-                    <p class="hero-subtitle scroll-reveal">
-                        Creating digital experiences through design, motion, and visual storytelling, backed by secure
-                        and robust software architecture.
-                    </p>
-                    <div class="hero-actions scroll-reveal">
-                        <a href="#projects" class="btn btn-primary">
-                            <span>Explore Work</span>
-                            <i data-lucide="arrow-down-right"></i>
-                        </a>
-                        <a href="#about" class="btn btn-secondary">Read Story</a>
-                    </div>
-                </div>
+        <section class="hero-v2" id="hero">
+            <div class="hero-v2-bg" aria-hidden="true">
+                <span class="hero-v2-orb hero-v2-orb-one"></span>
+                <span class="hero-v2-orb hero-v2-orb-two"></span>
+                <span class="hero-v2-grain"></span>
             </div>
 
-            <figure class="hero-portrait" aria-hidden="true">
-                <img src="assets/images/hero-portrait.webp" alt="" loading="eager" fetchpriority="high">
+            <figure class="hero-v2-portrait" aria-hidden="true">
+                <img src="assets/images/hero-photographer-fx.webp" alt="" loading="eager" fetchpriority="high">
             </figure>
 
-            <div class="hero-scroll-indicator">
-                <span class="indicator-mouse">
-                    <span class="indicator-wheel"></span>
-                </span>
-                <span class="indicator-text font-syne">SCROLL DOWN</span>
+            <div class="hero-v2-inner">
+                <div class="hero-v2-copy">
+                    <span class="hero-v2-badge">
+                        <span class="hero-v2-badge-tag">Open</span>
+                        Freelance &amp; collaborations
+                    </span>
+                    <h1 class="hero-v2-title">
+                        <span class="hero-v2-title-line">MALEESHA</span>
+                        <span class="hero-v2-title-line hero-v2-title-outline">RAJASOORIYA</span>
+                    </h1>
+                    <p class="hero-v2-subtitle">
+                        Design, motion and visual storytelling,<br class="hero-v2-br">
+                        backed by secure, well-built software.
+                    </p>
+                    <div class="hero-v2-actions">
+                        <a href="#projects" class="pill-btn pill-btn-light">
+                            <span>View work</span>
+                            <i data-lucide="arrow-up-right"></i>
+                        </a>
+                        <a href="#about" class="pill-btn pill-btn-ghost">Read story</a>
+                    </div>
+                </div>
+
+                <nav class="hero-v2-disciplines" aria-label="Disciplines">
+                    <a href="#skills" class="hero-v2-chip is-active">Design</a>
+                    <a href="#skills" class="hero-v2-chip">Motion</a>
+                    <a href="#repos" class="hero-v2-chip">Code</a>
+                </nav>
+
+                <div class="hero-v2-meta">
+                    <span class="hero-v2-meta-label">Based in</span>
+                    <span class="hero-v2-meta-value">Sri Lanka</span>
+                    <span class="hero-v2-meta-label">Studying at</span>
+                    <span class="hero-v2-meta-value">University of Kelaniya</span>
+                </div>
+
+                <a href="#about" class="hero-v2-scroll" aria-label="Scroll to the story">
+                    <span>Scroll</span>
+                    <i data-lucide="arrow-down"></i>
+                </a>
             </div>
         </section>
 
@@ -278,6 +299,9 @@
         <section class="contact-section" id="contact">
             <div class="container">
                 <div class="contact-content-wrapper">
+                    <figure class="contact-figure" aria-hidden="true">
+                        <img src="assets/images/contact-photographer-fx.webp" alt="" loading="lazy">
+                    </figure>
                     <div class="contact-header">
                         <h2 class="contact-title font-syne">LET'S SHAPE<br>SOMETHING NEW.</h2>
                         <p class="contact-subtitle">
@@ -312,10 +336,6 @@
                             <!-- Dynamic Social Links (Populated by app.js) -->
                         </div>
                     </div>
-
-                    <figure class="contact-mobile-portrait">
-                        <img src="assets/images/hero-portrait.webp" alt="Maleesha Rajasooryia working on a laptop" loading="lazy">
-                    </figure>
                 </div>
             </div>
         </section>

@@ -42,9 +42,7 @@ function initApp() {
 
     const header = document.querySelector(".main-header");
     window.addEventListener("scroll", () => {
-        const isMobile = window.matchMedia('(max-width: 768px)').matches;
-        header.style.padding = isMobile ? "0" : (window.scrollY > 50 ? "1.2rem 0" : "2.4rem 0");
-        header.style.backgroundColor = window.scrollY > 50 ? "rgba(0,0,0,0.95)" : "rgba(0,0,0,0.8)";
+        header.classList.toggle("is-scrolled", window.scrollY > 50);
     });
     document.querySelectorAll('a[href^="#"]').forEach(a => {
         a.addEventListener('click', function (e) {
@@ -407,6 +405,56 @@ function initApp() {
 
     // --- 11.6 REPO CARDS SCROLL REVEAL ---
     gsap.utils.toArray(".repo-card").forEach((el, i) => gsap.fromTo(el, { opacity: 0, y: 25 }, { opacity: 1, y: 0, duration: 0.7, delay: i * 0.12, scrollTrigger: { trigger: el, start: "top 90%", toggleActions: "play none none none" } }));
+
+
+    // --- 11.7 POLISH: staggered reveals, hero parallax, scroll progress, current-section nav ---
+    const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (!reduceMotion) {
+        [".skills-grid", ".interests-grid"].forEach(sel => {
+            const grid = document.querySelector(sel);
+            if (!grid || !grid.children.length) return;
+            gsap.fromTo(grid.children, { opacity: 0, y: 40 }, {
+                opacity: 1, y: 0, duration: 0.9, ease: "power3.out", stagger: 0.1,
+                scrollTrigger: { trigger: grid, start: "top 85%", toggleActions: "play none none none" }
+            });
+        });
+        [".tools-wrapper", ".contact-content-wrapper"].forEach(sel => {
+            const el = document.querySelector(sel);
+            if (!el) return;
+            gsap.fromTo(el, { opacity: 0, y: 50, scale: 0.97 }, {
+                opacity: 1, y: 0, scale: 1, duration: 1.1, ease: "power3.out",
+                scrollTrigger: { trigger: el, start: "top 88%", toggleActions: "play none none none" }
+            });
+        });
+        if (document.querySelector(".hero-v2")) {
+            gsap.to(".hero-v2-portrait img", { yPercent: 8, ease: "none", scrollTrigger: { trigger: ".hero-v2", start: "top top", end: "bottom top", scrub: true } });
+            gsap.to(".hero-v2-copy", { y: -60, opacity: 0.15, ease: "none", scrollTrigger: { trigger: ".hero-v2", start: "top top", end: "bottom top", scrub: true } });
+        }
+    }
+
+    const progressBar = document.querySelector(".scroll-progress");
+    const updateProgress = () => {
+        if (!progressBar) return;
+        const max = document.documentElement.scrollHeight - window.innerHeight;
+        progressBar.style.transform = `scaleX(${max > 0 ? Math.min(window.scrollY / max, 1) : 0})`;
+    };
+    window.addEventListener("scroll", updateProgress, { passive: true });
+    updateProgress();
+
+    const navLinks = Array.from(document.querySelectorAll(".nav-links .nav-link[href^='#']"));
+    const spySections = navLinks.map(l => document.querySelector(l.getAttribute("href"))).filter(Boolean);
+    if ("IntersectionObserver" in window && spySections.length) {
+        const spy = new IntersectionObserver(entries => {
+            entries.forEach(entry => {
+                if (!entry.isIntersecting) return;
+                const id = "#" + entry.target.id;
+                navLinks.forEach(l => l.classList.toggle("is-active", l.getAttribute("href") === id && !l.classList.contains("nav-btn")));
+            });
+        }, { rootMargin: "-45% 0px -50% 0px" });
+        spySections.forEach(s => spy.observe(s));
+        const hero = document.getElementById("hero");
+        if (hero) new IntersectionObserver(([e]) => { if (e.isIntersecting) navLinks.forEach(l => l.classList.remove("is-active")); }, { rootMargin: "-45% 0px -50% 0px" }).observe(hero);
+    }
 
 
     // ═══════════════════════════════════════════════════════════════════════════
