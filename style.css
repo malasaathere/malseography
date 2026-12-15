@@ -3024,6 +3024,12 @@ body {
     pointer-events: none;
 }
 
+.about-section,
+.timeline-section,
+.repos-section {
+    overflow-x: clip;
+}
+
 .about-section::before { top: -10rem; right: -20rem; }
 .timeline-section::before { top: 20%; left: -24rem; }
 .repos-section::before { bottom: -10rem; right: -16rem; }
@@ -3382,5 +3388,264 @@ body {
     .email-banner,
     .about-lens {
         border-radius: 2rem;
+    }
+}
+
+/* ==========================================================================
+   REFINEMENT PASS: softer palette, readability, transitions, micro-interactions
+   ========================================================================== */
+:root {
+    --warm-hot: #ff7a4d;
+    --warm-red: #e0472a;
+    --warm-deep: #4a1009;
+    --warm-ink: #1e0905;
+    --bg-dark: #120908;
+    --bg-medium: rgba(255, 236, 228, 0.035);
+    --bg-light: rgba(255, 236, 228, 0.06);
+    --text-secondary: #dccdc8;
+    --text-muted: #a8948e;
+    --border-subtle: rgba(255, 205, 185, 0.09);
+    --border-light: rgba(255, 160, 120, 0.3);
+    --accent-glow: rgba(255, 122, 77, 0.28);
+    --accent-glow-strong: rgba(255, 122, 77, 0.6);
+    --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Crisp text: drop the heavy black glow behind body copy */
+h1, h2, h3, h4, h5, h6,
+.hero-subtitle, .hero-eyebrow,
+.section-desc, .about-lead, .about-body,
+.timeline-desc, .project-card-desc, .skill-card-desc,
+.tool-name, .tool-percent, .nav-link, .logo-text {
+    text-shadow: none;
+}
+
+.about-body,
+.about-lens-desc,
+.skill-card-desc,
+.timeline-desc,
+.project-card-desc,
+.repo-card-desc {
+    color: var(--text-secondary);
+    line-height: 1.7;
+}
+
+.timeline-institution,
+.skill-focus-item {
+    color: var(--text-muted);
+}
+
+/* Softer, deeper hero gradient */
+.hero-v2-bg {
+    background: radial-gradient(120% 95% at 72% 36%, #ff8a57 0%, #e3502f 36%, #a8260f 68%, #4a1009 100%);
+}
+
+.hero-v2-orb-one { background: #ffa06b; opacity: 0.45; }
+.hero-v2-orb-two { background: #8f1a0b; }
+
+.hero-v2-badge-tag { color: var(--warm-red); }
+
+/* Hero melts into the dark page instead of a hard edge */
+.hero-v2 {
+    border-bottom: none;
+}
+
+.hero-v2::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: min(12vh, 12rem);
+    z-index: -1;
+    background: linear-gradient(to bottom, rgba(18, 9, 8, 0), var(--bg-dark));
+    pointer-events: none;
+}
+
+/* Let GSAP drive the hero copy after its entrance */
+.hero-v2-copy {
+    animation-fill-mode: backwards;
+}
+
+.contact-content-wrapper {
+    background: radial-gradient(110% 120% at 80% 10%, #ff8a57 0%, #e3502f 40%, #a8260f 75%, #4a1009 100%);
+}
+
+/* --- Scroll progress --- */
+.scroll-progress {
+    position: absolute;
+    left: 0;
+    bottom: -1px;
+    width: 100%;
+    height: 2px;
+    background: linear-gradient(90deg, #ffb27a, var(--warm-hot), var(--warm-red));
+    transform: scaleX(0);
+    transform-origin: left center;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.4s ease;
+}
+
+.main-header.is-scrolled .scroll-progress {
+    opacity: 1;
+}
+
+/* --- Nav: current section + smooth states --- */
+.nav-link {
+    transition: background-color 0.35s var(--ease-out), color 0.35s var(--ease-out), transform 0.35s var(--ease-out);
+}
+
+.nav-link.is-active {
+    background: #fff;
+    color: var(--warm-ink);
+}
+
+.main-header.is-scrolled .nav-link:not(.is-active):not(:hover):not(.nav-btn) {
+    background: rgba(255, 255, 255, 0.07);
+}
+
+.nav-link:active,
+.pill-btn:active,
+.btn:active,
+.hero-v2-chip:active,
+.social-item:active {
+    transform: scale(0.97);
+}
+
+/* --- Cards: lift with the individual translate property so it never fights
+       the GSAP reveal transforms --- */
+.skill-card,
+.project-card,
+.repo-card,
+.about-lens {
+    transition:
+        translate 0.5s var(--ease-out),
+        border-color 0.35s ease,
+        box-shadow 0.5s var(--ease-out),
+        background-color 0.35s ease;
+}
+
+.skill-card:hover,
+.project-card:hover,
+.repo-card:hover {
+    transform: none;
+    translate: 0 -0.8rem;
+}
+
+.about-lens:hover {
+    translate: 0.6rem 0;
+}
+
+.project-image {
+    transition: transform 0.9s var(--ease-out), filter 0.6s ease;
+}
+
+.project-card:hover .project-image {
+    transform: scale(1.05);
+}
+
+.skill-icon-box {
+    transition: background-color 0.35s ease, color 0.35s ease, transform 0.5s var(--ease-out);
+}
+
+.skill-card:hover .skill-icon-box {
+    transform: rotate(-8deg) scale(1.06);
+}
+
+/* Arrows nudge toward where they point */
+.pill-btn svg,
+.portfolio-link-btn span,
+.repo-arrow,
+.repos-explore-btn svg:last-child {
+    transition: transform 0.4s var(--ease-out);
+}
+
+.pill-btn:hover svg,
+.portfolio-link-btn:hover span,
+.repo-card:hover .repo-arrow,
+.repos-explore-btn:hover svg:last-child {
+    transform: translate(3px, -3px);
+}
+
+/* Links and buttons share one easing */
+.btn,
+.pill-btn,
+.portfolio-link-btn,
+.social-item,
+.hero-v2-chip,
+.email-banner {
+    transition:
+        background-color 0.35s var(--ease-out),
+        color 0.35s var(--ease-out),
+        border-color 0.35s var(--ease-out),
+        box-shadow 0.45s var(--ease-out),
+        transform 0.35s var(--ease-out);
+}
+
+/* --- Mobile menu: warm panel with staggered links --- */
+.mobile-nav-overlay {
+    background: radial-gradient(120% 90% at 80% 10%, #ff8a57 0%, #e3502f 40%, #a8260f 75%, #4a1009 100%);
+    clip-path: circle(0% at calc(100% - 4rem) 4rem);
+    opacity: 1;
+    transition: clip-path 0.7s var(--ease-out);
+}
+
+.mobile-nav-overlay.active {
+    clip-path: circle(150% at calc(100% - 4rem) 4rem);
+}
+
+.mobile-nav-links {
+    gap: 1.2rem;
+}
+
+.mobile-link {
+    min-width: 22rem;
+    padding: 1.4rem 3.2rem;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.12);
+    color: #fff;
+    font-family: var(--font-condensed);
+    font-weight: 400;
+    font-size: 3.2rem;
+    letter-spacing: 0.02em;
+    text-align: center;
+    opacity: 0;
+    transform: translateY(2rem);
+    transition: opacity 0.5s var(--ease-out), transform 0.5s var(--ease-out), background-color 0.3s ease, color 0.3s ease;
+}
+
+.mobile-link:hover,
+.mobile-link:focus-visible {
+    background: #fff;
+    color: var(--warm-ink);
+    text-shadow: none;
+}
+
+.mobile-nav-overlay.active .mobile-link {
+    opacity: 1;
+    transform: none;
+}
+
+.mobile-nav-overlay.active .mobile-link:nth-child(1) { transition-delay: 0.12s, 0.12s, 0s, 0s; }
+.mobile-nav-overlay.active .mobile-link:nth-child(2) { transition-delay: 0.17s, 0.17s, 0s, 0s; }
+.mobile-nav-overlay.active .mobile-link:nth-child(3) { transition-delay: 0.22s, 0.22s, 0s, 0s; }
+.mobile-nav-overlay.active .mobile-link:nth-child(4) { transition-delay: 0.27s, 0.27s, 0s, 0s; }
+.mobile-nav-overlay.active .mobile-link:nth-child(5) { transition-delay: 0.32s, 0.32s, 0s, 0s; }
+.mobile-nav-overlay.active .mobile-link:nth-child(6) { transition-delay: 0.37s, 0.37s, 0s, 0s; }
+
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        transition-duration: 0.01ms !important;
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+    }
+
+    .skill-card:hover,
+    .project-card:hover,
+    .repo-card:hover,
+    .about-lens:hover {
+        translate: none;
     }
 }
