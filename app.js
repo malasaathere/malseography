@@ -42,9 +42,7 @@ function initApp() {
 
     const header = document.querySelector(".main-header");
     window.addEventListener("scroll", () => {
-        const isMobile = window.matchMedia('(max-width: 768px)').matches;
-        header.style.padding = isMobile ? "0" : (window.scrollY > 50 ? "1.2rem 0" : "2.4rem 0");
-        header.style.backgroundColor = window.scrollY > 50 ? "rgba(0,0,0,0.95)" : "rgba(0,0,0,0.8)";
+        header.classList.toggle("is-scrolled", window.scrollY > 50);
     });
     document.querySelectorAll('a[href^="#"]').forEach(a => {
         a.addEventListener('click', function (e) {
