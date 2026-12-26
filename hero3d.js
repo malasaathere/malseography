@@ -11,7 +11,6 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { buildPlace, BASE_D } from './journey-places.js';
 import { bindOrbitInput } from './works-orbit.js';
 import { buildLake } from './lake-place.js';
-import { createButterflies } from './butterflies.js';
 
 const host = document.getElementById('world-gl');
 const stillImg = document.getElementById('world-still');
@@ -360,9 +359,36 @@ const key = new THREE.DirectionalLight(0xffe2b0, 2.2); key.position.set(3, 8, 4)
 const fill = new THREE.PointLight(0x8fe6ff, 30, 14, 2); fill.position.set(-2, -2, 3); scene.add(fill);
 
 // ---------- glowing butterflies ----------
-// the same butterflies as everywhere else on the site (butterflies.js), drifting through the clearing
-const forestFlies = createButterflies(scene, { size: 8.5, count: 4, palette: [[1, 0.84, 0.52], [1, 0.9, 0.66], [1, 0.78, 0.45]], mobile, reduce,
-    region: { c: new THREE.Vector3(0, 1.1, 0.6), r: new THREE.Vector3(3.6, 0.7, 2.2) }, near: 6, far: 26 });
+const wingTex = (() => {
+    const cv = document.createElement('canvas'); cv.width = cv.height = 128;
+    const g = cv.getContext('2d');
+    const gr = g.createRadialGradient(20, 64, 4, 40, 64, 100);
+    gr.addColorStop(0, 'rgba(255,248,215,1)'); gr.addColorStop(0.45, 'rgba(255,205,110,0.95)'); gr.addColorStop(1, 'rgba(255,170,60,0.0)');
+    g.fillStyle = gr;
+    g.beginPath(); g.moveTo(6, 64);
+    g.bezierCurveTo(30, 4, 120, -6, 118, 40); g.bezierCurveTo(116, 62, 70, 66, 40, 66);
+    g.bezierCurveTo(90, 74, 104, 112, 80, 122); g.bezierCurveTo(52, 130, 20, 96, 6, 64); g.fill();
+    g.globalCompositeOperation = 'destination-out';
+    g.strokeStyle = 'rgba(0,0,0,0.35)'; g.lineWidth = 2;
+    for (let i = 0; i < 5; i++) { g.beginPath(); g.moveTo(8, 64); g.quadraticCurveTo(50, 40 + i * 12, 110, 20 + i * 22); g.stroke(); }
+    const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; return t;
+})();
+const glowTex = radial([[0, 'rgba(255,225,160,0.9)'], [0.25, 'rgba(255,200,110,0.3)'], [1, 'rgba(0,0,0,0)']]);
+const flies = [];
+for (let i = 0; i < 3; i++) {
+    const b = new THREE.Group();
+    const wm = new THREE.MeshBasicMaterial({ map: wingTex, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, toneMapped: false, color: new THREE.Color(2.2, 1.9, 1.4) });
+    const wg = new THREE.PlaneGeometry(0.42, 0.42); wg.translate(0.21, 0, 0);
+    const L = new THREE.Mesh(wg, wm), R = new THREE.Mesh(wg, wm);
+    R.scale.x = -1;
+    const wings = new THREE.Group(); wings.add(L, R); wings.rotation.x = -1.1;
+    const gl = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false, color: new THREE.Color(1.6, 1.3, 0.9) }));
+    gl.scale.setScalar(0.9);
+    b.add(wings, gl);
+    b.userData = { L, R, ph: i * 2.1, r: 2.2 + i * 1.1, sp: 0.22 + i * 0.05, y: 0.4 + i * 0.8, sc: 0.9 - i * 0.15 };
+    b.scale.setScalar(b.userData.sc);
+    scene.add(b); flies.push(b);
+}
 
 // ---------- post: bloom for real glow, then tone mapping ----------
 const composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(1, 1, { samples: mobile ? 2 : 4, type: THREE.HalfFloatType }));
@@ -384,8 +410,7 @@ PLACES.push(
     place('star-river', [1536, 864], [590, 320, 870, 850], [720, 842], { rimDir: [0.012, -0.004], rim: [0.75, 0.95, 1.0], warmth: 0.25 }),
     place('light-rings', [1536, 864], [130, 220, 440, 740], [285, 733], { rimDir: [0.014, -0.006], rim: [1.0, 0.85, 0.6], warmth: 0.6 }),
     place('floating', [1536, 864], [420, 40, 1120, 820], [770, 480], { figK: 0.97, depthScale: 0.22, shiftX: -0.05,
-        works: (window.JOURNEY_WORKS?.projects || []),
-        extras: { butterflies: 4, palette: [[1, 0.84, 0.52], [1, 0.9, 0.66]], face: [750, 240], perches: [[875, 172, 'him'], [720, 295, 'him']] } }),
+        works: (window.JOURNEY_WORKS?.projects || []) }),
     place('recent', [1672, 941], [1180, 270, 1540, 830], [1395, 825], { rimDir: [-0.012, -0.006], warmth: 0.55 }),
     place('contact', [1672, 941], [500, 420, 1090, 941], [795, 941], { rimDir: [0.0, -0.012], rim: [1.0, 0.82, 0.5], depthScale: 0.2, warmth: 0.6, noPhoneFrame: true })
 );
@@ -565,7 +590,13 @@ function update(dt) {
         mists.forEach(m => { m.position.x = m.userData.x + Math.sin(t * 0.05 + m.userData.ph) * 2.2; m.material.opacity = m.userData.o * (0.8 + 0.2 * Math.sin(t * 0.2 + m.userData.ph)); m.quaternion.copy(camera.quaternion); });
         shafts.forEach(s => { s.material.opacity = s.userData.o * (0.7 + 0.3 * Math.sin(t * 0.3 + s.userData.ph)); });
         halo.quaternion.copy(camera.quaternion);
-        forestFlies.update(t, dt, camera, mouse);
+        flies.forEach(b => {
+            const u = b.userData, a = t * u.sp + u.ph;
+            b.position.set(Math.cos(a) * u.r * 1.3, u.y + Math.sin(a * 2.0) * 0.6, Math.sin(a) * u.r * 0.8 + 0.5);
+            const flap = Math.sin(t * 9 + u.ph * 3) * 0.9;
+            u.L.rotation.y = flap; u.R.rotation.y = -flap;
+            b.rotation.y = -a + Math.PI / 2;
+        });
     } else {
         // a place: arrive out of the light, drift slowly through the layered painting, then on into the next
         const SP = subKey && subP > 0.5 ? subReady[subKey] : null;     // inside a category's scene

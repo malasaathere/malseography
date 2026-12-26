@@ -69,7 +69,7 @@ function slab(w, h, r, thick, segX) {
 
 // the bend lives in the vertex shader, so it can follow speed without rebuilding anything
 const boxGLSL = /* glsl */`
-    float inBox(vec2 q, vec4 b) { return smoothstep(b.x, b.x + 0.04, q.x) * smoothstep(b.z, b.z - 0.04, q.x) * smoothstep(b.y, b.y + 0.04, q.y) * smoothstep(b.w, b.w - 0.04, q.y); }`;
+    float inBox(vec2 q, vec4 b) { return smoothstep(b.x - 0.04, b.x + 0.12, q.x) * smoothstep(b.z, b.z - 0.04, q.x) * smoothstep(b.y, b.y + 0.04, q.y) * smoothstep(b.w, b.w - 0.04, q.y); }`;
 const bendGLSL = /* glsl */`
     uniform float uBend, uW;
     vec3 bendPos(vec3 p, inout vec3 n) {

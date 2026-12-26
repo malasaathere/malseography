@@ -84,9 +84,11 @@ export async function buildPlace(opts) {
             // past the edge: a blurred continuation of the painting's own colours that slowly darkens, so no seam shows
             vec2 o = max(abs(vMapUv - 0.5) - 0.5, 0.0);
             float out_ = max(o.x, o.y);
-            vec3 soft = texture2D(map, uvc, 6.0).rgb;
-            diffuseColor.rgb = mix(diffuseColor.rgb, soft, smoothstep(0.0, 0.035, out_));
-            diffuseColor.rgb = mix(diffuseColor.rgb, uEdge, smoothstep(0.02, 0.2, out_) * 0.85);`);
+            vec3 soft = texture2D(map, uvc, 8.0).rgb;
+            diffuseColor.rgb = mix(diffuseColor.rgb, soft, smoothstep(0.0, 0.02, out_));
+            // and inside the last sliver of the painting, a gentle fall into the dark, so its edge never reads as a line
+            float inEdge = 1.0 - smoothstep(0.0, 0.05, min(min(vMapUv.x, 1.0 - vMapUv.x), min(vMapUv.y, 1.0 - vMapUv.y)));
+            diffuseColor.rgb = mix(diffuseColor.rgb, uEdge, max(smoothstep(0.0, 0.012, out_), pow(inEdge, 1.5) * 0.95));`);
     };
     const plate = new THREE.Mesh(geo, pmat);
     scene.add(plate);

@@ -65,7 +65,7 @@ function makeButterfly(span, col) {
     const root = new THREE.Group();       // position + heading (+z forward, +y up)
     const body = new THREE.Group(); root.add(body);
     const w = span / 2;
-    const mat = (map) => new THREE.MeshBasicMaterial({ map, color: col.clone().multiplyScalar(1.3), transparent: true, depthWrite: false,
+    const mat = (map) => new THREE.MeshBasicMaterial({ map, color: col.clone().multiplyScalar(1.05), transparent: true, depthWrite: false,
         side: THREE.DoubleSide, blending: THREE.AdditiveBlending, toneMapped: false });
     // a wing lies flat in x (span) and z (forward); its root sits on the body's axis
     const wing = (map, fwd, side) => {
@@ -90,7 +90,7 @@ function makeButterfly(span, col) {
     body.add(new THREE.LineSegments(ant, new THREE.LineBasicMaterial({ color: col.clone().multiplyScalar(0.7), transparent: true, opacity: 0.45, toneMapped: false })));
     // a soft falloff of its own light, no disc: it lights the air it passes through
     const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: TEX.glow, color: col.clone().multiplyScalar(0.5), transparent: true, depthWrite: false,
-        blending: THREE.AdditiveBlending, toneMapped: false, opacity: 0.12 }));
+        blending: THREE.AdditiveBlending, toneMapped: false, opacity: 0.08 }));
     glow.scale.setScalar(span * 2.6); root.add(glow);
     root.traverse(o => { o.renderOrder = 6; });
     root.userData = { LF, RF, LH, RH, body, glow, mats: [LF, RF, LH, RH].map(p => p.children[0].material) };
@@ -292,8 +292,12 @@ export function createButterflies(scene, o) {
         const dist = camera.position.distanceTo(d.p);
         const far = THREE.MathUtils.clamp((dist - o.near) / (o.far - o.near), 0, 1);
         const a = (1 - inside) * (1 - far * 0.6);
-        d.mats.forEach(mm => { mm.opacity = a; });
-        d.glow.material.opacity = 0.12 * a * (1 - far * 0.5);
+        tmp.copy(camera.position).sub(d.p).normalize();
+        [d.LF, d.RF, d.LH, d.RH].forEach((w, k) => {
+            w.getWorldQuaternion(q); tmp2.set(0, 1, 0).applyQuaternion(q);
+            d.mats[k].opacity = a * (0.25 + 0.75 * Math.min(1, Math.abs(tmp2.dot(tmp)) * 2.2));
+        });
+        d.glow.material.opacity = 0.08 * a * (1 - far * 0.5);
         b.visible = a > 0.01;
     }
     return { flies, update };
