@@ -4888,3 +4888,12 @@ body {
         text-align: center;
     }
 }
+.scene-expertise .scene-img { object-position: 62% 50%; }
+.scene-expertise .scene-copy { top: 34%; width: min(38%, 48rem); }
+.scene-copy .section-desc { text-align: left; margin: 0; color: rgba(232, 255, 246, 0.82); }
+@media (max-width: 700px) {
+    .scene-expertise .scene-img { object-position: 74% 50%; }
+    .scene-expertise .scene-copy { top: auto; }
+    .scene-copy .section-desc { text-align: center; }
+}
+@media (max-width: 700px) { .scene .scene-copy { width: auto !important; } }
