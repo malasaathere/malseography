@@ -4799,3 +4799,9 @@ body {
     .guide-figure { left: 88%; bottom: 23%; }
 }
 @media (max-width: 600px) { .guide-figure { left: 50%; bottom: 14.5%; width: 2.4rem; } }
+
+/* The approved character replaces the stand-in silhouette */
+.guide-figure img, .vortex-figure img { width: 100%; height: auto; display: block; }
+.guide-figure { width: clamp(3.2rem, 3vw, 4.4rem); filter: drop-shadow(0 0 1rem rgba(159, 240, 212, 0.35)) brightness(0.92); }
+.vortex-figure { width: calc(var(--size) * 0.034); filter: drop-shadow(0 0 0.8rem rgba(159, 240, 212, 0.4)); }
+@media (max-width: 600px) { .guide-figure { width: 2.8rem; } }
