@@ -5187,3 +5187,43 @@ main.smooth-scroll-wrapper > section { position: relative; z-index: 1; }
     .world-motes { display: none; }
     .js-world .scene, .js-world .orbit-stage, .js-world .scene .scene-copy > * { clip-path: none !important; opacity: 1 !important; translate: none !important; transition: none !important; }
 }
+
+/* ---------- Hero: the painted forest opening, headline in the misty light above him ---------- */
+.heaven-scene-img { object-position: 50% 50%; }
+.heaven-beams { opacity: 0.5; }
+.heaven-mist {
+    background:
+        radial-gradient(42% 36% at 50% 30%, rgba(5, 12, 10, 0.42), transparent 75%),
+        linear-gradient(to bottom, rgba(5, 8, 7, 0.55) 0%, rgba(5, 8, 7, 0) 22%, rgba(5, 8, 7, 0) 78%, var(--bg-dark) 100%) !important;
+}
+.heaven-copy::before { display: none; }
+.heaven-inner { justify-content: flex-start !important; padding-top: clamp(11rem, 14vh, 15rem) !important; }
+.heaven-copy { margin: 0 0 auto !important; }
+.heaven-eyebrow { margin-bottom: 0.8rem; color: #fff1d6; text-shadow: 0 0 1.6rem rgba(255, 205, 130, 0.5); }
+.heaven-title { font-size: clamp(4.4rem, 6.2vw, 9.6rem); }
+.heaven-title .heaven-line { display: inline; }
+.heaven-pill { margin: 0 0 0 0.25em; vertical-align: baseline; }
+.heaven-sub { margin-top: 1.8rem; font-size: clamp(1.5rem, 1.15vw, 1.8rem); }
+.heaven-sub em { display: inline; margin: 0 0 0 0.3em; font-size: 1.15em; color: #ffe7b8; }
+.heaven-actions { margin-top: 2.4rem; }
+.heaven-butterfly { top: 20%; right: 6%; }
+@media (max-width: 900px) {
+    .heaven-title .heaven-line { display: block; }
+    .heaven-pill { margin: 0.6rem 0 0; }
+}
+@media (max-width: 600px) {
+    .heaven-inner { padding-top: 10.4rem !important; }
+    .heaven-eyebrow { font-size: 2.2rem; margin-bottom: 0.4rem; }
+    .heaven-title { font-size: clamp(3.4rem, 10vw, 4.4rem); }
+    .heaven-sub { margin-top: 1.2rem; font-size: 1.4rem; line-height: 1.5; }
+    .heaven-sub em { display: none; }
+    .heaven-actions { margin-top: 1.6rem; gap: 1.6rem; }
+    .iri-btn { padding: 1.2rem 2.2rem; font-size: 1.45rem; }
+    .heaven-link { font-size: 1.7rem; }
+    .heaven-butterfly { display: none; }
+}
+@media (min-width: 901px) {
+    .heaven-title { font-size: clamp(4.4rem, 5vw, 8rem); white-space: nowrap; }
+    .heaven-butterfly { top: 34%; right: 4%; }
+}
+@media (min-width: 901px) { .heaven-butterfly { top: 52%; right: 7%; } }
