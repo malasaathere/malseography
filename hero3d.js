@@ -459,7 +459,13 @@ bindOrbitInput(document.querySelector('#projects .stage-copy'), () => orbitOf('p
     { reduce, redraw: reduce ? () => renderStill() : null, isActive: () => orbitActive === 'projects' });
 Object.keys(SUB_DEFS).forEach(key => bindOrbitInput(subEl?.querySelector('.stage-copy'), () => orbitOf(key), () => camera,
     { reduce, redraw: reduce ? () => renderStill() : null, isActive: () => orbitActive === key }));
-window.addEventListener('orbithighlight', ev => { orbitOf('projects')?.setHighlight(ev.detail?.id || null); if (reduce) renderStill(); });
+// a short pause before the ring answers, so sweeping down the list doesn't set off every row
+let hlTimer = 0;
+window.addEventListener('orbithighlight', ev => {
+    clearTimeout(hlTimer);
+    const id = ev.detail?.id || null;
+    hlTimer = setTimeout(() => { orbitOf('projects')?.setHighlight(id); if (reduce) renderStill(); }, id ? 130 : 220);
+});
 window.__orbit = { rectOf: (key, i) => orbitOf(key)?.rectOf(i, camera, innerWidth, innerHeight), focus: key => orbitOf(key)?.focus ?? 0 };
 const stages = [...document.querySelectorAll('[data-stage]')];
 

@@ -292,12 +292,13 @@ export function createOrbit({ scene, center, size, works, mobile, ar = 1.5, key 
             if (b !== S.base) { S.base = b; S.target = S.base + S.k; if (S.reduce) S.pos = S.target; }
         },
         go(i) {
+            S.soft = false;
             const cur = Math.round(S.target);
             S.target = cur + wrap(i - cur, n); S.k = S.target - S.base; S.last = performance.now();
             if (S.reduce) S.pos = S.target;
         },
-        step(d) { api.go(Math.round(S.target) + d); },
-        dragBy(d) { S.drag = true; S.pos += d; S.vel = d / Math.max(0.008, S.dt || 0.016); S.last = performance.now(); },
+        step(d) { S.soft = false; api.go(Math.round(S.target) + d); },
+        dragBy(d) { S.drag = true; S.soft = false; S.pos += d; S.vel = d / Math.max(0.008, S.dt || 0.016); S.last = performance.now(); },
         release() {
             S.drag = false;
             // a flick carries on a little, then settles on the nearest work
@@ -306,7 +307,20 @@ export function createOrbit({ scene, center, size, works, mobile, ar = 1.5, key 
             if (S.reduce) { S.pos = S.target; S.vel = 0; }
         },
         setHover(i) { S.hover = i; if (i >= 0) S.last = performance.now(); },
-        setHighlight(id) { S.highlight = id; },
+        // a category pointed at: after a short pause its works glide forward, the first one turns into focus
+        setHighlight(id) {
+            if (id === S.highlight) return;
+            S.highlight = id; S.hlT = S.time || 0;
+            if (!id) return;
+            const order = panels.map((p, i) => i).filter(i => panels[i].wk.gallery === id);
+            panels.forEach(p => { p.hlRank = order.indexOf(panels.indexOf(p)); });
+            if (order.length) {
+                // the nearest of its works, going the short way round
+                const cur = Math.round(S.target);
+                const best = order.reduce((b, i) => Math.abs(wrap(i - cur, n)) < Math.abs(wrap(b - cur, n)) ? i : b, order[0]);
+                S.soft = true; api.go(best); S.soft = true;
+            }
+        },
         setActive(a) { S.active = a; },
         pick(ndc, camera) {
             const rc = new THREE.Raycaster(); rc.setFromCamera(ndc, camera);
@@ -330,7 +344,8 @@ export function createOrbit({ scene, center, size, works, mobile, ar = 1.5, key 
             // a slow advance while nobody is touching it, paused while someone points at the works
             if (!S.reduce && S.active && !S.drag && S.hover < 0 && now - S.last > 6000) { S.last = now; api.step(1); }
             if (!S.drag && !S.reduce) {
-                const a = (S.target - S.pos) * 30 - S.vel * 10.5;
+                // a pointed-at category turns the ring slowly and evenly; a drag, key or click answers quickly
+                const a = S.soft ? (S.target - S.pos) * 9 - S.vel * 6 : (S.target - S.pos) * 30 - S.vel * 10.5;
                 S.vel += a * dt; S.pos += S.vel * dt;
             } else if (S.reduce) S.pos = S.target;
             const pos = S.pos, speed = Math.min(1, Math.abs(S.vel) * 0.25);
@@ -349,7 +364,11 @@ export function createOrbit({ scene, center, size, works, mobile, ar = 1.5, key 
             qFocus.copy(camQ).multiply(new THREE.Quaternion().setFromEuler(e));
 
             const fwdC = camera.position.clone().sub(C).setY(0).normalize();
-            const hl = S.highlight;
+            const hl = S.highlight; S.time = t;
+            // the highlight eases in and out over about a second, each matching work a little after the last
+            S.hlAny = THREE.MathUtils.clamp((S.hlAny || 0) + (hl ? 1 : -1) * dt / 0.9, 0, 1);
+            if (S.reduce) S.hlAny = hl ? 1 : 0;
+            const hlE = ss(0, 1, S.hlAny);
             let gsum = 0; const gcol = new THREE.Color(0, 0, 0);
             let handLift = 0, fMax = 0, fP = null;
             panels.forEach((p, i) => {
@@ -364,20 +383,25 @@ export function createOrbit({ scene, center, size, works, mobile, ar = 1.5, key 
                 // passing under his open hand, a work lifts a little and brightens, as if he were presenting it
                 let lift = 0;
                 if (hand) { const dx = (ringPos.x - hand.x) / (Rx * 0.32); lift = Math.exp(-dx * dx) * (1 - f); ringPos.y += lift * H * 0.45; handLift = Math.max(handLift, lift); }
-                const match = hl && (p.wk.gallery === hl || (hl === 'cases' && p.wk.caseStudy != null));
-                if (match) ringPos.lerp(camera.position, 0.12).y += fh * 0.03;
+                const want = hl && p.wk.gallery === hl && t - S.hlT > 0.1 * Math.max(0, p.hlRank || 0) ? 1 : 0;
+                p.hlL = THREE.MathUtils.clamp((p.hlL || 0) + (want ? 1 : -1) * dt / 1.0, 0, 1);
+                if (S.reduce) p.hlL = want;
+                const m = ss(0, 1, p.hlL) * (1 - f);           // how far this work has come forward
+                const dim = hlE * (1 - m) * (1 - f);          // the others step back as gently
+                ringPos.lerp(camera.position, 0.05 * m).y += fh * 0.02 * m;
+                const match = m > 0.5;
                 // turned mostly to us, with a little yaw along the ring
                 qRing.copy(camQ).multiply(new THREE.Quaternion().setFromEuler(e.set(0, -Math.sin(th) * 0.45, 0)));
                 p.g.position.lerpVectors(ringPos, fPos, f);
                 p.g.quaternion.slerpQuaternions(qRing, qFocus, f);
-                const rs = (0.8 + 0.32 * front) * (match ? 1.3 : hl ? 0.85 : 1);
+                const rs = (0.8 + 0.32 * front) * (1 + 0.08 * m - 0.1 * dim);
                 p.g.scale.setScalar(THREE.MathUtils.lerp(rs, fScale, f));
                 let light = 0.36 + 0.36 * front;
-                if (hl) light *= match ? 1.4 : 0.38;
+                light *= (1 + 0.35 * m) * (1 - 0.45 * dim);
                 if (S.hover === i) light += 0.1;
                 light += lift * 0.3;
                 p.shared.uLight.value = THREE.MathUtils.lerp(light, 1.0, f);
-                p.cu.uMist.value = (0.12 + 0.45 * (1 - front)) * (1 - f) * (match ? 0.4 : 1);
+                p.cu.uMist.value = (0.12 + 0.45 * (1 - front)) * (1 - f) * (1 - 0.6 * m) + 0.25 * dim;
                 if (sun) {
                     tmp.copy(sun).project(camera); fwd2.copy(p.g.position).project(camera);
                     p.cu.uSun.value.set((tmp.x - fwd2.x) * camera.aspect, tmp.y - fwd2.y).normalize();
@@ -387,7 +411,7 @@ export function createOrbit({ scene, center, size, works, mobile, ar = 1.5, key 
                 p.spill.material.color.copy(p.avg);
                 if (f > fMax) { fMax = f; fP = p; }
                 p.shared.uBend.value = THREE.MathUtils.lerp(0.34, 0.14, f) + speed * 0.35 * (1 - f);
-                p.cu.uBias.value = THREE.MathUtils.lerp((1 - front) * 2.2, 0, f);
+                p.cu.uBias.value = THREE.MathUtils.lerp((1 - front) * 2.2 * (1 - 0.7 * m) + dim * 0.6, 0, f);
                 p.cu.uSheen.value = 0.2 + th * 0.35 + (mouse?.x || 0) * 0.15 * f;
                 p.shared.uAlpha.value = 1;
                 // behind him, in front of him, or in focus
