@@ -536,6 +536,7 @@ function onScroll() {
     G = g;
     const here = Math.min(stages.length - 1, Math.floor(G + 0.25));
     document.querySelectorAll('.rail a').forEach((a, i) => a.classList.toggle('is-here', i === here));
+    document.querySelectorAll('.rail-step').forEach(b => { b.disabled = b.dataset.dir < 0 ? here <= 0 : here >= stages.length - 1; });
     document.documentElement.style.setProperty('--hero-p', Math.min(1, G * 1.6).toFixed(3));
 }
 window.addEventListener('scroll', onScroll, { passive: true });
@@ -612,7 +613,7 @@ function canScrollInside(el, dir) {
     return false;
 }
 // wheel and trackpad: one gesture (its momentum included) is one move; turning the other way turns back at once
-let wAcc = 0, wLast = 0, wUsed = false, wPrev = 0, wPeak = 0, wFell = false;
+let wAcc = 0, wLast = 0, wUsed = false, wPrev = 0, wPeak = 0, wFell = false, wRise = 0, wLow = 0;
 window.addEventListener('wheel', e => {
     if (e.ctrlKey) return;
     if (Math.abs(e.deltaX) > Math.abs(e.deltaY)) { if (!openUI()) e.preventDefault(); return; }   // sideways: no half-scroll of the page
@@ -625,14 +626,17 @@ window.addEventListener('wheel', e => {
     // a new gesture only after a real pause and a fresh push: a fading tail (momentum, even on a busy device) is the same gesture
     const fading = mag <= wPrev * 1.15 + 1 && gap < 1200;
     // a trackpad's momentum only ever fades; once it has faded, a rise again means the fingers pushed anew
-    const fresh = wUsed && wFell && mag > wPrev * 1.4 + 3;
-    if ((gap > 220 && !fading) || fresh) { wUsed = false; wAcc = 0; wPeak = 0; wFell = false; }
-    wPeak = Math.max(wPeak, mag); if (mag < wPeak * 0.6) wFell = true;
+    const prog = nav.anim && nav.anim.dur ? (performance.now() - nav.anim.t0) / (nav.anim.dur * 1000) : 1;
+    wLow = wFell ? Math.min(wLow, mag) : mag;
+    wRise = wFell && mag > wLow * 3 + 20 ? wRise + 1 : 0;          // clearly up from the coast's low point, twice in a row
+    const fresh = wUsed && wRise >= 2 && prog > 0.55 && (!nav.anim || !nav.anim.v0);   // and at most one follow-on move
+    if ((gap > 220 && !fading) || fresh) { wUsed = false; wAcc = 0; wPeak = 0; wFell = false; wRise = 0; }
+    wPeak = Math.max(wPeak, mag); if (mag < wPeak * 0.3) wFell = true;
     wPrev = mag;
     if (nav.anim && dir !== nav.anim.dir && !nav.anim.far) { wUsed = true; wAcc = 0; goTo(nav.anim.fromI); return; }
     if (wUsed) return;
     wAcc += e.deltaY * (e.deltaMode === 1 ? 40 : e.deltaMode === 2 ? 800 : 1);
-    if (Math.abs(wAcc) > 24) { wUsed = true; step(dir); }
+    if (Math.abs(wAcc) > 60) { wUsed = true; step(dir); }   // a small nudge does nothing; a real push moves one place
 }, { passive: false });
 // touch: a vertical swipe is one move; sideways stays with the works' ring
 let tY = null, tX = 0;
@@ -674,6 +678,8 @@ document.addEventListener('click', e => {
     const i = stages.indexOf(st);
     if (subKey) { window.__sub.back(); setTimeout(() => goTo(i), reduce ? 50 : 1600); } else goTo(i);
 });
+// the up and down buttons beside the side points: one press, one place
+document.querySelectorAll('.rail-step').forEach(b => b.addEventListener('click', () => { if (!openUI()) step(+b.dataset.dir); }));
 window.__nav = { goTo, nearest, yFor, state: nav, G: () => G };
 // arrive settled: a place named in the address, else where this visit last rested, else the start
 if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
