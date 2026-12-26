@@ -77,25 +77,59 @@
         cap = document.createElement('div');
         cap.className = 'work-caption';
         cap.setAttribute('aria-live', 'polite');
-        cap.innerHTML = `<p class="wc-n"><span class="wc-i">01</span> / ${pad(works.length)}</p><p class="wc-type"></p><p class="wc-title"></p><button type="button" class="wc-open">View this work</button>`;
+        cap.innerHTML = `<p class="wc-n"><span class="wc-i">01</span> / ${pad(works.length)}</p>
+            <ol class="wc-ticks" aria-hidden="true">${works.map(() => '<li></li>').join('')}</ol>
+            <p class="wc-type"></p><p class="wc-title"></p><button type="button" class="wc-open">View this work</button>
+            <p class="wc-hint" aria-hidden="true">Drag, swipe or use the arrow keys</p>`;
         stageCopy.appendChild(cap);
+        const ticks = [...cap.querySelectorAll('.wc-ticks li')];
         const show = i => {
             const w = works[i]; if (!w) return;
             cap.dataset.i = i;
             cap.querySelector('.wc-i').textContent = pad(i + 1);
             cap.querySelector('.wc-type').textContent = [w.type, w.year].filter(Boolean).join(' · ');
             cap.querySelector('.wc-title').textContent = w.label;
+            ticks.forEach((t, k) => t.classList.toggle('is-on', k === i));
             cap.classList.remove('is-new'); void cap.offsetWidth; cap.classList.add('is-new');
         };
         show(0);
         window.addEventListener('workfocus', e => show(e.detail.i));
-        cap.querySelector('.wc-open').addEventListener('click', () => {
-            const w = works[+cap.dataset.i || 0];
-            const g = byId[w.gallery] || galleries[0];
-            const k = g.items.findIndex(it => it.image === w.image || it.title === w.label);
-            openGallery(g.id, k >= 0 ? k : null);
-        });
+        cap.querySelector('.wc-open').addEventListener('click', () => openWork(+cap.dataset.i || 0));
     }
+    // a work opens out of the ring into its gallery's large view, and goes back to its place on close
+    let fromOrbit = null;
+    function openWork(i) {
+        const w = works[i]; if (!w) return;
+        const g = byId[w.gallery] || galleries[0];
+        let k = g.items.findIndex(it => it.image === w.image || it.title === w.label);
+        const from = window.__orbit?.rectOf(i);
+        openGallery(g.id, k >= 0 ? k : null);
+        const img = dlg.querySelector('.v-media img');
+        if (!from || !img || matchMedia('(prefers-reduced-motion: reduce)').matches) { fromOrbit = null; return; }
+        fromOrbit = i;
+        flip(w.image, from, img, true);
+    }
+    function flip(src, from, target, opening) {
+        const to = target.getBoundingClientRect();
+        if (!to.width || !from) return;
+        const ghost = document.createElement('img');
+        ghost.src = src; ghost.className = 'flip-ghost'; ghost.alt = '';
+        const a = opening ? from : to, b = opening ? to : from;
+        Object.assign(ghost.style, { left: b.left + 'px', top: b.top + 'px', width: b.width + 'px', height: b.height + 'px' });
+        (opening ? dlg : document.body).appendChild(ghost);
+        if (opening) target.style.opacity = '0';
+        const sx = a.width / b.width, sy = a.height / b.height;
+        const anim = ghost.animate([
+            { transform: `translate(${a.left - b.left}px, ${a.top - b.top}px) scale(${sx}, ${sy})`, borderRadius: '10px', opacity: opening ? 0.9 : 1 },
+            { transform: 'none', borderRadius: '16px', opacity: opening ? 1 : 0.0 }
+        ], { duration: opening ? 650 : 560, easing: 'cubic-bezier(.2,.7,.2,1)' });
+        anim.onfinish = () => { if (opening) target.style.opacity = ''; ghost.remove(); };
+    }
+    window.addEventListener('workopen', e => openWork(e.detail.i));
+    // pointing at a door brings its works forward on the ring
+    document.addEventListener('pointerover', e => { const d = e.target.closest?.('.door'); if (d) window.dispatchEvent(new CustomEvent('orbithighlight', { detail: { id: d.dataset.gallery } })); });
+    document.addEventListener('pointerout', e => { const d = e.target.closest?.('.door'); if (d && !d.contains(e.relatedTarget)) window.dispatchEvent(new CustomEvent('orbithighlight', { detail: null })); });
+    document.addEventListener('focusin', e => { const d = e.target.closest?.('.door'); window.dispatchEvent(new CustomEvent('orbithighlight', { detail: d ? { id: d.dataset.gallery } : null })); });
 
     // ---------- the gallery: a room for each kind of work ----------
     const dlg = document.createElement('dialog');
@@ -198,8 +232,9 @@
         const t = e.target.closest('button');
         if (e.target === dlg) return dlg.close();
         if (!t) return;
+        if (t.matches('.g-back, .v-prev, .v-next')) fromOrbit = null;
         if (t.matches('.g-close')) dlg.close();
-        else if (t.matches('.gtab')) { cur = byId[t.dataset.gallery]; renderGrid(); dlg.querySelector('.gtab.is-on').focus(); }
+        else if (t.matches('.gtab')) { fromOrbit = null; cur = byId[t.dataset.gallery]; renderGrid(); dlg.querySelector('.gtab.is-on').focus(); }
         else if (t.matches('.tile')) renderView(+t.dataset.i);
         else if (t.matches('.g-back')) { const v = view; renderGrid(); dlg.querySelector(`.tile[data-i="${v}"]`)?.focus(); }
         else if (t.matches('.v-prev')) renderView(view - 1);
@@ -211,6 +246,14 @@
         if (e.key === 'ArrowRight' && view < cur.items.filter(x => x.title).length - 1) renderView(view + 1);
     });
     dlg.addEventListener('close', () => {
+        if (fromOrbit != null) {
+            const img = dlg.querySelector('.v-media img'), back = window.__orbit?.rectOf(fromOrbit);
+            if (img && back) {
+                const r = img.getBoundingClientRect();
+                flip(img.src, back, { getBoundingClientRect: () => r }, false);
+            }
+            fromOrbit = null;
+        }
         dlg.innerHTML = '';   // stops any film that is playing
         document.documentElement.classList.remove('gallery-open');
         opener?.focus?.();

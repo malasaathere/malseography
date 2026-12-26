@@ -1,0 +1,369 @@
+// Works in orbit (Projects): bent glass panels with real thickness travel an even, tilted ring around him.
+// One work at a time glides out of the ring to a large, front-facing place in the open air on his right.
+// Movement has weight: drag and flick with inertia, snapping to a work; wheel sideways, arrow keys, swipe;
+// a slow idle advance that waits while someone is pointing at the works. Page scroll still moves on.
+import * as THREE from 'three';
+
+const loader = new THREE.TextureLoader();
+const night = new THREE.Color(0.035, 0.09, 0.085);
+const ss = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+const wrap = (d, n) => ((d % n) + n * 1.5) % n - n / 2;   // signed distance on a ring of n
+
+// a rounded-rect slab: a finely divided face (so it can bend) and a wall around its outline (its thickness)
+function slab(w, h, r, thick, segX) {
+    const face = new THREE.PlaneGeometry(w, h, segX, 4);
+    const pts = [];
+    const add = (x, y) => pts.push([x, y]);
+    const arc = (cx, cy, a0) => { for (let k = 0; k <= 6; k++) { const a = a0 + k / 6 * Math.PI / 2; add(cx + Math.cos(a) * r, cy + Math.sin(a) * r); } };
+    const hw = w / 2, hh = h / 2, steps = segX;
+    for (let k = 0; k < steps; k++) add(-hw + r + (w - 2 * r) * k / steps, -hh);
+    arc(hw - r, -hh + r, -Math.PI / 2);
+    for (let k = 1; k < 4; k++) add(hw, -hh + r + (h - 2 * r) * k / 4);
+    arc(hw - r, hh - r, 0);
+    for (let k = 1; k < steps; k++) add(hw - r - (w - 2 * r) * k / steps, hh);
+    arc(-hw + r, hh - r, Math.PI / 2);
+    for (let k = 1; k < 4; k++) add(-hw, hh - r - (h - 2 * r) * k / 4);
+    arc(-hw + r, -hh + r, Math.PI);
+    const pos = [], nrm = [], idx = [];
+    pts.forEach(([x, y], i) => {
+        const [x2, y2] = pts[(i + 1) % pts.length];
+        const nx = y2 - y, ny = -(x2 - x), l = Math.hypot(nx, ny) || 1;
+        pos.push(x, y, 0, x, y, -thick); nrm.push(nx / l, ny / l, 0, nx / l, ny / l, 0);
+    });
+    for (let i = 0; i < pts.length; i++) {
+        const a = i * 2, b = ((i + 1) % pts.length) * 2;
+        idx.push(a, b, a + 1, b, b + 1, a + 1);
+    }
+    const wall = new THREE.BufferGeometry();
+    wall.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    wall.setAttribute('normal', new THREE.Float32BufferAttribute(nrm, 3));
+    wall.setIndex(idx);
+    return { face, wall };
+}
+
+// the bend lives in the vertex shader, so it can follow speed without rebuilding anything
+const bendGLSL = /* glsl */`
+    uniform float uBend, uW;
+    vec3 bendPos(vec3 p, inout vec3 n) {
+        if (abs(uBend) < 0.001) return p;
+        float R = uW / uBend, th = p.x / R, r = R - p.z;
+        vec3 q = vec3(r * sin(th), p.y, R - r * cos(th));
+        n = vec3(n.x * cos(th) - n.z * sin(th), n.y, n.x * sin(th) + n.z * cos(th));
+        return q;
+    }`;
+
+export function createOrbit({ scene, figure, works, mobile }) {
+    const n = works.length;
+    const fh = figure.geometry.parameters.height;
+    const C = new THREE.Vector3(figure.position.x, figure.position.y + fh * 0.47, figure.position.z);
+    const Rx = fh * (mobile ? 0.36 : 0.42), Rz = fh * 0.32;
+    const tilt = new THREE.Matrix4().makeRotationX(0.3).multiply(new THREE.Matrix4().makeRotationZ(-0.07));
+    const step = Math.PI * 2 / n, theta0 = 0.55;           // the ring slot nearest the open air on his right
+    const W = fh * (mobile ? 0.17 : 0.185), H = W * 0.66, thick = W * 0.035;
+    const { face, wall } = slab(W, H, H * 0.08, thick, mobile ? 16 : 28);
+    const uText = { value: new THREE.Vector2(0, 0) };
+
+    const panels = works.map((wk, i) => {
+        const t = loader.load(wk.image);
+        t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
+        const avg = new THREE.Color(0.9, 0.8, 0.6);
+        const shared = { uBend: { value: 0.3 }, uW: { value: W }, uLight: { value: 0.6 }, uAlpha: { value: 1 }, uFocus: { value: 0 }, uText };
+        const cu = { ...shared, map: { value: t }, uCover: { value: new THREE.Vector4(1, 1, 0, 0) }, uSize: { value: new THREE.Vector2(W, H) },
+            uBias: { value: 0 }, uSheen: { value: 0 } };
+        t.onUpdate = () => {
+            const ia = t.image.width / t.image.height, pa = W / H;
+            cu.uCover.value.set(ia > pa ? pa / ia : 1, ia > pa ? 1 : ia / pa, ia > pa ? (1 - pa / ia) / 2 : 0, ia > pa ? 0 : (1 - ia / pa) / 2);
+            try {   // the work's own colour, for the light it throws on him
+                const c = document.createElement('canvas'); c.width = c.height = 8;
+                const g = c.getContext('2d'); g.drawImage(t.image, 0, 0, 8, 8);
+                const d = g.getImageData(0, 0, 8, 8).data; let r = 0, gg = 0, b = 0;
+                for (let k = 0; k < 256; k += 4) { r += d[k]; gg += d[k + 1]; b += d[k + 2]; }
+                avg.setRGB(r / 64 / 255, gg / 64 / 255, b / 64 / 255, THREE.SRGBColorSpace);
+            } catch (e) { /* a tainted image keeps the warm default */ }
+        };
+        const vs = /* glsl */`${bendGLSL}
+            uniform vec2 uText; varying vec2 vUv; varying vec3 vN, vV; varying float vClear;
+            void main() {
+                vUv = uv; vec3 nn = normal; vec3 p = bendPos(position, nn);
+                vec4 wp = modelMatrix * vec4(p, 1.0);
+                vN = normalize(mat3(modelMatrix) * nn); vV = normalize(cameraPosition - wp.xyz);
+                gl_Position = projectionMatrix * viewMatrix * wp;
+                vec2 ndc = gl_Position.xy / gl_Position.w;
+                vClear = (uText.x == 0.0 ? 1.0 : smoothstep(-0.02, 0.2, ndc.x * -uText.x + 0.22)) * (uText.y == 0.0 ? 1.0 : smoothstep(-0.6, -0.25, ndc.y));
+            }`;
+        const capMat = new THREE.ShaderMaterial({
+            uniforms: cu, transparent: true, side: THREE.DoubleSide, vertexShader: vs,
+            fragmentShader: /* glsl */`
+                uniform sampler2D map; uniform vec4 uCover; uniform vec2 uSize; uniform float uLight, uAlpha, uBias, uSheen, uFocus;
+                varying vec2 vUv; varying vec3 vN, vV; varying float vClear;
+                float box(vec2 p, vec2 b, float r) { vec2 q = abs(p) - b + r; return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r; }
+                void main() {
+                    vec2 p = (vUv - 0.5) * uSize;
+                    float d = box(p, uSize * 0.5, uSize.y * 0.08), aa = fwidth(d);
+                    float a = 1.0 - smoothstep(-aa, aa, d);
+                    if (a <= 0.0) discard;
+                    float fres = pow(clamp(1.0 - abs(dot(normalize(vN), normalize(vV))), 0.0, 1.0), 3.0);
+                    vec3 col;
+                    if (gl_FrontFacing) {
+                        vec4 c = texture2D(map, vUv * uCover.xy + uCover.zw, uBias);
+                        col = mix(vec3(${night.r}, ${night.g}, ${night.b}), c.rgb, c.a);
+                        col = col * uLight / (1.0 + 0.3 * dot(col, vec3(0.299, 0.587, 0.114)));   // bright works keep their detail, never bloom
+                        // glass over the work: a soft glare band that slides as it turns, and light at the rim
+                        float band = smoothstep(0.09, 0.0, abs(vUv.x * 0.8 + vUv.y * 0.45 - uSheen));
+                        col += vec3(0.92, 0.96, 1.0) * (band * 0.055 + fres * 0.2) * (0.5 + 0.5 * uLight);
+                        float edge = 1.0 - smoothstep(0.0, aa * 2.0, abs(d + aa * 1.2));
+                        col += vec3(1.0, 0.92, 0.75) * edge * mix(0.18, 0.4, uFocus);
+                    } else col = vec3(0.05, 0.12, 0.11) + fres * 0.25;
+                    gl_FragColor = vec4(col, a * uAlpha * mix(vClear, 1.0, uFocus));
+                    #include <colorspace_fragment>
+                }`
+        });
+        const wallMat = new THREE.ShaderMaterial({
+            uniforms: shared, transparent: true, vertexShader: vs,
+            fragmentShader: /* glsl */`
+                uniform float uLight, uAlpha, uFocus; varying vec3 vN, vV; varying float vClear;
+                void main() {
+                    float f = pow(clamp(1.0 - abs(dot(normalize(vN), normalize(vV))), 0.0, 1.0), 2.0);
+                    vec3 col = mix(vec3(0.35, 0.55, 0.52), vec3(1.0, 0.93, 0.78), 0.35 + 0.65 * f) * (0.35 + 0.6 * uLight);
+                    gl_FragColor = vec4(col, (0.55 + 0.4 * f) * uAlpha * mix(vClear, 1.0, uFocus));
+                    #include <colorspace_fragment>
+                }`
+        });
+        const cap = new THREE.Mesh(face, capMat), side = new THREE.Mesh(wall, wallMat);
+        cap.userData.i = i;
+        const g = new THREE.Group(); g.add(side, cap);
+        scene.add(g);
+        return { g, cap, side, cu, shared, avg, wk, f: 0 };
+    });
+
+    // a thin orbit of star dust that the works travel along: half behind him, half in front
+    const DN = mobile ? 500 : 1100;
+    const du = new Float32Array(DN), dj = new Float32Array(DN * 3);
+    for (let k = 0; k < DN; k++) { du[k] = Math.random(); dj.set([(Math.random() - 0.5) * 0.07, (Math.random() - 0.5) * 0.05, Math.random()], k * 3); }
+    const dgeo = new THREE.BufferGeometry();
+    dgeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(DN * 3), 3));
+    dgeo.setAttribute('u', new THREE.BufferAttribute(du, 1));
+    dgeo.setAttribute('jit', new THREE.BufferAttribute(dj, 3));
+    const dU = { uTime: { value: 0 }, uC: { value: C }, uR: { value: new THREE.Vector2(Rx, Rz) }, uTilt: { value: new THREE.Matrix3().setFromMatrix4(tilt) },
+        uSide: { value: 1 }, uScale: { value: 1 }, uAlpha: { value: 1 } };
+    const dustMat = side => new THREE.ShaderMaterial({
+        uniforms: { ...dU, uSide: { value: side } }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+        vertexShader: /* glsl */`
+            attribute float u; attribute vec3 jit; uniform float uTime, uSide, uScale; uniform vec3 uC; uniform vec2 uR; uniform mat3 uTilt;
+            varying float vA;
+            void main() {
+                float a = (u + uTime * 0.006) * 6.2831853;
+                vec3 p = vec3(sin(a) * uR.x * (1.0 + jit.x), jit.y * uR.x, cos(a) * uR.y * (1.0 + jit.x));
+                vA = step(0.0, cos(a) * uSide);
+                vec4 mv = modelViewMatrix * vec4(uC + uTilt * p, 1.0);
+                gl_PointSize = clamp((1.2 + jit.z * 2.4) * uScale / -mv.z * 0.012, 1.0, 4.0);
+                vA *= (0.25 + 0.75 * pow(0.5 + 0.5 * sin(uTime * (1.0 + jit.z * 2.0) + jit.z * 40.0), 2.0)) * (0.55 + 0.45 * uSide);
+                gl_Position = projectionMatrix * mv;
+            }`,
+        fragmentShader: /* glsl */`
+            uniform float uAlpha; varying float vA;
+            void main() { vec2 q = gl_PointCoord * 2.0 - 1.0; float r = dot(q, q); if (r > 1.0 || vA <= 0.0) discard;
+                gl_FragColor = vec4(vec3(1.0, 0.9, 0.7) * exp(-r * 4.0) * vA * 0.8 * uAlpha, 1.0); }`
+    });
+    const dustBack = new THREE.Points(dgeo, dustMat(-1)), dustFront = new THREE.Points(dgeo, dustMat(1));
+    [dustBack, dustFront].forEach(p => { p.frustumCulled = false; scene.add(p); });
+    dustBack.renderOrder = 1; dustFront.renderOrder = 4;
+
+    // a soft light on him from the work in focus, in that work's own colour
+    const glowTex = (() => {
+        const cv = document.createElement('canvas'); cv.width = cv.height = 128;
+        const g = cv.getContext('2d'); const gr = g.createRadialGradient(64, 64, 0, 64, 64, 64);
+        gr.addColorStop(0, 'rgba(255,255,255,0.8)'); gr.addColorStop(0.4, 'rgba(255,255,255,0.22)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+        g.fillStyle = gr; g.fillRect(0, 0, 128, 128); return new THREE.CanvasTexture(cv);
+    })();
+    const glow = new THREE.Mesh(new THREE.PlaneGeometry(fh * 0.7, fh * 0.7), new THREE.MeshBasicMaterial({ map: glowTex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0, toneMapped: false }));
+    glow.renderOrder = 3; scene.add(glow);
+
+    // ---------- motion state: everything snaps to a work, with a spring ----------
+    const S = { pos: 0, vel: 0, target: 0, base: 0, k: 0, drag: false, hover: -1, last: 0, highlight: null, idle: 0, reduce: false, active: false, aspect: 1.6 };
+    const ringPos = new THREE.Vector3(), tmp = new THREE.Vector3(), fwd = new THREE.Vector3(), qRing = new THREE.Quaternion(), qFocus = new THREE.Quaternion();
+    const camQ = new THREE.Quaternion(), e = new THREE.Euler();
+    const focus = () => ((Math.round(S.pos) % n) + n) % n;
+    let lastFocus = -1;
+
+    // where the work in focus sits on screen, as a share of the screen (ndc)
+    function focusLayout(aspect) {
+        if (aspect < 0.8) return { x: 0.0, y: -0.2, w: 1.3 };
+        const w = aspect > 1.5 ? 0.5 : 0.56;
+        return { x: 0.92 - w / 2, y: 0.06, w };
+    }
+
+    const api = {
+        n, panels,
+        get focus() { return focus(); },
+        get layout() { return focusLayout(S.aspect); },
+        set reduce(v) { S.reduce = v; },
+        // page scroll sets the base work; the visitor's own moves are kept on top of it
+        setScroll(p) {
+            const b = Math.round(Math.max(0, Math.min(1, p)) * (n - 1));
+            if (b !== S.base) { S.base = b; S.target = S.base + S.k; if (S.reduce) S.pos = S.target; }
+        },
+        go(i) {
+            const cur = Math.round(S.target);
+            S.target = cur + wrap(i - cur, n); S.k = S.target - S.base; S.last = performance.now();
+            if (S.reduce) S.pos = S.target;
+        },
+        step(d) { api.go(Math.round(S.target) + d); },
+        dragBy(d) { S.drag = true; S.pos += d; S.vel = d / Math.max(0.008, S.dt || 0.016); S.last = performance.now(); },
+        release() {
+            S.drag = false;
+            // a flick carries on a little, then settles on the nearest work
+            const throwTo = S.pos + Math.max(-2.5, Math.min(2.5, S.vel * 0.22));
+            S.target = Math.round(throwTo); S.k = S.target - S.base;
+            if (S.reduce) { S.pos = S.target; S.vel = 0; }
+        },
+        setHover(i) { S.hover = i; if (i >= 0) S.last = performance.now(); },
+        setHighlight(id) { S.highlight = id; },
+        setActive(a) { S.active = a; },
+        pick(ndc, camera) {
+            const rc = new THREE.Raycaster(); rc.setFromCamera(ndc, camera);
+            const hit = rc.intersectObjects(panels.map(p => p.cap), false)[0];
+            return hit ? hit.object.userData.i : -1;
+        },
+        rectOf(i, camera, vw, vh) {
+            const p = panels[i]; if (!p) return null;
+            p.cap.updateWorldMatrix(true, false);
+            let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+            for (const [sx, sy] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) {
+                tmp.set(sx * W / 2, sy * H / 2, 0).applyMatrix4(p.cap.matrixWorld).project(camera);
+                const x = (tmp.x + 1) / 2 * vw, y = (1 - tmp.y) / 2 * vh;
+                x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y);
+            }
+            return { left: x0, top: y0, width: x1 - x0, height: y1 - y0 };
+        },
+        update(t, dt, camera, mouse) {
+            S.dt = dt; S.aspect = camera.aspect;
+            const now = performance.now();
+            // a slow advance while nobody is touching it, paused while someone points at the works
+            if (!S.reduce && S.active && !S.drag && S.hover < 0 && now - S.last > 6000) { S.last = now; api.step(1); }
+            if (!S.drag && !S.reduce) {
+                const a = (S.target - S.pos) * 30 - S.vel * 10.5;
+                S.vel += a * dt; S.pos += S.vel * dt;
+            } else if (S.reduce) S.pos = S.target;
+            const pos = S.pos, speed = Math.min(1, Math.abs(S.vel) * 0.25);
+
+            // the focus pose: fixed to the camera, front-facing, in the open air on his right
+            const L = focusLayout(camera.aspect);
+            const dF = camera.position.distanceTo(C) * 0.62;
+            camera.getWorldDirection(fwd);
+            tmp.set(L.x, L.y, 0.5).unproject(camera).sub(camera.position).normalize();
+            const fPos = camera.position.clone().addScaledVector(tmp, dF / tmp.dot(fwd));
+            const visH = 2 * dF * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
+            const fScale = (L.w * camera.aspect / 2) * visH / W;
+            camQ.copy(camera.quaternion);
+            e.set(-(mouse?.y || 0) * 0.1, (mouse?.x || 0) * 0.16, 0);
+            qFocus.copy(camQ).multiply(new THREE.Quaternion().setFromEuler(e));
+
+            const fwdC = camera.position.clone().sub(C).setY(0).normalize();
+            const hl = S.highlight;
+            let gsum = 0; const gcol = new THREE.Color(0, 0, 0);
+            panels.forEach((p, i) => {
+                const d = wrap(i - pos, n);
+                const f = ss(0, 1, 1 - Math.abs(d));
+                p.f = f;
+                // its place on the ring; the ring opens a little around the one that has left it
+                const th = d * step + theta0 + Math.sign(d) * ss(0, 1, 1 - Math.abs(Math.abs(d) - 1)) * 0.12;
+                ringPos.set(Math.sin(th) * Rx, 0, Math.cos(th) * Rz).applyMatrix4(tilt).add(C);
+                const front = (Math.cos(th) + 1) / 2;
+                const match = hl && (p.wk.gallery === hl || (hl === 'cases' && p.wk.caseStudy != null));
+                if (match) ringPos.lerp(camera.position, 0.12).y += fh * 0.03;
+                // turned mostly to us, with a little yaw along the ring
+                qRing.copy(camQ).multiply(new THREE.Quaternion().setFromEuler(e.set(0, -Math.sin(th) * 0.45, 0)));
+                p.g.position.lerpVectors(ringPos, fPos, f);
+                p.g.quaternion.slerpQuaternions(qRing, qFocus, f);
+                const rs = (0.8 + 0.32 * front) * (match ? 1.3 : hl ? 0.85 : 1);
+                p.g.scale.setScalar(THREE.MathUtils.lerp(rs, fScale, f));
+                let light = 0.36 + 0.36 * front;
+                if (hl) light *= match ? 1.4 : 0.38;
+                if (S.hover === i) light += 0.1;
+                p.shared.uLight.value = THREE.MathUtils.lerp(light, 1.0, f);
+                p.shared.uFocus.value = f;
+                p.shared.uBend.value = THREE.MathUtils.lerp(0.34, 0.14, f) + speed * 0.35 * (1 - f);
+                p.cu.uBias.value = THREE.MathUtils.lerp((1 - front) * 2.2, 0, f);
+                p.cu.uSheen.value = 0.2 + th * 0.35 + (mouse?.x || 0) * 0.15 * f;
+                p.shared.uAlpha.value = 1;
+                // behind him, in front of him, or in focus
+                const behind = Math.cos(th) < -0.05 && f < 0.5;
+                p.g.children.forEach(m => { m.renderOrder = f > 0.5 ? 7 : behind ? 1 : 4; });
+                if (f > 0) { gsum += f; gcol.add(p.avg.clone().multiplyScalar(f)); }
+            });
+            // the light he catches from the work in focus
+            glow.position.lerpVectors(fPos, C, 0.62).add(new THREE.Vector3(0, fh * 0.05, 0.05));
+            glow.quaternion.copy(camQ);
+            if (gsum > 0) glow.material.color.copy(gcol.multiplyScalar(1 / gsum)).lerp(new THREE.Color(1, 0.86, 0.62), 0.35);
+            glow.material.opacity = 0.2 * Math.min(1, gsum);
+            dustBack.material.uniforms.uTime.value = dustFront.material.uniforms.uTime.value = t;
+            const sc = window.innerHeight * (window.devicePixelRatio || 1);
+            dustBack.material.uniforms.uScale.value = dustFront.material.uniforms.uScale.value = sc;
+            const fi = focus();
+            if (fi !== lastFocus) { lastFocus = fi; window.dispatchEvent(new CustomEvent('workfocus', { detail: { i: fi, n } })); }
+        },
+        uText
+    };
+    return api;
+}
+
+// input: drag and flick, sideways wheel, arrow keys, swipe; vertical scrolling always goes to the page
+export function bindOrbitInput(el, getOrbit, getCamera, { reduce, redraw, isActive }) {
+    if (!el) return;
+    el.style.touchAction = 'pan-y';
+    const skip = t => t.closest('.place-copy, .work-caption, a, button, summary');
+    const ndc = ev => new THREE.Vector2(ev.clientX / innerWidth * 2 - 1, -(ev.clientY / innerHeight) * 2 + 1);
+    let down = null;
+    el.addEventListener('pointerdown', ev => {
+        const O = getOrbit(); if (!O || skip(ev.target) || !isActive()) return;
+        down = { x: ev.clientX, y: ev.clientY, lx: ev.clientX, moved: false, id: ev.pointerId };
+        if (ev.pointerType === 'mouse') ev.preventDefault();   // no stray text selection while dragging
+    });
+    el.addEventListener('pointermove', ev => {
+        const O = getOrbit(); if (!O || !isActive()) return;
+        if (down && ev.pointerId === down.id) {
+            const dx = ev.clientX - down.lx, tx = ev.clientX - down.x, ty = ev.clientY - down.y;
+            if (!down.moved && Math.abs(tx) > 8 && Math.abs(tx) > Math.abs(ty)) { down.moved = true; el.setPointerCapture?.(ev.pointerId); el.classList.add('is-dragging'); }
+            if (down.moved) { O.dragBy(-dx / (innerWidth * (innerWidth < 700 ? 0.35 : 0.16))); redraw?.(); }
+            down.lx = ev.clientX;
+            return;
+        }
+        if (ev.pointerType === 'mouse' && !skip(ev.target)) {
+            const i = O.pick(ndc(ev), getCamera());
+            O.setHover(i);
+            el.classList.toggle('is-over-work', i >= 0);
+        }
+    });
+    const up = ev => {
+        const O = getOrbit(); if (!O || !down || ev.pointerId !== down.id) return;
+        el.classList.remove('is-dragging');
+        if (down.moved) { O.release(); redraw?.(); }
+        else if (!skip(ev.target)) {
+            const i = O.pick(ndc(ev), getCamera());
+            if (i >= 0 && i === O.focus) window.dispatchEvent(new CustomEvent('workopen', { detail: { i } }));
+            else if (i >= 0) { O.go(i); redraw?.(); }
+        }
+        down = null;
+    };
+    el.addEventListener('pointerup', up);
+    el.addEventListener('pointercancel', ev => { if (down?.moved) getOrbit()?.release(); down = null; el.classList.remove('is-dragging'); });
+    el.addEventListener('pointerleave', () => { getOrbit()?.setHover(-1); el.classList.remove('is-over-work'); });
+    // sideways wheel or trackpad turns the ring; up and down stays with the page
+    let acc = 0, accT = 0;
+    el.addEventListener('wheel', ev => {
+        const O = getOrbit(); if (!O || !isActive()) return;
+        if (Math.abs(ev.deltaX) <= Math.abs(ev.deltaY) && !ev.shiftKey) return;
+        ev.preventDefault();
+        const d = ev.shiftKey && !ev.deltaX ? ev.deltaY : ev.deltaX;
+        const now = performance.now(); if (now - accT > 300) acc = 0; accT = now;
+        acc += d;
+        if (Math.abs(acc) > 60) { O.step(Math.sign(acc)); acc = 0; redraw?.(); }
+    }, { passive: false });
+    window.addEventListener('keydown', ev => {
+        const O = getOrbit(); if (!O || !isActive() || document.querySelector('dialog[open]')) return;
+        if (ev.target.closest?.('input, textarea, select')) return;
+        if (ev.key === 'ArrowRight') { O.step(1); redraw?.(); ev.preventDefault(); }
+        if (ev.key === 'ArrowLeft') { O.step(-1); redraw?.(); ev.preventDefault(); }
+    });
+}

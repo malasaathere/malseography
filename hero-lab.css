@@ -199,7 +199,7 @@ html.gallery-open { overflow: hidden; }
 .gallery { width: 100vw; height: 100vh; height: 100dvh; max-width: none; max-height: none; margin: 0; padding: 0; border: 0;
     background: rgba(3, 13, 12, 0.86); color: var(--ink); overflow-y: auto; overscroll-behavior: contain; }
 .gallery::backdrop { background: rgba(2, 8, 8, 0.4); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
-.gallery[open] { animation: g-in 0.5s cubic-bezier(.2,.7,.2,1); }
+.gallery[open] { animation: g-in 0.3s ease-out; }
 @keyframes g-in { from { opacity: 0; } }
 .g-shell { max-width: 1320px; margin: 0 auto; padding: 0 clamp(18px, 4vw, 56px) 80px; }
 .g-head { position: sticky; top: 0; z-index: 2; display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 22px 0 18px;
@@ -309,3 +309,16 @@ html.gallery-open { overflow: hidden; }
     #contact .mail { display: inline-block; margin: 0 14px 8px; }
     #contact .socials { justify-content: center; }
 }
+
+/* the orbit, made to be handled */
+#projects .stage-copy { cursor: grab; }
+#projects .stage-copy.is-over-work { cursor: pointer; }
+#projects .stage-copy.is-dragging { cursor: grabbing; }
+#projects .place-copy, .work-caption { cursor: auto; }
+.work-caption { left: var(--wc-x, auto); top: calc(var(--wc-y, 70vh) + 22px); right: auto; bottom: auto; width: min(360px, 30vw); }
+.wc-ticks { list-style: none; display: flex; gap: 6px; margin: 0 0 14px; padding: 0; }
+.wc-ticks li { width: 14px; height: 2px; border-radius: 2px; background: rgba(232, 241, 238, 0.22); transition: width 0.5s cubic-bezier(.2,.7,.2,1), background 0.4s ease; }
+.wc-ticks li.is-on { width: 34px; background: var(--gold); }
+.wc-hint { margin-top: 16px !important; font-size: 10px; letter-spacing: 0.22em; text-transform: uppercase; color: var(--ink-3); }
+.flip-ghost { position: fixed; z-index: 50; object-fit: cover; pointer-events: none; transform-origin: 0 0; border-radius: 16px; box-shadow: 0 30px 80px rgba(0, 0, 0, 0.45); }
+@media (max-width: 700px) { .wc-hint { display: none; } }

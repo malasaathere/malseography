@@ -4,6 +4,7 @@
 // with a rim of light from the scene, and live mist, glints and a butterfly sit between the layers.
 // figure.glb (optional, later): pass `model` with a loaded scene to replace the painted cut-out.
 import * as THREE from 'three';
+import { createOrbit } from './works-orbit.js';
 
 export const BASE_D = 11;          // camera distance at the rest pose
 const BASE_FOV = 42;
@@ -79,8 +80,8 @@ export async function buildPlace(opts) {
             vec2 uvc = clamp(vMapUv, 0.0, 1.0);
             vec4 sampledDiffuseColor = texture2D(map, uvc);
             diffuseColor *= sampledDiffuseColor;
-            vec2 o = max(abs(vMapUv - 0.5) - 0.5, 0.0) / ${(0.5 * (1.0)).toFixed(2)};
-            float out_ = smoothstep(0.0, 0.03, max(o.x, o.y));
+            vec2 o = max(abs(vMapUv - 0.5) - 0.45, 0.0);
+            float out_ = smoothstep(0.0, 0.05, max(o.x, o.y));
             diffuseColor.rgb = mix(diffuseColor.rgb, uEdge, out_);`);
     };
     const plate = new THREE.Mesh(geo, pmat);
@@ -100,7 +101,7 @@ export async function buildPlace(opts) {
         fmat.onBeforeCompile = sh => {
             sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', `
                 vec4 tc = texture2D(map, vMapUv);
-                tc.a = smoothstep(0.3, 0.95, tc.a);       // trim the cut-out's soft fringe
+                tc.a = smoothstep(0.42, 0.96, tc.a);       // trim the cut-out's soft fringe
                 // the rim of the scene's light is baked into the cut-out (scratch/bake_rim.py)
                 // sit him in the same air: a touch of the scene's haze
                 tc.rgb = mix(tc.rgb, vec3(0.08, 0.2, 0.19), 0.06);
@@ -118,56 +119,8 @@ export async function buildPlace(opts) {
         scene.add(sh);
     }
 
-    // works orbiting him (Projects): one even ring; one work at a time turns to the front, in focus
-    const orbit = { group: null, panels: [], focus: 0, front: opts.orbitFront ?? 0.55 };
-    const gUText = { value: new THREE.Vector2(0, 0) };
-    if (opts.works && figure) {
-        const fh = figure.geometry.parameters.height, cx = figure.position.x, cy = figure.position.y + fh * 0.46, cz = figure.position.z;
-        const n = opts.works.length, R = fh * (opts.orbitR ?? 0.5), w = fh * 0.17, h = w * 0.66;
-        const g = new THREE.Group();
-        g.position.set(cx, cy, cz);
-        g.rotation.x = 0.16; g.rotation.z = -0.05;
-        const geo = new THREE.PlaneGeometry(w, h);
-        opts.works.forEach((wk, i) => {
-            const t = tex(wk.image);
-            const u = { map: { value: t }, uCover: { value: new THREE.Vector4(1, 1, 0, 0) }, uSize: { value: new THREE.Vector2(w, h) },
-                uFocus: { value: 0 }, uFade: { value: 1 }, uText: gUText };
-            t.onUpdate = () => {
-                const ia = t.image.width / t.image.height, pa = w / h;
-                u.uCover.value.set(ia > pa ? pa / ia : 1, ia > pa ? 1 : ia / pa, ia > pa ? (1 - pa / ia) / 2 : 0, ia > pa ? 0 : (1 - ia / pa) / 2);
-            };
-            const m = new THREE.Mesh(geo, new THREE.ShaderMaterial({
-                uniforms: u, transparent: true, depthWrite: false,
-                vertexShader: `uniform vec2 uText; varying vec2 vUv; varying float vClear; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
-                    vec2 ndc = gl_Position.xy / gl_Position.w;
-                    vClear = (uText.x == 0.0 ? 1.0 : smoothstep(-0.02, 0.2, ndc.x * -uText.x + 0.22)) * (uText.y == 0.0 ? 1.0 : smoothstep(-0.6, -0.25, ndc.y)); }`,
-                fragmentShader: `uniform sampler2D map; uniform vec4 uCover; uniform vec2 uSize; uniform float uFocus, uFade; varying vec2 vUv; varying float vClear;
-                    float box(vec2 p, vec2 b, float r) { vec2 q = abs(p) - b + r; return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r; }
-                    void main() {
-                        vec2 p = (vUv - 0.5) * uSize;
-                        float d = box(p, uSize * 0.5, uSize.y * 0.07);
-                        float aa = fwidth(d);
-                        float a = 1.0 - smoothstep(-aa, aa, d);
-                        if (a <= 0.0) discard;
-                        vec4 c = texture2D(map, vUv * uCover.xy + uCover.zw);
-                        vec3 col = mix(vec3(0.035, 0.09, 0.085), c.rgb, c.a);          // any transparency sits on the night, never cream
-                        float l = dot(col, vec3(0.299, 0.587, 0.114));
-                        col = mix(vec3(l), col, 0.55 + 0.45 * uFocus);                    // the rest are calm: a little desaturated
-                        col *= mix(0.55, 0.92, uFocus);                                   // and dimmer; nothing reaches the bloom
-                        float edge = 1.0 - smoothstep(0.0, aa * 2.5, abs(d + aa * 1.5));
-                        col += vec3(0.95, 0.85, 0.65) * edge * mix(0.12, 0.35, uFocus);  // a hairline of light, not a frame
-                        gl_FragColor = vec4(col * uFade, a * vClear);
-                        #include <colorspace_fragment>
-                    }`
-            }));
-            m.renderOrder = 4;
-            const holder = new THREE.Group(); holder.add(m);
-            holder.userData = { a: i / n * Math.PI * 2, u, wk };
-            g.add(holder); orbit.panels.push(holder);
-        });
-        orbit.group = g; orbit.R = R; orbit.n = n;
-        scene.add(g);
-    }
+    // works orbiting him (Projects): see works-orbit.js
+    const orbit = opts.works && figure ? createOrbit({ scene, figure, works: opts.works, mobile: opts.mobile }) : null;
 
     // drifting mist between the layers
     const mistTex = radial([[0, 'rgba(255,255,255,0.5)'], [0.5, 'rgba(255,255,255,0.18)'], [1, 'rgba(255,255,255,0)']]);
@@ -236,7 +189,7 @@ export async function buildPlace(opts) {
     const focusX = figure ? Math.max(-Ww / 2 + 1.8, Math.min(Ww / 2 - 1.8, figure.position.x)) : 0;
     return {
         focusX, noPhoneFrame: !!opts.noPhoneFrame, shiftX: opts.shiftX || 0,
-        scene, plate, figure, mists, glints, gU, C, Hw, Ww, aspect, orbit, gUText,
+        scene, plate, figure, mists, glints, gU, C, Hw, Ww, aspect, orbit,
         // fov that covers the screen with the painting from the rest pose
         fovFor(screenAspect) {
             const v = screenAspect > aspect ? 2 * Math.atan(Math.tan(THREE.MathUtils.degToRad(BASE_FOV / 2)) * aspect / screenAspect) : THREE.MathUtils.degToRad(BASE_FOV);
@@ -246,32 +199,6 @@ export async function buildPlace(opts) {
             gU.uTime.value = t;
             mists.forEach(m => { m.position.x = m.userData.x + Math.sin(t * 0.06 + m.userData.ph) * 0.9; m.material.opacity = m.userData.o * (0.75 + 0.25 * Math.sin(t * 0.25 + m.userData.ph)); });
             if (figure) figure.scale.y = 1 + Math.sin(t * 1.1) * 0.0025;   // a breath
-            if (orbit.group) {
-                // p (0..1) walks the ring so each work comes forward in turn; the front slot sits to his right
-                const n = orbit.n, step = Math.PI * 2 / n;
-                const p = Math.max(0, Math.min(1, orbit.progress ?? 0));
-                const rot = -p * (n - 1) * step + Math.sin(t * 0.18) * 0.03;
-                const slot = orbit.front;
-                let best = 0, bestD = 9;
-                orbit.panels.forEach((h, i) => {
-                    let a = h.userData.a + rot;
-                    const da = Math.atan2(Math.sin(a), Math.cos(a));
-                    const f = Math.max(0, 1 - Math.abs(da) / (step * 0.75));
-                    const fs = f * f * (3 - 2 * f);
-                    if (Math.abs(da) < bestD) { bestD = Math.abs(da); best = i; }
-                    const ang = da + slot;
-                    const front = Math.cos(ang);
-                    h.position.set(Math.sin(ang) * orbit.R * (1 + fs * 0.25), Math.sin(t * 0.5 + i * 1.7) * 0.03 + fs * 0.08, front * orbit.R * 0.6 + fs * orbit.R * 0.5);
-                    h.rotation.y = -Math.sin(ang) * 0.5 * (1 - fs);
-                    h.scale.setScalar(0.8 + fs * 0.6);
-                    h.userData.u.uFocus.value = fs;
-                    h.userData.u.uFade.value = 0.45 + 0.55 * (front * 0.5 + 0.5);
-                    // the back half of the ring passes behind him
-                    h.renderOrder = front < -0.05 ? 1 : 4 + Math.round(fs * 10);
-                    h.children[0].renderOrder = h.renderOrder;
-                });
-                orbit.focus = best;
-            }
         }
     };
 }

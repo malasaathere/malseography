@@ -9,6 +9,7 @@ import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { buildPlace, BASE_D } from './journey-places.js';
+import { bindOrbitInput } from './works-orbit.js';
 
 const host = document.getElementById('world-gl');
 const stillImg = document.getElementById('world-still');
@@ -407,7 +408,7 @@ PLACES.push(
     place('prism-door', [1536, 864], [1060, 160, 1470, 800], [1320, 790], { rimDir: [-0.014, -0.004], rim: [1.0, 0.9, 0.7], warmth: 0.6 }),
     place('star-river', [1536, 864], [590, 320, 870, 850], [720, 842], { rimDir: [0.012, -0.004], rim: [0.75, 0.95, 1.0], warmth: 0.25 }),
     place('light-rings', [1536, 864], [130, 220, 440, 740], [285, 733], { rimDir: [0.014, -0.006], rim: [1.0, 0.85, 0.6], warmth: 0.6 }),
-    place('floating', [1536, 864], [420, 40, 1120, 820], [770, 480], { figK: 0.97, depthScale: 0.22, shiftX: -0.07, orbitR: 0.34, orbitFront: 0.72,
+    place('floating', [1536, 864], [420, 40, 1120, 820], [770, 480], { figK: 0.97, depthScale: 0.22, shiftX: -0.05,
         works: ((typeof PORTFOLIO_DATA !== 'undefined' ? PORTFOLIO_DATA : {}).showcase?.carousel || []).filter(w => w.image) }),
     place('recent', [1672, 941], [1180, 270, 1540, 830], [1395, 825], { rimDir: [-0.012, -0.006], warmth: 0.55 }),
     place('contact', [1672, 941], [500, 420, 1090, 941], [795, 941], { rimDir: [0.0, -0.012], rim: [1.0, 0.82, 0.5], depthScale: 0.2, warmth: 0.6, noPhoneFrame: true })
@@ -418,7 +419,11 @@ places[0] = await buildPlace({ ...PLACES[0], mobile });
 (async () => { for (let i = 1; i < PLACES.length; i++) places[i] = await buildPlace({ ...PLACES[i], mobile }); })();
 const renderPass = composer.passes[0];
 const flashEl = document.getElementById('flash');
-let lastFocus = -1;
+let orbitActive = false, capX = -1, capY = -1;
+const projPlace = () => places[stages.findIndex(st => st.id === 'projects') - 1]?.orbit;
+bindOrbitInput(document.querySelector('#projects .stage-copy'), projPlace, () => camera, { reduce, redraw: reduce ? () => renderStill() : null, isActive: () => orbitActive });
+window.addEventListener('orbithighlight', ev => { projPlace()?.setHighlight(ev.detail?.id || null); if (reduce) renderStill(); });
+window.__orbit = { rectOf: i => projPlace()?.rectOf(i, camera, innerWidth, innerHeight), get focus() { return projPlace()?.focus ?? 0; } };
 const stages = [...document.querySelectorAll('[data-stage]')];
 
 // ---------- layout ----------
@@ -545,12 +550,20 @@ function update(dt) {
         const phone = camera.aspect < 0.8;
         const side = stages[idx]?.dataset.side;
         P.gU.uText.value.set(phone || side === 'center' ? 0 : (side === 'right' ? 1 : -1), phone ? 1 : side === 'center' ? -1 : 0);
-        P.gUText.value.copy(P.gU.uText.value);
-        if (P.orbit && P.orbit.group) {
-            P.orbit.progress = (lt - 0.1) / 0.7;
-            P.update(t);
-            if (P.orbit.focus !== lastFocus) { lastFocus = P.orbit.focus; window.dispatchEvent(new CustomEvent('workfocus', { detail: { i: lastFocus, n: P.orbit.n } })); }
-        } else P.update(t);
+        if (P.orbit) {
+            const O = P.orbit;
+            O.uText.value.copy(P.gU.uText.value);
+            O.reduce = reduce;
+            orbitActive = stages[idx]?.id === 'projects' && lt > 0.06 && lt < 0.86;
+            O.setActive(orbitActive);
+            O.setScroll((lt - 0.12) / 0.66);
+            O.update(t, dt, camera, mouse);
+            // the caption sits right under the work in focus
+            const L = O.layout, hN = L.w * camera.aspect / 1.5;
+            const cx = Math.round((L.x - L.w / 2 + 1) / 2 * VW), cy = Math.round((1 - (L.y - hN / 2)) / 2 * VH);
+            if (cx !== capX || cy !== capY) { capX = cx; capY = cy; document.documentElement.style.setProperty('--wc-x', cx + 'px'); document.documentElement.style.setProperty('--wc-y', cy + 'px'); }
+        }
+        P.update(t);
     }
 }
 function frame(now) {
