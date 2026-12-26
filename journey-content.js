@@ -1,4 +1,5 @@
-// Fills each place on the journey with Maleesha's real content from data.js.
+// Fills each place on the journey with Maleesha's real content from data.js,
+// and opens a gallery for each kind of work from the Projects place.
 // Short first; the detail opens when someone asks for it.
 (function () {
     const D = window.PORTFOLIO_DATA || (typeof PORTFOLIO_DATA !== 'undefined' ? PORTFOLIO_DATA : null);
@@ -9,31 +10,43 @@
         `<p class="place-kicker">${esc(kicker)}</p><h2 class="place-title" id="${id}-title">${title}</h2>${text ? `<p class="place-text">${text}</p>` : ''}`;
     const list = items => `<ul class="place-list">${items.join('')}</ul>`;
     const ext = url => /^https?:/.test(url) ? ' target="_blank" rel="noopener"' : '';
+    const pad = n => String(n).padStart(2, '0');
+
+    // ---------- the galleries: one per kind of work, plus the case studies ----------
+    const cats = Object.fromEntries((D.portfolioCategories || []).map(c => [c.id, c]));
+    const galleries = (D.galleries || []).map(g => ({ ...g, cat: cats[g.id] || {} }));
+    galleries.push({
+        id: 'cases', title: 'Case studies', slots: Math.max(4, (D.projects || []).length),
+        cat: { description: 'The thinking behind the work: the problem, what it needed, how I approached it and what came out of it.' },
+        items: (D.projects || []).map(p => ({ title: p.title, type: (p.tags || []).join(' · '), year: '', image: p.image, caseStudy: p.id }))
+    });
+    const byId = Object.fromEntries(galleries.map(g => [g.id, g]));
+    const count = g => g.items.filter(i => i.title).length;
 
     const fill = {
-        story: () => head('story', 'Chapter one', 'The story <em>so far.</em>', esc(D.about.lead)) +
+        story: () => head('story', 'Chapter one', 'The story <em>so far.</em>',
+            'I study IT at the University of Kelaniya, and I work where design, motion and well-built software meet.') +
             more('Read my story', `<p>${esc(D.about.intro)}</p>` + list(D.about.lenses.map(l => `<li><h3>${esc(l.title)}</h3><p>${esc(l.description)}</p></li>`))),
 
-        expertise: () => head('expertise', 'Chapter two', 'What I <em>make.</em>', esc(D.skills.map(s => s.title).join(' · '))) +
+        expertise: () => head('expertise', 'Chapter two', 'What I <em>make.</em>', 'Four crafts, one eye for detail.') +
             D.skills.map(s => more(s.title, `<p>${esc(s.description)}</p><p class="tags">${s.focus.map(esc).join(' · ')}</p>`)).join('') +
             more('Tools I use', `<p class="tags">${D.tools.map(t => esc(t.name)).join(' · ')}</p>`),
 
-        interests: () => head('interests', 'Chapter three', 'Where my <em>curiosity</em> goes.', esc(D.interests.map(s => s.title).join(' · '))) +
+        interests: () => head('interests', 'Chapter three', 'Where my <em>curiosity</em> goes.', 'Beyond the visuals, I love how systems work, and how to keep them safe.') +
             D.interests.map(s => more(s.title, `<p>${esc(s.description)}</p><p class="tags">${s.focus.map(esc).join(' · ')}</p>`)).join(''),
 
         experience: () => head('experience', 'Chapter four', 'The path <em>so far.</em>', '') +
             list(D.timeline.map(e => `<li class="tl"><span class="tl-year">${esc(e.year)}</span>${more(e.title, `<p class="tl-org">${esc(e.institution)}</p><p>${esc(e.description)}</p>`)}</li>`)),
 
-        projects: () => head('projects', 'Chapter five', 'A world built from <em>every project.</em>', esc(D.showcase.intro)) +
-            D.portfolioCategories.map(c => more(c.title, `<p>${esc(c.description)}</p>` +
-                (c.link ? `<p><a class="place-link" href="${esc(c.link)}"${ext(c.link)}>${esc(c.linkLabel || 'Open')}</a></p>` : `<p class="tags">${esc(c.linkLabel || '')}</p>`))).join('') +
-            more('Case studies', list(D.projects.map(p => `<li><h3>${esc(p.title)}</h3><p>${esc(p.description)}</p>${p.details ? `<p class="tags">${esc(p.details.outcome || '')}</p>` : ''}</li>`))),
+        projects: () => head('projects', 'Chapter five', 'Works in <em>orbit.</em>', 'Interfaces, brand visuals, films and photographs. Choose a world to step inside.') +
+            `<ul class="doors">${galleries.map((g, i) => `<li><button type="button" class="door" data-gallery="${esc(g.id)}">
+                <span class="door-n">${pad(i + 1)}</span><span class="door-t">${esc(g.title)}</span><span class="door-c">${count(g)} ${count(g) === 1 ? 'work' : 'works'}</span></button></li>`).join('')}</ul>`,
 
-        recent: () => head('recent', 'Chapter six', 'Recent <em>work.</em>', 'Code I have been building lately.') +
+        recent: () => head('recent', 'Chapter six', 'Fresh from the <em>workshop.</em>', 'What I have been building lately.') +
             list(D.repos.map(r => `<li><a class="place-link" href="${esc(r.url)}"${ext(r.url)}>${esc(r.title)}</a>${more('About it', `<p>${esc(r.description)}</p>`)}</li>`)) +
             `<p><a class="place-link" href="${esc(D.githubProfileUrl)}"${ext(D.githubProfileUrl)}>All of my code on GitHub</a></p>`,
 
-        contact: () => head('contact', 'The last chapter', 'Let\u2019s shape something <em>new.</em>', 'Write to me, or find me here.') +
+        contact: () => head('contact', 'The last chapter', 'Let\u2019s make something <em>new.</em>', 'Tell me about your idea, big or small.') +
             `<p class="mail"><a href="mailto:${esc(D.personal.email)}">${esc(D.personal.email)}</a></p>` +
             `<p class="mail"><a href="mailto:${esc(D.personal.secondaryEmail)}">${esc(D.personal.secondaryEmail)}</a></p>` +
             `<p class="socials">${D.personal.socials.map(s => `<a href="${esc(s.url)}"${ext(s.url)}>${esc(s.name)}</a>`).join('')}</p>`
@@ -42,7 +55,7 @@
 
     // phones: each place shows only its short line; the detail opens in a sheet, so the text never sits on him
     document.querySelectorAll('.place-copy').forEach(el => {
-        if (el.closest('#contact')) return;
+        if (el.closest('#contact') || el.closest('#projects')) return;
         const btn = document.createElement('button');
         btn.type = 'button'; btn.className = 'sheet-toggle';
         btn.setAttribute('aria-expanded', 'false');
@@ -55,4 +68,156 @@
         const title = el.querySelector('.place-text') || el.querySelector('.place-title');
         title.after(btn);
     });
+
+    // ---------- the work in focus on the orbit ----------
+    const works = (D.showcase?.carousel || []).filter(w => w.image);
+    const stageCopy = document.querySelector('#projects .stage-copy');
+    let cap = null;
+    if (stageCopy && works.length) {
+        cap = document.createElement('div');
+        cap.className = 'work-caption';
+        cap.setAttribute('aria-live', 'polite');
+        cap.innerHTML = `<p class="wc-n"><span class="wc-i">01</span> / ${pad(works.length)}</p><p class="wc-type"></p><p class="wc-title"></p><button type="button" class="wc-open">View this work</button>`;
+        stageCopy.appendChild(cap);
+        const show = i => {
+            const w = works[i]; if (!w) return;
+            cap.dataset.i = i;
+            cap.querySelector('.wc-i').textContent = pad(i + 1);
+            cap.querySelector('.wc-type').textContent = [w.type, w.year].filter(Boolean).join(' · ');
+            cap.querySelector('.wc-title').textContent = w.label;
+            cap.classList.remove('is-new'); void cap.offsetWidth; cap.classList.add('is-new');
+        };
+        show(0);
+        window.addEventListener('workfocus', e => show(e.detail.i));
+        cap.querySelector('.wc-open').addEventListener('click', () => {
+            const w = works[+cap.dataset.i || 0];
+            const g = byId[w.gallery] || galleries[0];
+            const k = g.items.findIndex(it => it.image === w.image || it.title === w.label);
+            openGallery(g.id, k >= 0 ? k : null);
+        });
+    }
+
+    // ---------- the gallery: a room for each kind of work ----------
+    const dlg = document.createElement('dialog');
+    dlg.className = 'gallery';
+    dlg.setAttribute('aria-labelledby', 'gal-title');
+    document.body.appendChild(dlg);
+    let cur = null, view = null, opener = null;
+
+    const tile = (it, i) => {
+        if (!it.title) return '';
+        const meta = [it.type, it.year].filter(Boolean).join(' · ');
+        const media = it.image
+            ? `<img src="${esc(it.image)}" alt="" loading="lazy">`
+            : `<span class="tile-blank"><em>${esc(it.title)}</em><small>Image to come</small></span>`;
+        return `<li><button type="button" class="tile" data-i="${i}">${media}${it.video ? '<span class="tile-play" aria-hidden="true"></span>' : ''}
+            <span class="tile-cap"><span class="tile-t">${esc(it.title)}</span>${meta ? `<span class="tile-m">${esc(meta)}</span>` : ''}</span></button></li>`;
+    };
+    const placeholder = () => `<li class="ph" aria-label="Placeholder for a future work"><span class="ph-in"><i aria-hidden="true"></i><em>A new piece lands here</em><small>Placeholder</small></span></li>`;
+
+    function renderGrid() {
+        const g = cur, c = g.cat;
+        const real = g.items.filter(i => i.title);
+        const empty = Math.max(0, (g.slots || real.length) - real.length);
+        const tabs = galleries.map(x => `<button type="button" class="gtab${x.id === g.id ? ' is-on' : ''}" data-gallery="${esc(x.id)}"${x.id === g.id ? ' aria-current="true"' : ''}>${esc(x.title)}</button>`).join('');
+        dlg.innerHTML = `<div class="g-shell">
+            <header class="g-head">
+                <nav class="g-tabs" aria-label="Galleries">${tabs}</nav>
+                <button type="button" class="g-close" aria-label="Close the gallery">Close</button>
+            </header>
+            <div class="g-intro">
+                <p class="place-kicker">${pad(galleries.indexOf(g) + 1)} / ${pad(galleries.length)} · Gallery</p>
+                <h2 class="g-title" id="gal-title">${esc(g.title)}</h2>
+                ${c.description ? `<p class="g-text">${esc(c.description)}</p>` : ''}
+                ${c.link ? `<p><a class="place-link" href="${esc(c.link)}"${ext(c.link)}>${esc(c.linkLabel || 'See more')}</a></p>` : ''}
+            </div>
+            <ul class="g-grid${g.id === 'photography' ? ' is-tall' : ''}">${g.items.map(tile).join('')}${Array.from({ length: empty }, placeholder).join('')}</ul>
+        </div>`;
+        view = null;
+    }
+
+    const embed = url => {
+        let m;
+        if ((m = url.match(/(?:youtube\.com\/watch\?v=|youtu\.be\/)([\w-]{6,})/))) return `https://www.youtube-nocookie.com/embed/${m[1]}`;
+        if ((m = url.match(/vimeo\.com\/(\d+)/))) return `https://player.vimeo.com/video/${m[1]}`;
+        if ((m = url.match(/drive\.google\.com\/file\/d\/([\w-]+)/))) return `https://drive.google.com/file/d/${m[1]}/preview`;
+        return null;
+    };
+    function media(it) {
+        if (it.video) {
+            const e = embed(it.video);
+            if (e) return `<iframe src="${esc(e)}" title="${esc(it.title)}" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen></iframe>`;
+            return `<video src="${esc(it.video)}" ${it.poster || it.image ? `poster="${esc(it.poster || it.image)}"` : ''} controls playsinline preload="metadata"></video>`;
+        }
+        if (it.image) return `<img src="${esc(it.image)}" alt="${esc(it.title)}">`;
+        return `<span class="tile-blank is-big"><em>${esc(it.title)}</em><small>Image to come</small></span>`;
+    }
+    function renderView(i) {
+        const g = cur, items = g.items.filter(x => x.title), it = items[i];
+        if (!it) return renderGrid();
+        view = i;
+        const p = it.caseStudy != null ? (D.projects || []).find(x => x.id === it.caseStudy) : null;
+        const meta = [it.type, it.year].filter(Boolean).join(' · ');
+        const note = g.id === 'video' && !it.video ? `<p class="v-note">The film itself will play here soon.${g.cat.link ? ` Until then, <a class="place-link" href="${esc(g.cat.link)}"${ext(g.cat.link)}>watch it on Drive</a>.` : ''}</p>` : '';
+        const study = p && p.details ? `<div class="v-study">
+                <section><h3>The problem</h3><p>${esc(p.details.problem)}</p></section>
+                <section><h3>What it needed</h3><p>${esc(p.details.requirements)}</p></section>
+                <section><h3>How I approached it</h3><p>${esc(p.details.approach)}</p></section>
+                <section><h3>What came out of it</h3><p>${esc(p.details.outcome)}</p></section></div>` : '';
+        const desc = it.description || (p ? p.description : '');
+        dlg.querySelector('.g-shell').innerHTML = `
+            <header class="g-head">
+                <button type="button" class="g-back">All ${esc(g.title)}</button>
+                <button type="button" class="g-close" aria-label="Close the gallery">Close</button>
+            </header>
+            <article class="v${study ? ' has-study' : ''}" aria-labelledby="v-title">
+                <figure class="v-media">${media(it)}</figure>
+                <div class="v-info">
+                    <p class="place-kicker">${pad(i + 1)} / ${pad(items.length)}${meta ? ` · ${esc(meta)}` : ''}</p>
+                    <h2 class="g-title" id="v-title">${esc(it.title)}</h2>
+                    ${desc ? `<p class="g-text">${esc(desc)}</p>` : ''}
+                    ${note}
+                    ${it.url ? `<p><a class="place-link" href="${esc(it.url)}"${ext(it.url)}>Open the project</a></p>` : ''}
+                    <div class="v-nav">
+                        <button type="button" class="v-prev" ${i === 0 ? 'disabled' : ''}>Previous</button>
+                        <button type="button" class="v-next" ${i === items.length - 1 ? 'disabled' : ''}>Next</button>
+                    </div>
+                </div>
+                ${study}
+            </article>`;
+        dlg.querySelector('.g-back').focus();
+    }
+
+    function openGallery(id, i = null) {
+        cur = byId[id] || galleries[0];
+        if (!dlg.open) { opener = document.activeElement; dlg.showModal(); document.documentElement.classList.add('gallery-open'); }
+        renderGrid();
+        if (i != null) renderView(i); else dlg.querySelector('.g-close').focus();
+    }
+    dlg.addEventListener('click', e => {
+        const t = e.target.closest('button');
+        if (e.target === dlg) return dlg.close();
+        if (!t) return;
+        if (t.matches('.g-close')) dlg.close();
+        else if (t.matches('.gtab')) { cur = byId[t.dataset.gallery]; renderGrid(); dlg.querySelector('.gtab.is-on').focus(); }
+        else if (t.matches('.tile')) renderView(+t.dataset.i);
+        else if (t.matches('.g-back')) { const v = view; renderGrid(); dlg.querySelector(`.tile[data-i="${v}"]`)?.focus(); }
+        else if (t.matches('.v-prev')) renderView(view - 1);
+        else if (t.matches('.v-next')) renderView(view + 1);
+    });
+    dlg.addEventListener('keydown', e => {
+        if (view == null) return;
+        if (e.key === 'ArrowLeft' && view > 0) renderView(view - 1);
+        if (e.key === 'ArrowRight' && view < cur.items.filter(x => x.title).length - 1) renderView(view + 1);
+    });
+    dlg.addEventListener('close', () => {
+        dlg.innerHTML = '';   // stops any film that is playing
+        document.documentElement.classList.remove('gallery-open');
+        opener?.focus?.();
+    });
+    document.addEventListener('click', e => {
+        const d = e.target.closest('.door');
+        if (d) openGallery(d.dataset.gallery);
+    });
+    window.__openGallery = openGallery;
 })();

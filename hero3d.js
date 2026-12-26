@@ -203,8 +203,11 @@ const pmat = new THREE.ShaderMaterial({
             float blur = clamp(abs(depth - uFocus) / (uFocus * 0.6), 0.0, 2.0);
             vBlur = blur;
             float s = size * (1.0 + blur * 1.6);
-            if (kind > 1.5) s *= 1.0 + 0.4 * sin(t * 2.0 + phase * 5.0);
-            gl_PointSize = min(s * uScale / depth, 48.0);
+            bool spore = kind > 1.5 && kind < 2.5;
+            // spores are fine stars: they barely grow out of focus, and twinkle instead
+            if (spore) s = size * (0.8 + blur * 0.3) * (0.85 + 0.35 * sin(t * (1.2 + fract(phase) * 1.5) + phase * 5.0));
+            else if (kind > 1.5) s *= 1.0 + 0.4 * sin(t * 2.0 + phase * 5.0);
+            gl_PointSize = min(s * uScale / depth, spore ? 7.0 : 48.0);
             gl_Position = projectionMatrix * mv;
 
             // light: a cool pool of light on the forest floor, a warm shaft from the canopy, and mist with distance
@@ -235,7 +238,8 @@ const pmat = new THREE.ShaderMaterial({
             float sharp = clamp(1.0 - vBlur, 0.0, 1.0);
             vec3 c = vCol * mix(1.0, diff, sharp) + spec * sharp * (0.25 + vLit * 0.4);
             float a = mix(0.35 / (1.0 + vBlur * 2.0), 1.0, sharp) * smoothstep(1.0, mix(0.55, 0.92, sharp), r2);
-            if (vKind > 1.5) a = max(a, 0.5 * smoothstep(1.0, 0.0, r2));
+            if (vKind > 1.5 && vKind < 2.5) { a = smoothstep(1.0, 0.0, r2) * 0.9 / (1.0 + vBlur * 1.2); c *= 0.55 + 0.9 * exp(-r2 * 6.0); }
+            else if (vKind > 1.5) a = max(a, 0.5 * smoothstep(1.0, 0.0, r2));
             // mist swallows the far forest
             float fog = 1.0 - exp(-pow(max(vDepth - 8.0, 0.0) * 0.045, 1.6));
             c = mix(c, uBg * 1.6 + vec3(0.02, 0.05, 0.06), fog);
@@ -403,8 +407,8 @@ PLACES.push(
     place('prism-door', [1536, 864], [1060, 160, 1470, 800], [1320, 790], { rimDir: [-0.014, -0.004], rim: [1.0, 0.9, 0.7], warmth: 0.6 }),
     place('star-river', [1536, 864], [590, 320, 870, 850], [720, 842], { rimDir: [0.012, -0.004], rim: [0.75, 0.95, 1.0], warmth: 0.25 }),
     place('light-rings', [1536, 864], [130, 220, 440, 740], [285, 733], { rimDir: [0.014, -0.006], rim: [1.0, 0.85, 0.6], warmth: 0.6 }),
-    place('floating', [1536, 864], [420, 40, 1120, 820], [770, 480], { figK: 0.97, depthScale: 0.22,
-        works: ((typeof PORTFOLIO_DATA !== 'undefined' ? PORTFOLIO_DATA : {}).showcase?.carousel || []).map(w => w.image) }),
+    place('floating', [1536, 864], [420, 40, 1120, 820], [770, 480], { figK: 0.97, depthScale: 0.22, shiftX: -0.07, orbitR: 0.34, orbitFront: 0.72,
+        works: ((typeof PORTFOLIO_DATA !== 'undefined' ? PORTFOLIO_DATA : {}).showcase?.carousel || []).filter(w => w.image) }),
     place('recent', [1672, 941], [1180, 270, 1540, 830], [1395, 825], { rimDir: [-0.012, -0.006], warmth: 0.55 }),
     place('contact', [1672, 941], [500, 420, 1090, 941], [795, 941], { rimDir: [0.0, -0.012], rim: [1.0, 0.82, 0.5], depthScale: 0.2, warmth: 0.6, noPhoneFrame: true })
 );
@@ -414,6 +418,7 @@ places[0] = await buildPlace({ ...PLACES[0], mobile });
 (async () => { for (let i = 1; i < PLACES.length; i++) places[i] = await buildPlace({ ...PLACES[i], mobile }); })();
 const renderPass = composer.passes[0];
 const flashEl = document.getElementById('flash');
+let lastFocus = -1;
 const stages = [...document.querySelectorAll('[data-stage]')];
 
 // ---------- layout ----------
@@ -522,7 +527,8 @@ function update(dt) {
         const arrive = ss(0, FLASH * 2.2, lt), leave = ss(1 - FLASH * 1.2, 1, lt);
         camera.fov = P.fovFor(camera.aspect);
         const sway = Math.sin(lt * Math.PI);
-        const fx = camera.aspect < 1 ? P.focusX * Math.min(1, (1 - camera.aspect) * 2) : 0;
+        // wide screens: some places slide him right, to leave the words their own clear side
+        const fx = camera.aspect < 1 ? P.focusX * Math.min(1, (1 - camera.aspect) * 2) : (P.shiftX || 0) * P.Ww * Math.min(1, (camera.aspect - 1) * 2);
         // phones: step back a little and frame him higher, clear of the short text along the bottom
         const tall = camera.aspect < 0.8 && !P.noPhoneFrame ? 1 : 0;
         const fy = -0.95 * tall, back = 2.0 * tall;
@@ -535,7 +541,15 @@ function update(dt) {
         camera.updateProjectionMatrix();
         P.gU.uScale.value = scaleFor(camera.fov);
         P.gU.uFocus.value = BASE_D - 0.6;
-        P.update(t);
+        // the stars keep clear of the words: their side on wide screens, the bottom on phones
+        const phone = camera.aspect < 0.8;
+        P.gU.uText.value.set(phone ? 0 : (stages[idx]?.dataset.side === 'right' ? 1 : -1), phone ? 1 : 0);
+        P.gUText.value.copy(P.gU.uText.value);
+        if (P.orbit && P.orbit.group) {
+            P.orbit.progress = (lt - 0.1) / 0.7;
+            P.update(t);
+            if (P.orbit.focus !== lastFocus) { lastFocus = P.orbit.focus; window.dispatchEvent(new CustomEvent('workfocus', { detail: { i: lastFocus, n: P.orbit.n } })); }
+        } else P.update(t);
     }
 }
 function frame(now) {

@@ -363,14 +363,14 @@ const PORTFOLIO_DATA = {
         "title": "Curious what else I've created?",
         "intro": "Interfaces, brand visuals, films and photographs, made for student events, clients and my own projects.",
         "carousel": [
-            { "image": "assets/images/uiux-imssa-media-cover.webp", "label": "IMSSA Media Workspace" },
-            { "image": "assets/images/graphic-design-medimate.webp", "label": "Medimate campaign" },
-            { "image": "assets/images/hero-photographer-moon.webp", "label": "On assignment" },
-            { "image": "assets/images/video-exposition-cover.webp", "label": "Exposition film" },
-            { "image": "assets/images/project3.webp", "label": "HackX 11.0" },
-            { "image": "assets/images/IMG_7169.webp", "label": "Portrait session" },
-            { "image": "assets/images/project4.webp", "label": "Pixel Rent" },
-            { "image": "assets/images/contact-photographer-moon.webp", "label": "Behind the lens" }
+            { "image": "assets/images/uiux-imssa-media-cover.webp", "label": "IMSSA Media Workspace", "type": "UI/UX Design", "year": "", "gallery": "uiux" },
+            { "image": "assets/images/graphic-design-medimate.webp", "label": "Medimate campaign", "type": "Graphic Design", "year": "", "gallery": "graphic" },
+            { "image": "assets/images/project1.webp", "label": "Legacy in Bloom", "type": "UI/UX Design", "year": "", "gallery": "uiux" },
+            { "image": "assets/images/video-exposition-cover.webp", "label": "Exposition film", "type": "Video Editing", "year": "", "gallery": "video" },
+            { "image": "assets/images/project3.webp", "label": "HackX 11.0", "type": "Event Branding", "year": "", "gallery": "graphic" },
+            { "image": "assets/images/IMG_7169.webp", "label": "Portrait session", "type": "Photography", "year": "", "gallery": "photography" },
+            { "image": "assets/images/project4.webp", "label": "Pixel Rent", "type": "Software Development", "year": "2025", "gallery": "cases" },
+            { "image": "assets/images/project2.webp", "label": "Ceylon", "type": "Graphic Design", "year": "", "gallery": "graphic" }
         ],
         "steps": ["UI/UX Design", "Graphic Design", "Video Editing", "Photography"],
         "bannerImage": "assets/images/video-exposition-cover.webp",
@@ -416,6 +416,44 @@ const PORTFOLIO_DATA = {
             }
         ]
     },
+    /*
+     * GALLERIES: one per category, opened from the Projects place.
+     * Each work: { "title", "type", "year", "image", "video", "poster", "description", "url", "caseStudy" }
+     *   image  - a still (webp/jpg) shown on the tile and in the large view
+     *   video  - an .mp4/.webm file, or a YouTube/Vimeo/Drive embed link; plays in the large view
+     *   caseStudy - a project id from "projects" above, to open its full case study
+     * "slots" is how many tiles the gallery shows; empty ones appear as labelled placeholders until you add works.
+     */
+    "galleries": [
+        {
+            "id": "uiux", "title": "UI/UX Design", "slots": 6,
+            "items": [
+                { "title": "IMSSA Media Workspace", "type": "Interface design", "year": "", "image": "assets/images/uiux-imssa-media-cover.webp" },
+                { "title": "Legacy in Bloom", "type": "UX research · Design system", "year": "", "image": "assets/images/project1.webp", "caseStudy": 2 },
+                { "title": "CeyLink", "type": "User flows · Interactive prototype", "year": "2025", "image": "", "description": "Designed the CeyLink user experience for IdeaSprint 2025, from user flows to an interactive prototype." }
+            ]
+        },
+        {
+            "id": "graphic", "title": "Graphic Design", "slots": 6,
+            "items": [
+                { "title": "Medimate campaign", "type": "Campaign visuals", "year": "", "image": "assets/images/graphic-design-medimate.webp" },
+                { "title": "Ceylon", "type": "Identity · Editorial", "year": "", "image": "assets/images/project2.webp", "caseStudy": 1 },
+                { "title": "HackX 11.0", "type": "Event branding", "year": "", "image": "assets/images/project3.webp", "caseStudy": 3 }
+            ]
+        },
+        {
+            "id": "video", "title": "Video Editing", "slots": 6,
+            "items": [
+                { "title": "Exposition film", "type": "Film edit", "year": "", "image": "assets/images/video-exposition-cover.webp", "video": "" }
+            ]
+        },
+        {
+            "id": "photography", "title": "Photography", "slots": 9,
+            "items": [
+                { "title": "Portrait session", "type": "Portrait", "year": "", "image": "assets/images/IMG_7169.webp" }
+            ]
+        }
+    ],
     "repos": [
         {
             "title": "MALSEOGRAPHY Portfolio Website",

@@ -61,7 +61,6 @@ export async function buildPlace(opts) {
     for (let i = 0; i < p.count; i++) {
         // stretch the outer band of the texture, so the overscan carries the painting's edge outwards
         const u0 = uv.getX(i), v0 = uv.getY(i);
-        // the overscan mirrors the painting's edge outwards instead of smearing it
         const u = (u0 - 0.5) * OS + 0.5, v = (v0 - 0.5) * OS + 0.5;
         uv.setXY(i, u, v);
         const d = depth.at(Math.min(1, Math.max(0, u)), 1 - Math.min(1, Math.max(0, v)));
@@ -71,8 +70,20 @@ export async function buildPlace(opts) {
     }
     geo.computeBoundingSphere();
     const plateTex = tex(opts.plate);
-    plateTex.wrapS = plateTex.wrapT = THREE.MirroredRepeatWrapping;
-    const plate = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: plateTex, toneMapped: false }));
+    // beyond the painting's edge: no mirrored copies, the edge colour melts into the scene's own dark
+    const pmat = new THREE.MeshBasicMaterial({ map: plateTex, toneMapped: false });
+    const edgeCol = new THREE.Color(opts.bg || 0x06201c);
+    pmat.onBeforeCompile = sh => {
+        sh.uniforms.uEdge = { value: edgeCol };
+        sh.fragmentShader = 'uniform vec3 uEdge;\n' + sh.fragmentShader.replace('#include <map_fragment>', `
+            vec2 uvc = clamp(vMapUv, 0.0, 1.0);
+            vec4 sampledDiffuseColor = texture2D(map, uvc);
+            diffuseColor *= sampledDiffuseColor;
+            vec2 o = max(abs(vMapUv - 0.5) - 0.5, 0.0) / ${(0.5 * (1.0)).toFixed(2)};
+            float out_ = smoothstep(0.0, 0.03, max(o.x, o.y));
+            diffuseColor.rgb = mix(diffuseColor.rgb, uEdge, out_);`);
+    };
+    const plate = new THREE.Mesh(geo, pmat);
     scene.add(plate);
 
     // the character on his own layer, standing where the painting put him
@@ -107,40 +118,55 @@ export async function buildPlace(opts) {
         scene.add(sh);
     }
 
-    // works floating around him: rounded, gold-edged panels on two slow rings (Projects)
-    const rings = [];
+    // works orbiting him (Projects): one even ring; one work at a time turns to the front, in focus
+    const orbit = { group: null, panels: [], focus: 0, front: opts.orbitFront ?? 0.55 };
+    const gUText = { value: new THREE.Vector2(0, 0) };
     if (opts.works && figure) {
-        const fh = figure.geometry.parameters.height, cx = figure.position.x, cy = figure.position.y + fh * 0.5, cz = figure.position.z;
-        const round = (() => {
-            const cv = document.createElement('canvas'); cv.width = 160; cv.height = 100;
-            const g = cv.getContext('2d'); g.fillStyle = '#fff'; g.beginPath(); g.roundRect(2, 2, 156, 96, 10); g.fill();
-            return new THREE.CanvasTexture(cv);
-        })();
-        const edgeMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(0.75, 0.62, 0.4), alphaMap: round, alphaTest: 0.5, toneMapped: false });
-        [[0.36, 7, 0.02, 0.1], [0.52, 9, -0.12, -0.07]].forEach(([rr, n, yOff, speed], ri) => {
-            const g = new THREE.Group();
-            g.position.set(cx, cy + yOff * fh, cz);
-            g.rotation.x = 0.22; g.userData.speed = speed;
-            const w = fh * (ri ? 0.15 : 0.12), h = w * 0.62;
-            for (let i = 0; i < n; i++) {
-                const src = opts.works[(i * 3 + ri * 5) % opts.works.length];
-                const t = tex(src);
-                const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: t, color: new THREE.Color(0.8, 0.84, 0.82), alphaMap: round, alphaTest: 0.5, toneMapped: false }));
-                t.onUpdate = () => {
-                    const ia = t.image.width / t.image.height, pa = w / h;
-                    if (ia > pa) { t.repeat.set(pa / ia, 1); t.offset.set((1 - pa / ia) / 2, 0); } else { t.repeat.set(1, ia / pa); t.offset.set(0, (1 - ia / pa) / 2); }
-                };
-                const edge = new THREE.Mesh(new THREE.PlaneGeometry(w * 1.035, h * 1.055), edgeMat);
-                edge.position.z = -0.02 * fh / 7;
-                m.renderOrder = 4; edge.renderOrder = 3;
-                const holder = new THREE.Group(); holder.add(edge, m);
-                const a = i / n * Math.PI * 2;
-                holder.userData.a = a;
-                holder.position.set(Math.sin(a) * rr * fh, 0, Math.cos(a) * rr * fh * 0.45);
-                g.add(holder);
-            }
-            scene.add(g); rings.push(g);
+        const fh = figure.geometry.parameters.height, cx = figure.position.x, cy = figure.position.y + fh * 0.46, cz = figure.position.z;
+        const n = opts.works.length, R = fh * (opts.orbitR ?? 0.5), w = fh * 0.17, h = w * 0.66;
+        const g = new THREE.Group();
+        g.position.set(cx, cy, cz);
+        g.rotation.x = 0.16; g.rotation.z = -0.05;
+        const geo = new THREE.PlaneGeometry(w, h);
+        opts.works.forEach((wk, i) => {
+            const t = tex(wk.image);
+            const u = { map: { value: t }, uCover: { value: new THREE.Vector4(1, 1, 0, 0) }, uSize: { value: new THREE.Vector2(w, h) },
+                uFocus: { value: 0 }, uFade: { value: 1 }, uText: gUText };
+            t.onUpdate = () => {
+                const ia = t.image.width / t.image.height, pa = w / h;
+                u.uCover.value.set(ia > pa ? pa / ia : 1, ia > pa ? 1 : ia / pa, ia > pa ? (1 - pa / ia) / 2 : 0, ia > pa ? 0 : (1 - ia / pa) / 2);
+            };
+            const m = new THREE.Mesh(geo, new THREE.ShaderMaterial({
+                uniforms: u, transparent: true, depthWrite: false,
+                vertexShader: `uniform vec2 uText; varying vec2 vUv; varying float vClear; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+                    vec2 ndc = gl_Position.xy / gl_Position.w;
+                    vClear = (uText.x == 0.0 ? 1.0 : smoothstep(-0.02, 0.2, ndc.x * -uText.x + 0.22)) * (uText.y == 0.0 ? 1.0 : smoothstep(-0.6, -0.25, ndc.y)); }`,
+                fragmentShader: `uniform sampler2D map; uniform vec4 uCover; uniform vec2 uSize; uniform float uFocus, uFade; varying vec2 vUv; varying float vClear;
+                    float box(vec2 p, vec2 b, float r) { vec2 q = abs(p) - b + r; return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r; }
+                    void main() {
+                        vec2 p = (vUv - 0.5) * uSize;
+                        float d = box(p, uSize * 0.5, uSize.y * 0.07);
+                        float aa = fwidth(d);
+                        float a = 1.0 - smoothstep(-aa, aa, d);
+                        if (a <= 0.0) discard;
+                        vec4 c = texture2D(map, vUv * uCover.xy + uCover.zw);
+                        vec3 col = mix(vec3(0.035, 0.09, 0.085), c.rgb, c.a);          // any transparency sits on the night, never cream
+                        float l = dot(col, vec3(0.299, 0.587, 0.114));
+                        col = mix(vec3(l), col, 0.55 + 0.45 * uFocus);                    // the rest are calm: a little desaturated
+                        col *= mix(0.55, 0.92, uFocus);                                   // and dimmer; nothing reaches the bloom
+                        float edge = 1.0 - smoothstep(0.0, aa * 2.5, abs(d + aa * 1.5));
+                        col += vec3(0.95, 0.85, 0.65) * edge * mix(0.12, 0.35, uFocus);  // a hairline of light, not a frame
+                        gl_FragColor = vec4(col * uFade, a * vClear);
+                        #include <colorspace_fragment>
+                    }`
+            }));
+            m.renderOrder = 4;
+            const holder = new THREE.Group(); holder.add(m);
+            holder.userData = { a: i / n * Math.PI * 2, u, wk };
+            g.add(holder); orbit.panels.push(holder);
         });
+        orbit.group = g; orbit.R = R; orbit.n = n;
+        scene.add(g);
     }
 
     // drifting mist between the layers
@@ -166,32 +192,42 @@ export async function buildPlace(opts) {
         const c = Math.random() < (opts.warmth ?? 0.45) ? warm : cool;
         const b = 0.5 + Math.random() * 0.8;
         gc.set([c.r * b, c.g * b, c.b * b], i * 3);
-        gs[i] = 0.012 + Math.pow(Math.random(), 3) * 0.05; gph[i] = Math.random() * 6.28;
+        gs[i] = 0.006 + Math.pow(Math.random(), 4) * 0.03; gph[i] = Math.random() * 6.28;
     }
     const gg = new THREE.BufferGeometry();
     gg.setAttribute('position', new THREE.BufferAttribute(gp, 3));
     gg.setAttribute('color', new THREE.BufferAttribute(gc, 3));
     gg.setAttribute('size', new THREE.BufferAttribute(gs, 1));
     gg.setAttribute('phase', new THREE.BufferAttribute(gph, 1));
-    const gU = { uTime: { value: 0 }, uScale: { value: 1 }, uFocus: { value: BASE_D } };
+    const gU = { uTime: { value: 0 }, uScale: { value: 1 }, uFocus: { value: BASE_D }, uText: { value: new THREE.Vector2(0, 0) } };
     const glints = new THREE.Points(gg, new THREE.ShaderMaterial({
         uniforms: gU, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
         vertexShader: `attribute vec3 color; attribute float size; attribute float phase;
-            uniform float uTime, uScale, uFocus; varying vec3 vC; varying float vA;
+            uniform float uTime, uScale, uFocus; uniform vec2 uText; varying vec3 vC; varying float vA, vSharp;
             void main() {
                 vec3 p = position;
-                p.y += mod(uTime * 0.08 + phase, 3.0) * 0.4 - 0.6;
-                p.x += sin(uTime * 0.4 + phase * 3.0) * 0.12;
+                p.y += mod(uTime * 0.05 + phase, 3.0) * 0.3 - 0.45;
+                p.x += sin(uTime * 0.3 + phase * 3.0) * 0.08;
                 vec4 mv = modelViewMatrix * vec4(p, 1.0);
-                float dep = -mv.z, blur = clamp(abs(dep - uFocus) / (uFocus * 0.5), 0.0, 2.0);
-                gl_PointSize = min(size * (1.0 + blur * 2.0) * uScale / dep, 40.0);
-                vA = (0.55 + 0.45 * sin(uTime * 1.7 + phase * 7.0)) / (1.0 + blur * 2.5);
-                vC = color;
+                float dep = -mv.z, blur = clamp(abs(dep - uFocus) / (uFocus * 0.6), 0.0, 1.5);
+                gl_PointSize = clamp(size * (1.0 + blur * 0.8) * uScale / dep, 1.5, 9.0);
+                // a slow breathe with the odd sparkle
+                float tw = 0.5 + 0.5 * sin(uTime * (0.8 + fract(phase) * 1.6) + phase * 7.0);
+                tw = 0.35 + 0.65 * tw * tw + 0.6 * pow(max(0.0, sin(uTime * 0.37 + phase * 13.0)), 40.0);
+                vA = tw / (1.0 + blur * 2.0);
+                vSharp = 1.0 - blur / 1.5;
                 gl_Position = projectionMatrix * mv;
+                // stay clear of the words: fade over the copy's side (x) or, on phones, the bottom (y)
+                vec2 ndc = gl_Position.xy / gl_Position.w;
+                float clearX = uText.x == 0.0 ? 1.0 : smoothstep(-0.02, 0.25, ndc.x * -uText.x + 0.3);
+                float clearY = uText.y == 0.0 ? 1.0 : smoothstep(-0.55, -0.15, ndc.y);
+                vA *= mix(0.08, 1.0, clearX * clearY);
+                vC = color;
             }`,
-        fragmentShader: `varying vec3 vC; varying float vA;
+        fragmentShader: `varying vec3 vC; varying float vA, vSharp;
             void main() { vec2 q = gl_PointCoord * 2.0 - 1.0; float r = dot(q, q); if (r > 1.0) discard;
-                gl_FragColor = vec4(vC * vA * smoothstep(1.0, 0.1, r), 1.0); }`
+                float core = exp(-r * mix(5.0, 12.0, vSharp)), halo = exp(-r * 2.5) * 0.25;
+                gl_FragColor = vec4(vC * vA * (core + halo) * (1.0 - r), 1.0); }`
     }));
     glints.frustumCulled = false;
     scene.add(glints);
@@ -199,8 +235,8 @@ export async function buildPlace(opts) {
     // on tall phone screens the camera slides over to keep him in view
     const focusX = figure ? Math.max(-Ww / 2 + 1.8, Math.min(Ww / 2 - 1.8, figure.position.x)) : 0;
     return {
-        focusX, noPhoneFrame: !!opts.noPhoneFrame,
-        scene, plate, figure, mists, glints, gU, C, Hw, Ww, aspect,
+        focusX, noPhoneFrame: !!opts.noPhoneFrame, shiftX: opts.shiftX || 0,
+        scene, plate, figure, mists, glints, gU, C, Hw, Ww, aspect, orbit, gUText,
         // fov that covers the screen with the painting from the rest pose
         fovFor(screenAspect) {
             const v = screenAspect > aspect ? 2 * Math.atan(Math.tan(THREE.MathUtils.degToRad(BASE_FOV / 2)) * aspect / screenAspect) : THREE.MathUtils.degToRad(BASE_FOV);
@@ -210,15 +246,32 @@ export async function buildPlace(opts) {
             gU.uTime.value = t;
             mists.forEach(m => { m.position.x = m.userData.x + Math.sin(t * 0.06 + m.userData.ph) * 0.9; m.material.opacity = m.userData.o * (0.75 + 0.25 * Math.sin(t * 0.25 + m.userData.ph)); });
             if (figure) figure.scale.y = 1 + Math.sin(t * 1.1) * 0.0025;   // a breath
-            rings.forEach(g => {
-                g.rotation.y = t * g.userData.speed;
-                // keep each work turned mostly to the viewer, so it reads all the way round
-                g.children.forEach(h => {
-                    const w = Math.atan2(Math.sin(g.rotation.y + h.userData.a), Math.cos(g.rotation.y + h.userData.a));
-                    h.rotation.y = w * 0.2 - g.rotation.y;
-                    h.position.y = Math.sin(t * 0.5 + h.userData.a * 3) * 0.04;
+            if (orbit.group) {
+                // p (0..1) walks the ring so each work comes forward in turn; the front slot sits to his right
+                const n = orbit.n, step = Math.PI * 2 / n;
+                const p = Math.max(0, Math.min(1, orbit.progress ?? 0));
+                const rot = -p * (n - 1) * step + Math.sin(t * 0.18) * 0.03;
+                const slot = orbit.front;
+                let best = 0, bestD = 9;
+                orbit.panels.forEach((h, i) => {
+                    let a = h.userData.a + rot;
+                    const da = Math.atan2(Math.sin(a), Math.cos(a));
+                    const f = Math.max(0, 1 - Math.abs(da) / (step * 0.75));
+                    const fs = f * f * (3 - 2 * f);
+                    if (Math.abs(da) < bestD) { bestD = Math.abs(da); best = i; }
+                    const ang = da + slot;
+                    const front = Math.cos(ang);
+                    h.position.set(Math.sin(ang) * orbit.R * (1 + fs * 0.25), Math.sin(t * 0.5 + i * 1.7) * 0.03 + fs * 0.08, front * orbit.R * 0.6 + fs * orbit.R * 0.5);
+                    h.rotation.y = -Math.sin(ang) * 0.5 * (1 - fs);
+                    h.scale.setScalar(0.8 + fs * 0.6);
+                    h.userData.u.uFocus.value = fs;
+                    h.userData.u.uFade.value = 0.45 + 0.55 * (front * 0.5 + 0.5);
+                    // the back half of the ring passes behind him
+                    h.renderOrder = front < -0.05 ? 1 : 4 + Math.round(fs * 10);
+                    h.children[0].renderOrder = h.renderOrder;
                 });
-            });
+                orbit.focus = best;
+            }
         }
     };
 }
