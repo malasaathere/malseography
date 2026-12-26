@@ -23,12 +23,23 @@
     });
     const byId = Object.fromEntries(galleries.concat(caseGallery).map(g => [g.id, g]));
     // the works that orbit him: every kind in Projects, and only photographs in Photography (empty slots are placeholders)
-    const photoG = byId.photography || { items: [] };
-    const photos = photoG.items.filter(i => i.title && i.image).map(i => ({ image: i.image, label: i.title, type: i.type || 'Photography', year: i.year || '', gallery: 'photography' }));
-    while (photos.length < 8) photos.push({ image: '', label: 'A new photograph lands here', type: 'Placeholder', year: '', gallery: 'photography', placeholder: true });
-    window.JOURNEY_WORKS = { projects: (D.showcase?.carousel || []).filter(w => w.image && byId[w.gallery] && w.gallery !== 'cases'), photography: photos };
+    // a category's works for its own scene: every work with a picture, then labelled placeholders up to a full ring
+    const worksOf = (id, min, empty) => {
+        const g = byId[id] || { items: [] };
+        const w = g.items.filter(i => i.title && i.image).map(i => ({ image: i.image, label: i.title, type: i.type || g.title, year: i.year || '', gallery: id, caseStudy: i.caseStudy, video: i.video }));
+        while (w.length < min) w.push({ image: '', label: empty, type: 'Placeholder', year: '', gallery: id, placeholder: true });
+        return w;
+    };
+    const photos = worksOf('photography', 8, 'A new photograph lands here');
+    window.JOURNEY_WORKS = { projects: (D.showcase?.carousel || []).filter(w => w.image && byId[w.gallery] && w.gallery !== 'cases'), photography: photos,
+        uiux: worksOf('uiux', 6, 'A new interface lands here'), graphic: worksOf('graphic', 6, 'A new design lands here'), video: worksOf('video', 6, 'A new film lands here') };
     // categories with their own scene inside chapter five (the rest open their gallery until their picture arrives)
-    const SUBS = { photography: { kicker: 'Photography', title: 'Through my <em>lens.</em>', text: 'Portraits, events and quiet moments, found in natural light.' } };
+    const SUBS = {
+        uiux: { kicker: 'UI/UX Design', title: 'Shaped around <em>people.</em>', text: 'Interfaces, flows and prototypes, arranged until they feel simple to use.' },
+        graphic: { kicker: 'Graphic Design', title: 'Colour with <em>a purpose.</em>', text: 'Identities, campaigns and visuals for brands and events.' },
+        video: { kicker: 'Video Editing', title: 'Stories <em>in motion.</em>', text: 'Films and edits, cut for feeling and pace.' },
+        photography: { kicker: 'Photography', title: 'Through my <em>lens.</em>', text: 'Portraits, events and quiet moments, found in natural light.' }
+    };
     window.JOURNEY_SUBS = Object.keys(SUBS);
     const count = g => g.items.filter(i => i.title).length;
 

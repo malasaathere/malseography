@@ -82,13 +82,35 @@ const bendGLSL = /* glsl */`
 
 // center: the point the ring turns around (his chest); size: his height in world units; ar: width / height of a work
 // rx, rz, tilt: the ring's own shape, where a painting already draws it; hand: a point the passing works answer to
-export function createOrbit({ scene, center, size, works, mobile, ar = 1.5, key = 'projects', rx, rz, tilt: tiltXZ = [0.3, -0.07], hand = null, panelK = 1, glowAt = null, sun = null, fog = [0.021, 0.08, 0.064] }) {
+export function createOrbit({ scene, center, size, works, mobile, ar = 1.5, key = 'projects', rx, rz, tilt: tiltXZ = [0.3, -0.07], hand = null, panelK = 1, glowAt = null, sun = null, fog = [0.021, 0.08, 0.064], curve = null, palette = null, flow = 0.006, dustN = null }) {
     const n = works.length;
     const fh = size;
     const C = center.clone();
     const Rx = rx ?? fh * (mobile ? 0.36 : 0.42), Rz = rz ?? fh * 0.32;
     const tilt = new THREE.Matrix4().makeRotationX(tiltXZ[0]).multiply(new THREE.Matrix4().makeRotationZ(tiltXZ[1]));
-    const step = Math.PI * 2 / n, theta0 = 0.55;           // the ring slot nearest the open air on his right
+    const step = Math.PI * 2 / n, theta0 = curve ? 0 : 0.55;
+    // a painted path to follow instead of an even ring: a closed curve through the painting, sampled once
+    const PS = 256, pathData = new Float32Array(PS * 2 * 4);
+    let zMin = 0, zMax = 1, xSpan = Rx;
+    if (curve) {
+        zMin = 1e9; zMax = -1e9; let x0 = 1e9, x1 = -1e9;
+        const pal = (palette || [[1, 0.88, 0.62]]).map(c => new THREE.Color(...c));
+        for (let i = 0; i < PS; i++) {
+            const q = curve.getPointAt(i / PS);
+            pathData.set([q.x, q.y, q.z, 1], i * 4);
+            const pk = i / PS * pal.length, a = pal[Math.floor(pk) % pal.length], b = pal[(Math.floor(pk) + 1) % pal.length], c = a.clone().lerp(b, pk % 1);
+            pathData.set([c.r, c.g, c.b, 1], (PS + i) * 4);
+            zMin = Math.min(zMin, q.z); zMax = Math.max(zMax, q.z); x0 = Math.min(x0, q.x); x1 = Math.max(x1, q.x);
+        }
+        xSpan = (x1 - x0) / 2;
+    }
+    const pathTex = new THREE.DataTexture(pathData, PS, 2, THREE.RGBAFormat, THREE.FloatType);
+    pathTex.wrapS = THREE.RepeatWrapping; pathTex.needsUpdate = true;
+    const ringAt = (th, out) => {
+        if (!curve) { const tw = th - 0.18 * Math.sin(2 * th); return out.set(Math.sin(tw) * Rx, 0, Math.cos(tw) * Rz).applyMatrix4(tilt).add(C); }
+        return curve.getPointAt(((th / (Math.PI * 2)) % 1 + 1) % 1, out);
+    };
+    const frontOf = (th, P) => curve ? THREE.MathUtils.clamp((P.z - zMin) / Math.max(0.01, zMax - zMin), 0, 1) : (Math.cos(th) + 1) / 2;           // the ring slot nearest the open air on his right
     const W = fh * (mobile ? 0.17 : 0.185) * (ar < 1 ? 0.8 : 1) * panelK, H = W / ar, thick = W * 0.018;
     const { face, wall } = slab(W, H, Math.min(W, H) * 0.035, thick, mobile ? 16 : 28);
     const uText = { value: new THREE.Vector2(0, 0) };
@@ -180,7 +202,7 @@ export function createOrbit({ scene, center, size, works, mobile, ar = 1.5, key 
     });
 
     // a thin orbit of star dust that the works travel along: half behind him, half in front
-    const DN = mobile ? 500 : 1100;
+    const DN = dustN ?? (mobile ? 500 : 1100);
     const du = new Float32Array(DN), dj = new Float32Array(DN * 3);
     for (let k = 0; k < DN; k++) { du[k] = Math.random(); dj.set([(Math.random() - 0.5) * 0.07, (Math.random() - 0.5) * 0.05, Math.random()], k * 3); }
     const dgeo = new THREE.BufferGeometry();
@@ -188,27 +210,38 @@ export function createOrbit({ scene, center, size, works, mobile, ar = 1.5, key 
     dgeo.setAttribute('u', new THREE.BufferAttribute(du, 1));
     dgeo.setAttribute('jit', new THREE.BufferAttribute(dj, 3));
     const dU = { uTime: { value: 0 }, uC: { value: C }, uR: { value: new THREE.Vector2(Rx, Rz) }, uTilt: { value: new THREE.Matrix3().setFromMatrix4(tilt) },
-        uSide: { value: 1 }, uScale: { value: 1 }, uAlpha: { value: 1 }, uCap };
+        uSide: { value: 1 }, uScale: { value: 1 }, uAlpha: { value: 1 }, uCap,
+        uPath: { value: pathTex }, uCurve: { value: curve ? 1 : 0 }, uFlow: { value: flow }, uZ: { value: new THREE.Vector2(zMin, zMax) } };
     const dustMat = side => new THREE.ShaderMaterial({
         uniforms: { ...dU, uSide: { value: side } }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
         vertexShader: /* glsl */`
-            attribute float u; attribute vec3 jit; uniform float uTime, uSide, uScale; uniform vec3 uC; uniform vec2 uR; uniform mat3 uTilt; uniform vec4 uCap;
-            varying float vA;
+            attribute float u; attribute vec3 jit; uniform float uTime, uSide, uScale, uCurve, uFlow; uniform vec3 uC; uniform vec2 uR, uZ; uniform mat3 uTilt; uniform vec4 uCap;
+            uniform sampler2D uPath;
+            varying float vA; varying vec3 vCol;
             ${boxGLSL}
             void main() {
-                float a = (u + uTime * 0.006) * 6.2831853;
-                vec3 p = vec3(sin(a) * uR.x * (1.0 + jit.x), jit.y * uR.x, cos(a) * uR.y * (1.0 + jit.x));
-                vA = step(0.0, cos(a) * uSide);
-                vec4 mv = modelViewMatrix * vec4(uC + uTilt * p, 1.0);
+                float a = (u + uTime * uFlow) * 6.2831853;
+                vec3 wp; vCol = vec3(1.0, 0.9, 0.7);
+                if (uCurve > 0.5) {
+                    float uu = fract(u + uTime * uFlow);
+                    wp = texture2D(uPath, vec2(uu, 0.25)).xyz + vec3(jit.x, jit.y, jit.x * 0.5) * uR.x * 1.4;
+                    vCol = texture2D(uPath, vec2(uu, 0.75)).rgb;
+                    vA = step(0.0, (wp.z - uC.z) * uSide + 0.0001);
+                } else {
+                    vec3 p = vec3(sin(a) * uR.x * (1.0 + jit.x), jit.y * uR.x, cos(a) * uR.y * (1.0 + jit.x));
+                    wp = uC + uTilt * p;
+                    vA = step(0.0, cos(a) * uSide);
+                }
+                vec4 mv = modelViewMatrix * vec4(wp, 1.0);
                 gl_PointSize = clamp((1.2 + jit.z * 2.4) * uScale / -mv.z * 0.012, 1.0, 4.0);
                 vA *= (0.25 + 0.75 * pow(0.5 + 0.5 * sin(uTime * (1.0 + jit.z * 2.0) + jit.z * 40.0), 2.0)) * (0.55 + 0.45 * uSide);
                 gl_Position = projectionMatrix * mv;
                 vA *= 1.0 - inBox(gl_Position.xy / gl_Position.w, uCap);
             }`,
         fragmentShader: /* glsl */`
-            uniform float uAlpha; varying float vA;
+            uniform float uAlpha; varying float vA; varying vec3 vCol;
             void main() { vec2 q = gl_PointCoord * 2.0 - 1.0; float r = dot(q, q); if (r > 1.0 || vA <= 0.0) discard;
-                gl_FragColor = vec4(vec3(1.0, 0.9, 0.7) * exp(-r * 4.0) * vA * 0.8 * uAlpha, 1.0); }`
+                gl_FragColor = vec4(vCol * exp(-r * 4.0) * vA * 0.8 * uAlpha, 1.0); }`
     });
     const dustBack = new THREE.Points(dgeo, dustMat(-1)), dustFront = new THREE.Points(dgeo, dustMat(1));
     [dustBack, dustFront].forEach(p => { p.frustumCulled = false; scene.add(p); });
@@ -276,7 +309,7 @@ export function createOrbit({ scene, center, size, works, mobile, ar = 1.5, key 
     // where the work in focus sits on screen, as a share of the screen (ndc)
     function focusLayout(aspect) {
         const k = ar < 1 ? ar / 1.5 * 1.25 : 1;      // photographs stand taller and narrower
-        if (aspect < 0.8) return { x: 0.0, y: ar < 1 ? -0.12 : -0.2, w: (ar < 1 ? 0.95 : 1.16) * k };
+        if (aspect < 0.8) return { x: 0.0, y: key !== 'projects' ? 0.22 : ar < 1 ? -0.12 : -0.2, w: (ar < 1 ? 0.95 : 1.16) * k };
         const w = (aspect > 1.5 ? 0.42 : 0.5) * k;
         return { x: 0.85 - w / 2, y: 0.08, w };
     }
@@ -377,12 +410,11 @@ export function createOrbit({ scene, center, size, works, mobile, ar = 1.5, key 
                 p.f = f;
                 // its place on the ring; the ring opens a little around the one that has left it
                 const th = d * step + theta0 + Math.sign(d) * ss(0, 1, 1 - Math.abs(Math.abs(d) - 1)) * 0.3;
-                const tw = th - 0.18 * Math.sin(2 * th);
-                ringPos.set(Math.sin(tw) * Rx, 0, Math.cos(tw) * Rz).applyMatrix4(tilt).add(C);
-                const front = (Math.cos(th) + 1) / 2;
+                ringAt(th, ringPos);
+                const front = frontOf(th, ringPos);
                 // passing under his open hand, a work lifts a little and brightens, as if he were presenting it
                 let lift = 0;
-                if (hand) { const dx = (ringPos.x - hand.x) / (Rx * 0.32); lift = Math.exp(-dx * dx) * (1 - f); ringPos.y += lift * H * 0.45; handLift = Math.max(handLift, lift); }
+                if (hand) { const dx = (ringPos.x - hand.x) / (xSpan * 0.32); lift = Math.exp(-dx * dx) * (1 - f); ringPos.y += lift * H * 0.45; handLift = Math.max(handLift, lift); }
                 const want = hl && p.wk.gallery === hl && t - S.hlT > 0.1 * Math.max(0, p.hlRank || 0) ? 1 : 0;
                 p.hlL = THREE.MathUtils.clamp((p.hlL || 0) + (want ? 1 : -1) * dt / 1.0, 0, 1);
                 if (S.reduce) p.hlL = want;
@@ -415,7 +447,7 @@ export function createOrbit({ scene, center, size, works, mobile, ar = 1.5, key 
                 p.cu.uSheen.value = 0.2 + th * 0.35 + (mouse?.x || 0) * 0.15 * f;
                 p.shared.uAlpha.value = 1;
                 // behind him, in front of him, or in focus
-                const behind = Math.cos(th) < -0.05 && f < 0.5;
+                const behind = (curve ? ringPos.z < C.z - 0.05 : Math.cos(th) < -0.05) && f < 0.5;
                 p.g.children.forEach(m => { m.renderOrder = f > 0.5 ? 7 : behind ? 1 : 4; });
                 if (f > 0) { gsum += f; gcol.add(p.avg.clone().multiplyScalar(f)); }
             });
@@ -436,7 +468,8 @@ export function createOrbit({ scene, center, size, works, mobile, ar = 1.5, key 
             const fi = focus();
             if (fi !== lastFocus) { lastFocus = fi; gatherT0 = t; window.dispatchEvent(new CustomEvent('workfocus', { detail: { key, i: fi, n } })); }
         },
-        uText, uEdge
+        uText, uEdge, curve, ringAt, get pos() { return S.pos; },
+        panelPos: i => panels[i]?.g.position
     };
     return api;
 }

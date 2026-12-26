@@ -369,3 +369,7 @@ main .stage-copy, .rail { transition: opacity 0.5s ease 0.6s; }
 .door::before { transition: opacity 0.7s cubic-bezier(.45, 0, .2, 1); }
 .door:hover::before { opacity: 0.55; }
 @media (prefers-reduced-motion: reduce) { .door-t, .door::before { transition: opacity 0.3s ease, color 0.3s ease; } .door:hover .door-t { transform: none; } }
+
+.work-caption[data-key="uiux"] { left: var(--wc-x-uiux, auto); top: calc(var(--wc-y-uiux, 70vh) + 22px); }
+.work-caption[data-key="graphic"] { left: var(--wc-x-graphic, auto); top: calc(var(--wc-y-graphic, 70vh) + 22px); }
+.work-caption[data-key="video"] { left: var(--wc-x-video, auto); top: calc(var(--wc-y-video, 70vh) + 22px); }

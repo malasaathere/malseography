@@ -418,13 +418,32 @@ PLACES.push(
 const places = [];
 const build = o => o.kind === 'lake' ? buildLake({ ...o, mobile }) : buildPlace({ ...o, mobile });
 places[0] = await build(PLACES[0]);
-(async () => { for (let i = 1; i < PLACES.length; i++) places[i] = await build(PLACES[i]); for (const k of Object.keys(SUB_DEFS)) await loadSub(k); })();
+(async () => { for (let i = 1; i < PLACES.length; i++) places[i] = await build(PLACES[i]); })();
 const renderPass = composer.passes[0];
 const flashEl = document.getElementById('flash');
 let orbitActive = null, capX = -1, capY = -1, capK = '';
 // ---------- a category's own scene, inside chapter five ----------
 // each needs only a scene and its works; the door flies in, "Back to all works", Back or Escape fly out to the same spot
-const SUB_DEFS = { photography: { id: 'photography', kind: 'lake', works: window.JOURNEY_WORKS?.photography || [] } };
+const JW = window.JOURNEY_WORKS || {};
+const scenePlace = (k, size, figBox, feet, extra) => ({ id: k, plate: J + 'sc-' + k + '-plate.webp', depth: J + 'sc-' + k + '-depth.png', figure: J + 'sc-' + k + '-figure.webp',
+    size, figBox, feet, depthScale: 0.24, works: JW[k] || [], orbitKey: k, shiftX: -0.05, ...extra });
+const SUB_DEFS = {
+    // filming along a golden ribbon: the works ride the ribbon like a film trail, butterflies with them
+    video: scenePlace('video', [1774, 887], [640, 110, 1080, 850], [880, 815], {
+        path: [[740, 505, 0.2], [600, 468, 0.1], [520, 415, 0], [575, 355, -0.2], [720, 292, -0.6], [870, 248, -0.9], [1010, 215, -0.6], [1160, 165, -0.3], [1330, 105, -0.6],
+            [1480, 240, -2.2], [1380, 520, -2.4], [1120, 610, -2.6], [900, 600, -2.4], [780, 560, -1.2]],
+        palette: [[1, 0.82, 0.48], [1, 0.9, 0.66]], flow: 0.012, dustN: 2200, sun: [1000, -40], extras: { butterflies: 5 } }),
+    // arranging an interface: the works float round him, joined by thin gold lines
+    uiux: scenePlace('uiux', [1672, 941], [560, 50, 1100, 885], [835, 860], { sun: [900, -80], hand: [668, 128], extras: { links: true } }),
+    // painting with light: the ribbon of paint carries the works; flowers glow as they pass
+    graphic: scenePlace('graphic', [1672, 941], [550, 100, 990, 835], [830, 815], {
+        path: [[602, 168, 0.2], [780, 95, 0], [960, 150, -0.3], [1050, 280, -0.8], [930, 365, -1.4], [720, 425, -1.2], [565, 505, -0.3], [640, 570, 0.8],
+            [820, 612, 1.6], [1010, 640, 1.4], [1105, 690, 0.8], [1260, 560, -1.8], [1290, 330, -2.4], [1180, 110, -2], [880, 30, -1.2], [660, 80, -0.3]],
+        palette: [[1, 0.78, 0.38], [1, 0.5, 0.45], [0.55, 1, 0.78], [1, 0.84, 0.5]], flow: 0.01, dustN: 2200, sun: [700, -60], hand: [602, 168],
+        extras: { butterflies: 3, glows: [[548, 852, [1, 0.75, 0.4]], [660, 835, [1, 0.8, 0.45]], [545, 765, [1, 0.5, 0.45]], [972, 712, [1, 0.5, 0.45]], [630, 545, [1, 0.55, 0.5]],
+            [1035, 795, [1, 0.6, 0.5]], [1092, 660, [0.6, 1, 0.8]], [480, 770, [1, 0.5, 0.45]], [770, 760, [1, 0.85, 0.5]], [935, 640, [1, 0.8, 0.5]]] } }),
+    photography: { id: 'photography', kind: 'lake', works: JW.photography || [] }
+};
 const subReady = {}, subLoading = {};
 const subEl = document.getElementById('sub');
 let subKey = null, subP = 0, subTarget = 0, subOpener = null;
@@ -452,6 +471,8 @@ function finishClose() {
     subOpener?.focus?.({ preventScroll: true });
 }
 window.__sub = { open: openSub, back: () => (history.state?.sub ? history.back() : closeSub()) };
+// a scene is fetched only when it may be wanted: pointing at or focusing its door
+['pointerover', 'focusin'].forEach(ev => document.addEventListener(ev, e => { const d = e.target.closest?.('.door'); if (d && SUB_DEFS[d.dataset.gallery]) loadSub(d.dataset.gallery); }));
 window.addEventListener('popstate', e => { if (e.state?.sub) openSub(e.state.sub); else closeSub(); });
 window.addEventListener('keydown', e => { if (e.key === 'Escape' && subKey && !document.documentElement.classList.contains('gallery-open')) window.__sub.back(); });
 const orbitOf = key => subReady[key]?.orbit || places[stages.findIndex(st => st.id === key) - 1]?.orbit;
@@ -624,7 +645,7 @@ function update(dt) {
             const cx = Math.round((L.x - L.w / 2 + 1) / 2 * VW), cy = Math.round((1 - (L.y - hN / 2)) / 2 * VH);
             if (cx !== capX || cy !== capY || O.key !== capK) { capX = cx; capY = cy; capK = O.key; document.documentElement.style.setProperty('--wc-x-' + O.key, cx + 'px'); document.documentElement.style.setProperty('--wc-y-' + O.key, cy + 'px'); }
         }
-        P.update(t);
+        P.update(t, camera, dt);
     }
 }
 function frame(now) {

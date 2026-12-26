@@ -5,6 +5,7 @@
 // figure.glb (optional, later): pass `model` with a loaded scene to replace the painted cut-out.
 import * as THREE from 'three';
 import { createOrbit } from './works-orbit.js';
+import { sceneExtras } from './scene-extras.js';
 
 export const BASE_D = 11;          // camera distance at the rest pose
 const BASE_FOV = 42;
@@ -88,11 +89,11 @@ export async function buildPlace(opts) {
     scene.add(plate);
 
     // the character on his own layer, standing where the painting put him
-    let figure = null;
+    let figure = null, kfig = 1;
     if (opts.figure) {
         const [x0, y0, x1, y1] = opts.figBox;
         const [fx, fy] = opts.feet;
-        const kf = opts.figK ?? (kOf(depth.at(fx / IW, fy / IH)) - 0.015);
+        const kf = kfig = opts.figK ?? (kOf(depth.at(fx / IW, fy / IH)) - 0.015);
         const A = alongRay(onPlane(x0, y1), kf), B = alongRay(onPlane(x1, y0), kf);
         // pivot at his feet, so a breath lifts the chest and not the boots
         const fgeo = new THREE.PlaneGeometry(B.x - A.x, B.y - A.y);
@@ -120,9 +121,15 @@ export async function buildPlace(opts) {
     }
 
     // works orbiting him (Projects): see works-orbit.js
+    // a point of the painting at his depth, brought nearer the camera by d (world units) without leaving its spot on screen
+    const pic = (px, py, d = 0) => alongRay(onPlane(px, py), kfig - d / BASE_D);
+    const curve = opts.path ? new THREE.CatmullRomCurve3(opts.path.map(q => pic(...q)), true, 'centripetal') : null;
     const orbit = opts.works && figure ? createOrbit({ scene, works: opts.works, mobile: opts.mobile, ar: opts.worksAR, key: opts.orbitKey,
+        curve, palette: opts.palette, flow: opts.flow, hand: opts.hand ? pic(...opts.hand) : null, dustN: opts.dustN,
         size: figure.geometry.parameters.height, center: figure.position.clone().add(new THREE.Vector3(0, figure.geometry.parameters.height * 0.47, 0)),
-        sun: figure.position.clone().add(new THREE.Vector3(figure.geometry.parameters.height * 0.2, figure.geometry.parameters.height * 1.4, -2)) }) : null;
+        sun: opts.sun ? pic(...opts.sun) : figure.position.clone().add(new THREE.Vector3(figure.geometry.parameters.height * 0.2, figure.geometry.parameters.height * 1.4, -2)) }) : null;
+    const extras = orbit && opts.extras ? sceneExtras(scene, orbit, figure.geometry.parameters.height, {
+        ...opts.extras, glows: opts.extras.glows?.map(([x, y, c]) => [pic(x, y, 0.3), c]) }) : null;
 
     // drifting mist between the layers
     const mistTex = radial([[0, 'rgba(255,255,255,0.5)'], [0.5, 'rgba(255,255,255,0.18)'], [1, 'rgba(255,255,255,0)']]);
@@ -197,7 +204,8 @@ export async function buildPlace(opts) {
             const v = screenAspect > aspect ? 2 * Math.atan(Math.tan(THREE.MathUtils.degToRad(BASE_FOV / 2)) * aspect / screenAspect) : THREE.MathUtils.degToRad(BASE_FOV);
             return THREE.MathUtils.radToDeg(v) * 0.94;   // a little zoom, so camera moves never reveal an edge
         },
-        update(t) {
+        update(t, camera, dt) {
+            extras?.update(t, camera, dt || 0.016);
             gU.uTime.value = t;
             mists.forEach(m => { m.position.x = m.userData.x + Math.sin(t * 0.06 + m.userData.ph) * 0.9; m.material.opacity = m.userData.o * (0.75 + 0.25 * Math.sin(t * 0.25 + m.userData.ph)); });
             if (figure) figure.scale.y = 1 + Math.sin(t * 1.1) * 0.0025;   // a breath

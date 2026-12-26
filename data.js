@@ -369,7 +369,7 @@ const PORTFOLIO_DATA = {
             { "image": "assets/images/video-exposition-film.webp", "label": "Exposition film", "type": "Video Editing", "year": "", "gallery": "video" },
             { "image": "assets/images/project3.webp", "label": "HackX 11.0", "type": "Event Branding", "year": "", "gallery": "graphic", "caseStudy": 3 },
             { "image": "assets/images/IMG_7169.webp", "label": "Portrait session", "type": "Photography", "year": "", "gallery": "photography" },
-            { "image": "assets/images/project4.webp", "label": "Pixel Rent", "type": "Software Development", "year": "2025", "gallery": "cases", "caseStudy": 4 },
+            { "image": "assets/images/project4.webp", "label": "Pixel Rent", "type": "Software Development", "year": "2025", "gallery": "uiux", "caseStudy": 4 },
             { "image": "assets/images/project2.webp", "label": "Ceylon", "type": "Graphic Design", "year": "", "gallery": "graphic", "caseStudy": 1 }
         ],
         "steps": ["UI/UX Design", "Graphic Design", "Video Editing", "Photography"],
@@ -430,6 +430,7 @@ const PORTFOLIO_DATA = {
             "items": [
                 { "title": "IMSSA Media Workspace", "type": "Interface design", "year": "", "image": "assets/images/uiux-imssa-media-cover.webp" },
                 { "title": "Legacy in Bloom", "type": "UX research · Design system", "year": "", "image": "assets/images/project1.webp", "caseStudy": 2 },
+                { "title": "Pixel Rent", "type": "Software development · Interface", "year": "2025", "image": "assets/images/project4.webp", "caseStudy": 4 },
                 { "title": "CeyLink", "type": "User flows · Interactive prototype", "year": "2025", "image": "", "description": "Designed the CeyLink user experience for IdeaSprint 2025, from user flows to an interactive prototype." }
             ]
         },
