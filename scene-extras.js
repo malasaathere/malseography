@@ -1,20 +1,9 @@
 // Live touches for a category's scene, on top of its painting and its works:
-// butterflies that travel the works' own path, thin gold links between the works (as if he were arranging them),
+// butterflies drawn loosely along the works' own path (butterflies.js), thin gold links between the works,
 // and flowers that glow softly as a work passes by.
 import * as THREE from 'three';
+import { createButterflies } from './butterflies.js';
 
-function butterflyTex() {
-    const c = document.createElement('canvas'); c.width = c.height = 64;
-    const g = c.getContext('2d');
-    const glow = g.createRadialGradient(32, 32, 0, 32, 32, 32);
-    glow.addColorStop(0, 'rgba(255,220,150,0.5)'); glow.addColorStop(1, 'rgba(255,220,150,0)');
-    g.fillStyle = glow; g.fillRect(0, 0, 64, 64);
-    g.fillStyle = 'rgba(255,226,160,0.95)';
-    const wing = (sx) => { g.beginPath(); g.moveTo(32, 32); g.bezierCurveTo(32 + sx * 22, 6, 32 + sx * 30, 22, 32 + sx * 8, 34); g.fill();
-        g.beginPath(); g.moveTo(32, 33); g.bezierCurveTo(32 + sx * 20, 40, 32 + sx * 16, 56, 32 + sx * 4, 40); g.fill(); };
-    wing(1); wing(-1);
-    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
-}
 function dotTex() {
     const c = document.createElement('canvas'); c.width = c.height = 64;
     const g = c.getContext('2d'); const gr = g.createRadialGradient(32, 32, 0, 32, 32, 32);
@@ -26,22 +15,36 @@ function dotTex() {
 export function sceneExtras(scene, orbit, size, o = {}) {
     const ups = [];
     const tmp = new THREE.Vector3(), tmp2 = new THREE.Vector3();
-    if (o.butterflies && orbit?.curve) {
-        const tex = butterflyTex();
-        const flies = Array.from({ length: o.butterflies }, (_, k) => {
-            const m = new THREE.Mesh(new THREE.PlaneGeometry(size * 0.06, size * 0.06), new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false }));
-            m.renderOrder = 6; m.userData = { u: k / o.butterflies + Math.random() * 0.1, sp: 0.012 + Math.random() * 0.01, ph: Math.random() * 6 };
-            scene.add(m); return m;
-        });
-        ups.push((t, camera) => flies.forEach(m => {
-            const d = m.userData, u = ((d.u + t * d.sp) % 1 + 1) % 1;
-            orbit.curve.getPointAt(u, tmp);
-            tmp.y += Math.sin(t * 1.7 + d.ph) * size * 0.02 + size * 0.03;
-            m.position.copy(tmp);
-            m.quaternion.copy(camera.quaternion);
-            m.scale.set(0.35 + 0.65 * Math.abs(Math.sin(t * 9 + d.ph)), 1, 1);
-            m.material.opacity = 0.65 + 0.35 * Math.sin(t * 2 + d.ph);
-        }));
+    if (o.butterflies && orbit) {
+        const ring = new THREE.Vector3();
+        const route = orbit.curve ? (u, out) => orbit.curve.getPointAt(u, out).add(ring.set(0, size * 0.04, 0))
+            : (u, out) => orbit.ringAt(u * Math.PI * 2, out).add(ring.set(0, size * 0.05, 0));
+        // perches: the flowers and his shoulder or camera from the scene, and the top edges of the works out on the ring
+        const perches = [...(o.perches || []), ...Array.from({ length: Math.min(orbit.n, 4) }, (_, k) => {
+            const v = new THREE.Vector3(), i = Math.round(k * orbit.n / 4);
+            return () => orbit.edgeOf(i, v, 0.3 - 0.15 * (k % 2));
+        })];
+        const fc = new THREE.Vector3(), fe = new THREE.Vector3();
+        let cam = null;
+        const fly = createButterflies(scene, { size, count: o.butterflies, palette: o.palette, route, perches, mobile: o.mobile, reduce: o.reduce,
+            near: o.near, far: o.far,
+            avoid: () => {
+                const z = [];
+                // the words: their side of the screen, up to where they end
+                if (orbit.uText.value.x < 0) z.push([-1.2, -1.2, orbit.uEdge.value + 0.03, 1.2]);
+                else if (orbit.uText.value.x > 0) z.push([-orbit.uEdge.value - 0.03, -1.2, 1.2, 1.2]);
+                else if (orbit.uText.value.y > 0) z.push([-1.2, -1.2, 1.2, -0.25]);
+                // the work in focus and its caption
+                const c = orbit.uCap.value; if (c.x < 2) z.push([c.x, c.y, c.z, c.w]);
+                // his face
+                if (o.face && cam) {
+                    fc.copy(o.face).project(cam); fe.copy(o.face).add(new THREE.Vector3(size * 0.06, 0, 0)).project(cam);
+                    const r = Math.abs(fe.x - fc.x), ry = r * cam.aspect;
+                    z.push([fc.x - r, fc.y - ry * 1.2, fc.x + r, fc.y + ry * 1.2]);
+                }
+                return z;
+            } });
+        ups.push((t, camera, dt, mouse) => { cam = camera; fly.update(t, dt, camera, mouse); });
     }
     if (o.links && orbit) {
         const n = orbit.n, pos = new Float32Array(n * 2 * 3), al = new Float32Array(n * 2);
@@ -80,5 +83,5 @@ export function sceneExtras(scene, orbit, size, o = {}) {
             m.material.opacity = 0.12 + 0.1 * Math.sin(t * 1.1 + k * 1.7) * 0.5 + 0.55 * m.userData.v;
         }));
     }
-    return { update: (t, camera, dt) => ups.forEach(f => f(t, camera, dt)) };
+    return { update: (t, camera, dt, mouse) => ups.forEach(f => f(t, camera, dt, mouse)) };
 }

@@ -81,9 +81,12 @@ export async function buildPlace(opts) {
             vec2 uvc = clamp(vMapUv, 0.0, 1.0);
             vec4 sampledDiffuseColor = texture2D(map, uvc);
             diffuseColor *= sampledDiffuseColor;
-            vec2 o = max(abs(vMapUv - 0.5) - 0.45, 0.0);
-            float out_ = smoothstep(0.0, 0.05, max(o.x, o.y));
-            diffuseColor.rgb = mix(diffuseColor.rgb, uEdge, out_);`);
+            // past the edge: a blurred continuation of the painting's own colours that slowly darkens, so no seam shows
+            vec2 o = max(abs(vMapUv - 0.5) - 0.5, 0.0);
+            float out_ = max(o.x, o.y);
+            vec3 soft = texture2D(map, uvc, 6.0).rgb;
+            diffuseColor.rgb = mix(diffuseColor.rgb, soft, smoothstep(0.0, 0.035, out_));
+            diffuseColor.rgb = mix(diffuseColor.rgb, uEdge, smoothstep(0.02, 0.2, out_) * 0.85);`);
     };
     const plate = new THREE.Mesh(geo, pmat);
     scene.add(plate);
@@ -112,6 +115,10 @@ export async function buildPlace(opts) {
         figure.position.set((A.x + B.x) / 2, A.y, A.z);
         figure.renderOrder = 2;
         scene.add(figure);
+        // his outline in the depth buffer only: what flies behind him is hidden by him
+        const dmat = new THREE.MeshBasicMaterial({ map: fmat.map, alphaTest: 0.6, colorWrite: false });
+        const dmask = new THREE.Mesh(fgeo, dmat); dmask.position.copy(figure.position); dmask.renderOrder = 1.5;
+        figure.userData.mask = dmask; scene.add(dmask);
         // a soft contact shadow under his feet
         const sh = new THREE.Mesh(new THREE.PlaneGeometry((B.x - A.x) * 1.4, (B.x - A.x) * 0.35),
             new THREE.MeshBasicMaterial({ map: radial([[0, 'rgba(0,0,0,0.55)'], [1, 'rgba(0,0,0,0)']]), transparent: true, depthWrite: false }));
@@ -124,12 +131,25 @@ export async function buildPlace(opts) {
     // a point of the painting at his depth, brought nearer the camera by d (world units) without leaving its spot on screen
     const pic = (px, py, d = 0) => alongRay(onPlane(px, py), kfig - d / BASE_D);
     const curve = opts.path ? new THREE.CatmullRomCurve3(opts.path.map(q => pic(...q)), true, 'centripetal') : null;
+    // the works' ring is sized from his own frame (orbitBox, when the cut-out's box was later grown to fit his hair or boots)
+    let oSize = 0, oCenter = null;
+    if (figure) {
+        const [x0, y0, x1, y1] = opts.orbitBox || opts.figBox;
+        const A = alongRay(onPlane(x0, y1), kfig), B = alongRay(onPlane(x1, y0), kfig);
+        oSize = B.y - A.y; oCenter = new THREE.Vector3((A.x + B.x) / 2, A.y + oSize * 0.47, A.z);
+    }
     const orbit = opts.works && figure ? createOrbit({ scene, works: opts.works, mobile: opts.mobile, ar: opts.worksAR, key: opts.orbitKey,
         curve, palette: opts.palette, flow: opts.flow, hand: opts.hand ? pic(...opts.hand) : null, dustN: opts.dustN,
-        size: figure.geometry.parameters.height, center: figure.position.clone().add(new THREE.Vector3(0, figure.geometry.parameters.height * 0.47, 0)),
-        sun: opts.sun ? pic(...opts.sun) : figure.position.clone().add(new THREE.Vector3(figure.geometry.parameters.height * 0.2, figure.geometry.parameters.height * 1.4, -2)) }) : null;
-    const extras = orbit && opts.extras ? sceneExtras(scene, orbit, figure.geometry.parameters.height, {
-        ...opts.extras, glows: opts.extras.glows?.map(([x, y, c]) => [pic(x, y, 0.3), c]) }) : null;
+        size: oSize, center: oCenter,
+        sun: opts.sun ? pic(...opts.sun) : oCenter.clone().add(new THREE.Vector3(oSize * 0.2, oSize * 0.93, -2)) }) : null;
+    // a point on the painted ground itself (a flower), brought d nearer the camera
+    const onPaint = (px, py, d = 0) => alongRay(onPlane(px, py), kOf(depth.at(px / IW, py / IH)) - d / BASE_D);
+    const extras = orbit && opts.extras ? sceneExtras(scene, orbit, oSize, {
+        ...opts.extras, mobile: opts.mobile, reduce: opts.reduce, near: BASE_D - 3, far: BASE_D + 10,
+        glows: opts.extras.glows?.map(([x, y, c]) => [pic(x, y, 0.3), c]),
+        // perches: [x, y, 'him' | 'paint']
+        perches: opts.extras.perches?.map(([x, y, w]) => w === 'him' ? pic(x, y, 0.06) : onPaint(x, y, 0.05)),
+        face: opts.extras.face ? pic(...opts.extras.face, 0) : null }) : null;
 
     // drifting mist between the layers
     const mistTex = radial([[0, 'rgba(255,255,255,0.5)'], [0.5, 'rgba(255,255,255,0.18)'], [1, 'rgba(255,255,255,0)']]);
@@ -204,11 +224,11 @@ export async function buildPlace(opts) {
             const v = screenAspect > aspect ? 2 * Math.atan(Math.tan(THREE.MathUtils.degToRad(BASE_FOV / 2)) * aspect / screenAspect) : THREE.MathUtils.degToRad(BASE_FOV);
             return THREE.MathUtils.radToDeg(v) * 0.94;   // a little zoom, so camera moves never reveal an edge
         },
-        update(t, camera, dt) {
-            extras?.update(t, camera, dt || 0.016);
+        update(t, camera, dt, mouse) {
+            extras?.update(t, camera, dt || 0.016, mouse);
             gU.uTime.value = t;
             mists.forEach(m => { m.position.x = m.userData.x + Math.sin(t * 0.06 + m.userData.ph) * 0.9; m.material.opacity = m.userData.o * (0.75 + 0.25 * Math.sin(t * 0.25 + m.userData.ph)); });
-            if (figure) figure.scale.y = 1 + Math.sin(t * 1.1) * 0.0025;   // a breath
+            if (figure) { figure.scale.y = 1 + Math.sin(t * 1.1) * 0.0025; figure.userData.mask.scale.y = figure.scale.y; }   // a breath
         }
     };
 }

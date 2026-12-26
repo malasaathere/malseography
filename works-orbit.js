@@ -386,7 +386,7 @@ export function createOrbit({ scene, center, size, works, mobile, ar = 1.5, key 
 
             // the focus pose: fixed to the camera, front-facing, in the open air on his right
             const L = focusLayout(camera.aspect);
-            { const hN = L.w * camera.aspect / ar, b = L.y - hN / 2; uCap.value.set(L.x - L.w / 2 - 0.04, b - 0.42, L.x + L.w / 2 + 0.06, L.y + hN / 2 + 0.04); }
+            { const hN = L.w * camera.aspect / ar, b = L.y - hN / 2; uCap.value.set(L.x - L.w / 2 - 0.13, b - 0.42, L.x + L.w / 2 + 0.06, L.y + hN / 2 + 0.04); }
             const dF = camera.position.distanceTo(C) * 0.62;
             camera.getWorldDirection(fwd);
             tmp.set(L.x, L.y, 0.5).unproject(camera).sub(camera.position).normalize();
@@ -469,7 +469,13 @@ export function createOrbit({ scene, center, size, works, mobile, ar = 1.5, key 
             const fi = focus();
             if (fi !== lastFocus) { lastFocus = fi; gatherT0 = t; window.dispatchEvent(new CustomEvent('workfocus', { detail: { key, i: fi, n } })); }
         },
-        uText, uEdge, curve, ringAt, get pos() { return S.pos; },
+        uText, uEdge, uCap, curve, ringAt, get pos() { return S.pos; },
+        // a point on the top edge of a work still out on the ring (somewhere a butterfly can land), or null
+        edgeOf(i, out, along = 0.25) {
+            const p = panels[i]; if (!p || p.f > 0.05 || !p.g.visible) return null;
+            p.cap.updateWorldMatrix(true, false);
+            return p.cap.localToWorld(out.set(W * along, H * 0.5, 0));
+        },
         panelPos: i => panels[i]?.g.position
     };
     return api;

@@ -373,3 +373,18 @@ main .stage-copy, .rail { transition: opacity 0.5s ease 0.6s; }
 .work-caption[data-key="uiux"] { left: var(--wc-x-uiux, auto); top: calc(var(--wc-y-uiux, 70vh) + 22px); }
 .work-caption[data-key="graphic"] { left: var(--wc-x-graphic, auto); top: calc(var(--wc-y-graphic, 70vh) + 22px); }
 .work-caption[data-key="video"] { left: var(--wc-x-video, auto); top: calc(var(--wc-y-video, 70vh) + 22px); }
+/* the hover glow on a category row: rounded on its left like the panels, with a little air before the number.
+   The words stay exactly where they were: the copy box and the list reach 14px further left, the row pads back. */
+@media (min-width: 701px) {
+    #projects .place-copy { margin-left: -14px; padding-left: 14px; width: calc(min(440px, 36vw) + 14px); }
+    #projects .doors { margin-left: -14px; }
+    .door { padding-left: 16px; border-radius: 13px 0 0 13px; }
+    .door::before { border-radius: 13px 0 0 13px; box-shadow: inset 2px 0 0 rgba(242, 212, 154, 0.85);
+        background: linear-gradient(90deg, rgba(242, 212, 154, 0.13), rgba(242, 212, 154, 0.035) 55%, transparent); }
+    .door:active::before { opacity: 0.8; }
+    .doors li { border-bottom-color: transparent; position: relative; }
+    .doors { border-top-color: transparent; }
+    .doors li::after, .doors::before { content: ''; position: absolute; left: 14px; right: 0; bottom: 0; height: 1px; background: rgba(242, 212, 154, 0.16); }
+    .doors { position: relative; }
+    .doors::before { top: 0; bottom: auto; }
+}
