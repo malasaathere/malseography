@@ -86,15 +86,11 @@ export async function buildPlace(opts) {
         const fgeo = new THREE.PlaneGeometry(B.x - A.x, B.y - A.y);
         fgeo.translate(0, (B.y - A.y) / 2, 0);
         const fmat = new THREE.MeshBasicMaterial({ map: tex(opts.figure), transparent: true, depthWrite: false, toneMapped: false });
-        const rim = opts.rim || [1.0, 0.84, 0.55];
         fmat.onBeforeCompile = sh => {
             sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', `
                 vec4 tc = texture2D(map, vMapUv);
                 tc.a = smoothstep(0.3, 0.95, tc.a);       // trim the cut-out's soft fringe
-                // a thin rim of the scene's light along the edge that faces it
-                float side = texture2D(map, vMapUv + vec2(${opts.rimDir?.[0] ?? -0.012}, ${opts.rimDir?.[1] ?? -0.008})).a;
-                float rimA = clamp(tc.a - smoothstep(0.3, 0.95, side), 0.0, 1.0);
-                tc.rgb += vec3(${rim.join(',')}) * rimA * 0.35;
+                // the rim of the scene's light is baked into the cut-out (scratch/bake_rim.py)
                 // sit him in the same air: a touch of the scene's haze
                 tc.rgb = mix(tc.rgb, vec3(0.08, 0.2, 0.19), 0.06);
                 diffuseColor *= tc;`);

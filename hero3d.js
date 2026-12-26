@@ -567,4 +567,5 @@ document.documentElement.classList.add('world-ready');
 if (stillImg) stillImg.setAttribute('aria-hidden', 'true');
 
 // debug hook for screenshots: advance the world without the clock
+window.__places = places;
 window.__heroStep = s => { visible = false; onScroll(); for (let i = 0; i < Math.round(s * 30); i++) update(1 / 30); gs = G; update(1 / 30); composer.render(); };
