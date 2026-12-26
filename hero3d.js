@@ -400,18 +400,18 @@ composer.addPass(new OutputPass());
 // ---------- the places after the forest ----------
 const PLACES = [
     { id: 'world', plate: 'assets/journey/hero-plate.webp', depth: 'assets/journey/hero-depth.png', figure: 'assets/journey/hero-figure.webp',
-      size: [1672, 941], figBox: [740, 530, 930, 890], feet: [850, 884], rimDir: [-0.014, -0.004], depthScale: 0.3, bg: 0x08231f }
+      size: [1672, 941], figBox: [720, 530, 950, 914], feet: [850, 884], rimDir: [-0.014, -0.004], depthScale: 0.3, bg: 0x08231f }
 ];
 const J = 'assets/journey/';
 const place = (id, size, figBox, feet, extra = {}) => ({ id, plate: J + id + '-plate.webp', depth: J + id + '-depth.png', figure: J + id + '-figure.webp', size, figBox, feet, ...extra });
 PLACES.push(
-    place('memory-tree', [1536, 864], [170, 200, 480, 845], [270, 838], { rimDir: [0.012, -0.006], depthScale: 0.28 }),
-    place('prism-door', [1536, 864], [1060, 160, 1470, 800], [1320, 790], { rimDir: [-0.014, -0.004], rim: [1.0, 0.9, 0.7], warmth: 0.6 }),
-    place('star-river', [1536, 864], [590, 320, 870, 850], [720, 842], { rimDir: [0.012, -0.004], rim: [0.75, 0.95, 1.0], warmth: 0.25 }),
-    place('light-rings', [1536, 864], [130, 220, 440, 740], [285, 733], { rimDir: [0.014, -0.006], rim: [1.0, 0.85, 0.6], warmth: 0.6 }),
+    place('memory-tree', [1536, 864], [170, 200, 510, 864], [270, 838], { rimDir: [0.012, -0.006], depthScale: 0.28 }),
+    place('prism-door', [1536, 864], [1040, 160, 1490, 824], [1320, 790], { rimDir: [-0.014, -0.004], rim: [1.0, 0.9, 0.7], warmth: 0.6 }),
+    place('star-river', [1536, 864], [570, 320, 890, 864], [720, 842], { rimDir: [0.012, -0.004], rim: [0.75, 0.95, 1.0], warmth: 0.25 }),
+    place('light-rings', [1536, 864], [110, 220, 460, 764], [285, 733], { rimDir: [0.014, -0.006], rim: [1.0, 0.85, 0.6], warmth: 0.6 }),
     place('floating', [1536, 864], [420, 40, 1120, 820], [770, 480], { figK: 0.97, depthScale: 0.22, shiftX: -0.05,
         works: (window.JOURNEY_WORKS?.projects || []) }),
-    place('recent', [1672, 941], [1180, 270, 1540, 830], [1395, 825], { rimDir: [-0.012, -0.006], warmth: 0.55 }),
+    place('recent', [1672, 941], [1160, 270, 1560, 854], [1395, 825], { rimDir: [-0.012, -0.006], warmth: 0.55 }),
     place('contact', [1672, 941], [500, 420, 1090, 941], [795, 941], { rimDir: [0.0, -0.012], rim: [1.0, 0.82, 0.5], depthScale: 0.2, warmth: 0.6, noPhoneFrame: true })
 );
 // the first place loads right away; the rest load in the background, in order
@@ -463,7 +463,7 @@ async function openSub(k, opener) {
     subEl.hidden = false;
     document.documentElement.classList.add('in-sub');
     window.dispatchEvent(new CustomEvent('subopen', { detail: { key: k } }));
-    setTimeout(() => subEl.querySelector('.sub-back')?.focus({ preventScroll: true }), reduce ? 0 : 900);
+    setTimeout(() => subEl.querySelector('.sub-back')?.focus({ preventScroll: true }), reduce ? 0 : 1400);
     if (reduce) { subP = 1; renderStill(); }
 }
 function closeSub() {
@@ -549,7 +549,7 @@ const REST = i => i === 0 ? 0 : 0.4;                       // where each place r
 const yFor = i => stages[i].offsetTop + REST(i) * stages[i].offsetHeight;
 const nearest = () => { let b = 0, bd = 1e9; stages.forEach((_, i) => { const d = Math.abs(G - (i + REST(i))); if (d < bd) { bd = d; b = i; } }); return b; };
 const nav = { anim: null, at: 0, veil: 0, snapGs: false, settleT: 0 };
-const easeIO = k => k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;
+const easeIO = k => 0.5 - 0.5 * Math.cos(Math.PI * k);     // a sine ease: soft start, soft landing, no jolt anywhere
 const openUI = () => document.documentElement.classList.contains('gallery-open') || !!subKey;
 function setHash(i) { if (!subKey && location.hash !== '#' + stages[i].id) history.replaceState(history.state, '', '#' + stages[i].id); try { sessionStorage.setItem('mg-at', String(i)); } catch (e) {} }
 async function goTo(i, o = {}) {
@@ -558,7 +558,7 @@ async function goTo(i, o = {}) {
     nav.pendingI = i;
     const far = Math.abs(i - from) > 1 && !o.glide;
     if (i >= 1) await placeP[i - 1];                       // the next place is ready before the crossing starts
-    const dur = reduce || o.instant ? 0 : o.dur ?? (far ? 0.9 : (Math.min(i, from) === 0 ? 1.8 : 1.1));
+    const dur = reduce || o.instant ? 0 : o.dur ?? (far ? 1.6 : (Math.min(i, from) === 0 ? 2.6 : 1.9));
     if (nav.pendingI !== i) return;                       // a newer move was asked for while this one waited
     nav.pendingI = null;
     nav.anim = { i, from: scrollY, fromI: from, dir: Math.sign(i - from) || 1, t0: performance.now(), dur, far: far || reduce, jumped: false };
@@ -586,7 +586,7 @@ function settleSoon(ms = 170) {
         if (nav.anim || (subKey && !document.documentElement.classList.contains('in-sub'))) return settleSoon(ms);
         if (openUI()) return;
         const i = nearest();
-        if (Math.abs(scrollY - yFor(i)) > 2) goTo(i, { glide: true, dur: reduce ? 0 : 0.7 });
+        if (Math.abs(scrollY - yFor(i)) > 2) goTo(i, { glide: true, dur: reduce ? 0 : 1.1 });
     }, ms);
 }
 window.addEventListener('scroll', () => { if (!nav.anim) settleSoon(); }, { passive: true });
@@ -673,7 +673,8 @@ if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
 }
 
 // ---------- loop ----------
-const FLASH = 0.07;                 // half-width of the pass of light between places, in stages
+const FLASH = 0.15;                 // half-width of the pass through mist between places, in stages
+const tent = x => { const f = Math.max(0, 1 - Math.abs(x)); return f * f * (3 - 2 * f); };   // a soft rise and fall
 let t = 0, last = 0, visible = true, gs = 0;
 const ss = (a, b, v) => { const x = Math.min(1, Math.max(0, (v - a) / (b - a))); return x * x * (3 - 2 * x); };
 function update(dt) {
@@ -686,11 +687,11 @@ function update(dt) {
 
     // the pass of light at each boundary between stages
     let flash = 0;
-    for (let k = 1; k < stages.length; k++) flash = Math.max(flash, 1 - Math.abs(gs - k) / FLASH);
+    for (let k = 1; k < stages.length; k++) flash = Math.max(flash, tent((gs - k) / FLASH));
     // flying into, or back out of, a category's scene
     if (subKey) {
-        subP = reduce ? subTarget : Math.max(0, Math.min(1, subP + Math.sign(subTarget - subP) * dt / 1.5));
-        flash = Math.max(flash, 1 - Math.abs(subP - 0.5) / 0.16);
+        subP = reduce ? subTarget : Math.max(0, Math.min(1, subP + Math.sign(subTarget - subP) * dt / 2.2));
+        flash = Math.max(flash, tent((subP - 0.5) / 0.24));
         if (subTarget === 0 && subP === 0) finishClose();
     }
     flash = reduce ? nav.veil : Math.max(nav.veil, flash);
