@@ -524,3 +524,6 @@ html:not(.preloaded) body { overflow: hidden; }
 .preload.is-bursting .pl-ring { transition: transform 0.7s cubic-bezier(.6, 0, .3, 1), opacity 0.6s ease 0.1s; }
 .preload.is-bursting .pl-note { animation: pl-out 0.6s ease forwards; }
 @keyframes pl-out { to { opacity: 0; filter: blur(4px); } }
+/* the opening: an eased feather over a wide band, so no circle line shows */
+.preload { -webkit-mask-image: radial-gradient(circle at 50% 50%, transparent var(--iris, 0px), rgba(0,0,0,0.06) calc(var(--iris, 0px) + var(--fe, 0px) * 0.2), rgba(0,0,0,0.25) calc(var(--iris, 0px) + var(--fe, 0px) * 0.4), rgba(0,0,0,0.55) calc(var(--iris, 0px) + var(--fe, 0px) * 0.6), rgba(0,0,0,0.85) calc(var(--iris, 0px) + var(--fe, 0px) * 0.8), #000 calc(var(--iris, 0px) + var(--fe, 0px) + 0.5px));
+                   mask-image: radial-gradient(circle at 50% 50%, transparent var(--iris, 0px), rgba(0,0,0,0.06) calc(var(--iris, 0px) + var(--fe, 0px) * 0.2), rgba(0,0,0,0.25) calc(var(--iris, 0px) + var(--fe, 0px) * 0.4), rgba(0,0,0,0.55) calc(var(--iris, 0px) + var(--fe, 0px) * 0.6), rgba(0,0,0,0.85) calc(var(--iris, 0px) + var(--fe, 0px) * 0.8), #000 calc(var(--iris, 0px) + var(--fe, 0px) + 0.5px)); }
