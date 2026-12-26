@@ -219,6 +219,11 @@ export function createButterflies(scene, o) {
                 d.v.x += rnd(-1, 1) * size * 0.16; d.v.y += rnd(-0.6, 1) * size * 0.1; d.v.z += rnd(-1, 1) * size * 0.12;
             }
             scatter(d, camera, zones, dt);
+            // keep well apart from the others (unless the two are circling each other)
+            if (!(pairT > 0 && (i === pairA || i === pairB))) flies.forEach((ob, j) => {
+                if (j === i) return; tmp2.copy(d.p).sub(ob.userData.p); const r = tmp2.length(), R = size * 0.3;
+                if (r < R && r > 1e-4) d.v.addScaledVector(tmp2, (1 - r / R) * size * 1.5 * dt / r);
+            });
             // ---- wingbeats: bursts, then a short glide ----
             const flapping = d.glide <= 0;
             if (flapping) {

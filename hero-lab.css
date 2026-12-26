@@ -388,3 +388,23 @@ main .stage-copy, .rail { transition: opacity 0.5s ease 0.6s; }
     .doors { position: relative; }
     .doors::before { top: 0; bottom: auto; }
 }
+/* the way back from a category's scene: a clear pill under the logo, always in view while inside */
+#sub > .sub-back { position: fixed; z-index: 11; top: 92px; left: clamp(20px, 4vw, 56px); }
+.sub-back, .g-close.is-back { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; padding: 6px 18px 6px 6px;
+    background: rgba(4, 16, 15, 0.5); border: 1px solid rgba(242, 212, 154, 0.5); border-radius: 999px; color: var(--ink);
+    font: 500 11px 'Inter Tight', sans-serif; letter-spacing: 0.2em; text-transform: uppercase; cursor: pointer;
+    -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
+    transition: border-color 0.4s ease, box-shadow 0.5s ease, color 0.4s ease, background 0.4s ease; }
+.sub-back::before { content: none; }
+.back-ar { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; border: 1px solid rgba(242, 212, 154, 0.7); color: var(--gold);
+    transition: transform 0.45s cubic-bezier(.2,.7,.2,1); }
+.sub-back:hover, .sub-back:focus-visible, .g-close.is-back:hover, .g-close.is-back:focus-visible { color: var(--gold); border-color: var(--gold); outline: none;
+    background: rgba(4, 16, 15, 0.7); box-shadow: 0 0 0 1px rgba(242, 212, 154, 0.25), 0 0 26px rgba(242, 212, 154, 0.22); }
+.sub-back:hover .back-ar, .sub-back:focus-visible .back-ar, .g-close.is-back:hover .back-ar, .g-close.is-back:focus-visible .back-ar { transform: translateX(-4px); }
+.sub-back:focus-visible, .g-close.is-back:focus-visible { box-shadow: 0 0 0 3px rgba(242, 212, 154, 0.35), 0 0 26px rgba(242, 212, 154, 0.22); }
+.sub-back:active .back-ar { transform: translateX(-6px); }
+.sub > .sub-back { opacity: 0; transform: translateX(-8px); transition: opacity 0.5s ease 0.9s, transform 0.7s cubic-bezier(.2,.7,.2,1) 0.9s, border-color 0.4s ease, box-shadow 0.5s ease, color 0.4s ease; }
+html.in-sub .sub > .sub-back { opacity: 1; transform: none; }
+html:not(.in-sub) .sub > .sub-back { transition-delay: 0s; transition-duration: 0.25s; }
+@media (max-width: 700px) { #sub > .sub-back { top: 76px; left: 16px; } }
+@media (prefers-reduced-motion: reduce) { .back-ar, .sub > .sub-back { transition: none; } }

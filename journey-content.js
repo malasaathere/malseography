@@ -171,6 +171,10 @@
     };
     const placeholder = () => `<li class="ph" aria-label="Placeholder for a future work"><span class="ph-in"><i aria-hidden="true"></i><em>A new piece lands here</em><small>Placeholder</small></span></li>`;
 
+    // inside a category's scene, closing a gallery goes back to that scene, so say so
+    const closeBtn = () => document.documentElement.classList.contains('in-sub')
+        ? `<button type="button" class="g-close is-back"><span class="back-ar" aria-hidden="true"><svg viewBox="0 0 16 16" width="14" height="14"><path d="M10 3 5 8l5 5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span>Back to the scene</span></button>`
+        : `<button type="button" class="g-close" aria-label="Close the gallery">Close</button>`;
     function renderGrid() {
         const g = cur, c = g.cat;
         const real = g.items.filter(i => i.title);
@@ -179,7 +183,7 @@
         dlg.innerHTML = `<div class="g-shell">
             <header class="g-head">
                 <nav class="g-tabs" aria-label="Galleries">${tabs}</nav>
-                <button type="button" class="g-close" aria-label="Close the gallery">Close</button>
+                ${closeBtn()}
             </header>
             <div class="g-intro">
                 <p class="place-kicker">${pad(galleries.indexOf(g) + 1)} / ${pad(galleries.length)} · Gallery</p>
@@ -224,7 +228,7 @@
         dlg.querySelector('.g-shell').innerHTML = `
             <header class="g-head">
                 <button type="button" class="g-back">All ${esc(g.title)}</button>
-                <button type="button" class="g-close" aria-label="Close the gallery">Close</button>
+                ${closeBtn()}
             </header>
             <article class="v${study ? ' has-study' : ''}" aria-labelledby="v-title">
                 <figure class="v-media">${media(it)}</figure>
@@ -290,11 +294,18 @@
     const subCopy = document.querySelector('#sub [data-sub]');
     window.addEventListener('subopen', e => {
         const k = e.detail.key, c = SUBS[k], g = byId[k]; if (!subCopy || !c) return;
-        subCopy.innerHTML = `<p class="sub-back-row"><button type="button" class="sub-back">Back to all works</button></p>` +
+        // the way back: a clear button under the logo, outside the words so it is always in view
+        let back = document.querySelector('#sub > .sub-back');
+        if (!back) {
+            back = document.createElement('button'); back.type = 'button'; back.className = 'sub-back';
+            back.innerHTML = `<span class="back-ar" aria-hidden="true"><svg viewBox="0 0 16 16" width="14" height="14"><path d="M10 3 5 8l5 5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span>Back to all works</span>`;
+            back.addEventListener('click', () => window.__sub?.back());
+            document.getElementById('sub').prepend(back);
+        }
+        subCopy.innerHTML =
             head('sub', 'Chapter five \u00b7 ' + c.kicker, c.title, c.text) +
             `<p class="place-actions"><button type="button" class="door-link" data-gallery="${esc(k)}">Open the ${esc((g?.title || k).toLowerCase())} gallery</button>` +
             (cats[k]?.link ? ` <a class="place-link" href="${esc(cats[k].link)}"${ext(cats[k].link)}>${esc(cats[k].linkLabel || 'More on Drive')}</a>` : '') + `</p>`;
-        subCopy.querySelector('.sub-back').addEventListener('click', () => window.__sub?.back());
         document.querySelectorAll('#sub .work-caption').forEach(cp => { cp.hidden = cp.dataset.key !== k; });
     });
     window.__openGallery = openGallery;

@@ -26,7 +26,7 @@ export function sceneExtras(scene, orbit, size, o = {}) {
         })];
         const fc = new THREE.Vector3(), fe = new THREE.Vector3();
         let cam = null;
-        const fly = createButterflies(scene, { size, count: o.butterflies, palette: o.palette, route, perches, mobile: o.mobile, reduce: o.reduce,
+        const fly = createButterflies(scene, { size, count: o.butterflies, scale: o.flyScale, palette: o.palette, route, perches, mobile: o.mobile, reduce: o.reduce,
             near: o.near, far: o.far,
             avoid: () => {
                 const z = [];
@@ -38,7 +38,7 @@ export function sceneExtras(scene, orbit, size, o = {}) {
                 const c = orbit.uCap.value; if (c.x < 2) z.push([c.x, c.y, c.z, c.w]);
                 // his face
                 if (o.face && cam) {
-                    fc.copy(o.face).project(cam); fe.copy(o.face).add(new THREE.Vector3(size * 0.06, 0, 0)).project(cam);
+                    fc.copy(o.face).project(cam); fe.copy(o.face).add(new THREE.Vector3(size * 0.1, 0, 0)).project(cam);
                     const r = Math.abs(fe.x - fc.x), ry = r * cam.aspect;
                     z.push([fc.x - r, fc.y - ry * 1.2, fc.x + r, fc.y + ry * 1.2]);
                 }

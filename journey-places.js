@@ -82,13 +82,17 @@ export async function buildPlace(opts) {
             vec4 sampledDiffuseColor = texture2D(map, uvc);
             diffuseColor *= sampledDiffuseColor;
             // past the edge: a blurred continuation of the painting's own colours that slowly darkens, so no seam shows
-            vec2 o = max(abs(vMapUv - 0.5) - 0.5, 0.0);
-            float out_ = max(o.x, o.y);
-            vec3 soft = texture2D(map, uvc, 8.0).rgb;
-            diffuseColor.rgb = mix(diffuseColor.rgb, soft, smoothstep(0.0, 0.02, out_));
-            // and inside the last sliver of the painting, a gentle fall into the dark, so its edge never reads as a line
-            float inEdge = 1.0 - smoothstep(0.0, 0.05, min(min(vMapUv.x, 1.0 - vMapUv.x), min(vMapUv.y, 1.0 - vMapUv.y)));
-            diffuseColor.rgb = mix(diffuseColor.rgb, uEdge, max(smoothstep(0.0, 0.012, out_), pow(inEdge, 1.5) * 0.95));`);
+            // sides and bottom: fade into the scene's dark before the painting's edge, so no stretched streaks show
+            float side = max(max(-vMapUv.x, vMapUv.x - 1.0), -vMapUv.y);
+            float inEdge = 1.0 - smoothstep(0.0, 0.05, min(min(vMapUv.x, 1.0 - vMapUv.x), vMapUv.y));
+            // the top: the sky, rays and treetops carry on upward, softly blurred, then sink into the dark slowly
+            float top = max(vMapUv.y - 1.0, 0.0);
+            vec3 soft = vec3(0.0);
+            for (int k = -3; k <= 3; k++) soft += texture2D(map, vec2(clamp(vMapUv.x + float(k) * (0.004 + top * 0.25), 0.0, 1.0), 0.995), 4.0).rgb;
+            soft /= 7.0;
+            diffuseColor.rgb = mix(diffuseColor.rgb, soft, smoothstep(0.0, 0.02, top));
+            diffuseColor.rgb = mix(diffuseColor.rgb, uEdge, smoothstep(0.03, 0.22, top) * 0.8);
+            diffuseColor.rgb = mix(diffuseColor.rgb, uEdge, max(smoothstep(0.0, 0.012, side), pow(inEdge, 1.5) * 0.95));`);
     };
     const plate = new THREE.Mesh(geo, pmat);
     scene.add(plate);
