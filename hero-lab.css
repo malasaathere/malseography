@@ -411,3 +411,24 @@ html:not(.in-sub) .sub > .sub-back { transition-delay: 0s; transition-duration: 
 
 /* the crossing between places: a calm pass through dark mist and dust, not a bright flash */
 .flash { background: radial-gradient(ellipse at 50% 48%, rgba(120, 170, 160, 0.55) 0%, rgba(34, 78, 72, 0.9) 38%, rgba(8, 30, 28, 0.98) 72%, rgba(4, 16, 15, 1) 100%); }
+/* the back button, matte glass: a round arrow and a separate pill, each with a thin light rim (Maleesa's reference) */
+.sub-back, .g-close.is-back { gap: 10px; padding: 0; min-height: 0; background: none; border: 0; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none;
+    font: 500 14px 'Inter Tight', sans-serif; letter-spacing: 0.02em; text-transform: none; color: #eef5f3; }
+.sub-back > span:not(.back-ar), .g-close.is-back > span:not(.back-ar) { display: inline-flex; align-items: center; height: 46px; padding: 0 24px; border-radius: 999px; }
+.sub-back .back-ar, .g-close.is-back .back-ar { width: 46px; height: 46px; color: #f4f9f7; border-radius: 50%; }
+.sub-back > span, .g-close.is-back > span {
+    background: linear-gradient(180deg, rgba(150, 178, 172, 0.24) 0%, rgba(70, 96, 92, 0.2) 55%, rgba(30, 48, 46, 0.3) 100%);
+    -webkit-backdrop-filter: blur(16px) saturate(115%); backdrop-filter: blur(16px) saturate(115%);
+    border: 1px solid rgba(226, 240, 236, 0.42);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.32), inset 0 -1px 1px rgba(0, 0, 0, 0.28), inset 0 0 12px rgba(255, 255, 255, 0.05),
+        0 8px 22px rgba(0, 0, 0, 0.35), 0 1px 2px rgba(0, 0, 0, 0.45);
+    transition: border-color 0.4s ease, box-shadow 0.5s ease, background 0.4s ease, transform 0.45s cubic-bezier(.2,.7,.2,1); }
+.sub-back svg, .g-close.is-back svg { width: 16px; height: 16px; }
+.sub-back:hover, .sub-back:focus-visible, .g-close.is-back:hover, .g-close.is-back:focus-visible { background: none; box-shadow: none; color: #fff; }
+.sub-back:hover > span, .sub-back:focus-visible > span, .g-close.is-back:hover > span, .g-close.is-back:focus-visible > span {
+    border-color: rgba(242, 222, 170, 0.7);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.4), inset 0 -1px 1px rgba(0, 0, 0, 0.28), inset 0 0 14px rgba(255, 255, 255, 0.07),
+        0 8px 24px rgba(0, 0, 0, 0.38), 0 0 22px rgba(242, 212, 154, 0.2); }
+.sub-back:focus-visible > span, .g-close.is-back:focus-visible > span { outline: 1px solid rgba(242, 212, 154, 0.55); outline-offset: 3px; }
+.sub-back:active > span { transform: translateY(1px); }
+@media (max-width: 700px) { .sub-back > span:not(.back-ar) { height: 44px; padding: 0 18px; font-size: 13px; } .sub-back .back-ar { width: 44px; height: 44px; } }
