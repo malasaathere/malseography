@@ -128,8 +128,28 @@ a:focus-visible, summary:focus-visible { outline: 1px solid #f2d49a; outline-off
 .rail a.is-here::after { background: #f2d49a; border-color: #f2d49a; transform: scale(1.3); }
 @media (max-width: 700px) {
     .rail { display: none; }
-    [data-side="right"] .place-copy { left: 20px; right: 20px; }
-    .place-copy { max-height: 40vh; padding: 16px; background: linear-gradient(rgba(4, 14, 13, 0.55), rgba(4, 14, 13, 0.35)); border-top: 1px solid rgba(242, 212, 154, 0.25); }
-    #world .place-copy { background: none; border: 0; }
-    #contact .place-copy { top: 90px; bottom: auto; background: none; border: 0; }
+    [data-side="right"] .place-copy { left: 16px; right: 16px; }
+    .place-copy { left: 16px; right: 16px; bottom: 16px; max-height: none; overflow: visible; padding: 0; text-shadow: 0 1px 18px rgba(2, 10, 9, 0.95); }
+    .place-kicker { font-size: 16px; margin-bottom: 6px; }
+    .place-title { font-size: 30px; margin-bottom: 8px; }
+    .place-text { font-size: 13px; line-height: 1.55; margin-bottom: 10px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+    /* short by default: the detail waits in a sheet */
+    #journey-none, .stage:not(#contact) .place-copy:not(.is-open) > :is(.place-more, .place-list, p:not(.place-kicker):not(.place-text)) { display: none; }
+    .place-copy.is-open {
+        max-height: 72vh; overflow-y: auto; padding: 18px 16px 20px;
+        background: rgba(4, 14, 13, 0.9); border-top: 1px solid rgba(242, 212, 154, 0.35);
+        -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+    }
+    .place-copy.is-open .place-text { -webkit-line-clamp: unset; display: block; }
+    #contact .place-copy { top: 76px; bottom: auto; }
+    #contact .mail { font-size: 19px; }
+}
+.sheet-toggle { display: none; }
+@media (max-width: 700px) {
+    .sheet-toggle {
+        display: inline-flex; align-items: center; gap: 12px; margin: 2px 0 6px; padding: 8px 0;
+        background: none; border: 0; color: #f2d49a; font: 500 11px 'Inter Tight', sans-serif; letter-spacing: 0.24em; text-transform: uppercase; cursor: pointer;
+    }
+    .sheet-toggle::before { content: ''; width: 24px; height: 1px; background: #f2d49a; }
+    .place-copy.is-open .sheet-toggle { position: sticky; top: -18px; background: rgba(4, 14, 13, 0.95); width: 100%; }
 }

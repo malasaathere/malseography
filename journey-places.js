@@ -54,7 +54,7 @@ export async function buildPlace(opts) {
     const depth = await readDepth(opts.depth);
 
     // the painted plate, pushed into depth; overscanned so its edges never show
-    const OS = 1.25;
+    const OS = opts.mobile ? 1.45 : 1.25;
     const segX = opts.mobile ? 110 : 180, segY = Math.round(segX / aspect);
     const geo = new THREE.PlaneGeometry(Ww * OS, Hw * OS, segX, segY);
     const p = geo.attributes.position, uv = geo.attributes.uv;
@@ -203,7 +203,7 @@ export async function buildPlace(opts) {
     // on tall phone screens the camera slides over to keep him in view
     const focusX = figure ? Math.max(-Ww / 2 + 1.8, Math.min(Ww / 2 - 1.8, figure.position.x)) : 0;
     return {
-        focusX,
+        focusX, noPhoneFrame: !!opts.noPhoneFrame,
         scene, plate, figure, mists, glints, gU, C, Hw, Ww, aspect,
         // fov that covers the screen with the painting from the rest pose
         fovFor(screenAspect) {

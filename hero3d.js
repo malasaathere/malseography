@@ -406,7 +406,7 @@ PLACES.push(
     place('floating', [1536, 864], [420, 40, 1120, 820], [770, 480], { figK: 0.97, depthScale: 0.22,
         works: ((typeof PORTFOLIO_DATA !== 'undefined' ? PORTFOLIO_DATA : {}).showcase?.carousel || []).map(w => w.image) }),
     place('recent', [1672, 941], [1180, 270, 1540, 830], [1395, 825], { rimDir: [-0.012, -0.006], warmth: 0.55 }),
-    place('contact', [1672, 941], [500, 420, 1090, 941], [795, 941], { rimDir: [0.0, -0.012], rim: [1.0, 0.82, 0.5], depthScale: 0.2, warmth: 0.6 })
+    place('contact', [1672, 941], [500, 420, 1090, 941], [795, 941], { rimDir: [0.0, -0.012], rim: [1.0, 0.82, 0.5], depthScale: 0.2, warmth: 0.6, noPhoneFrame: true })
 );
 // the first place loads right away; the rest load in the background, in order
 const places = [];
@@ -523,12 +523,15 @@ function update(dt) {
         camera.fov = P.fovFor(camera.aspect);
         const sway = Math.sin(lt * Math.PI);
         const fx = camera.aspect < 1 ? P.focusX * Math.min(1, (1 - camera.aspect) * 2) : 0;
+        // phones: step back a little and frame him higher, clear of the short text along the bottom
+        const tall = camera.aspect < 0.8 && !P.noPhoneFrame ? 1 : 0;
+        const fy = -0.95 * tall, back = 2.0 * tall;
         camera.position.set(
             fx + sway * 0.7 + mouse.x * 0.35 + Math.sin(t * 0.15) * 0.08,
-            0.12 * (1 - lt) + mouse.y * 0.18 + Math.sin(t * 0.21) * 0.05,
-            BASE_D + 1.0 - lt * 2.0 + (1 - arrive) * 1.4 - leave * 3.5
+            fy + 0.12 * (1 - lt) + mouse.y * 0.18 + Math.sin(t * 0.21) * 0.05,
+            BASE_D + back + 1.0 - lt * (2.0 - tall * 1.2) + (1 - arrive) * 1.4 - leave * 3.5
         );
-        camera.lookAt(fx + sway * 0.25, 0, 0);
+        camera.lookAt(fx + sway * 0.25, fy, 0);
         camera.updateProjectionMatrix();
         P.gU.uScale.value = scaleFor(camera.fov);
         P.gU.uFocus.value = BASE_D - 0.6;
