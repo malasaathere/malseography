@@ -365,12 +365,12 @@ const PORTFOLIO_DATA = {
         "carousel": [
             { "image": "assets/images/uiux-imssa-media-cover.webp", "label": "IMSSA Media Workspace" },
             { "image": "assets/images/graphic-design-medimate.webp", "label": "Medimate campaign" },
-            { "image": "assets/images/hero-photographer-fx.webp", "label": "On assignment" },
+            { "image": "assets/images/hero-photographer-moon.webp", "label": "On assignment" },
             { "image": "assets/images/video-exposition-cover.webp", "label": "Exposition film" },
             { "image": "assets/images/project3.webp", "label": "HackX 11.0" },
             { "image": "assets/images/IMG_7169.webp", "label": "Portrait session" },
             { "image": "assets/images/project4.webp", "label": "Pixel Rent" },
-            { "image": "assets/images/contact-photographer-fx.webp", "label": "Behind the lens" }
+            { "image": "assets/images/contact-photographer-moon.webp", "label": "Behind the lens" }
         ],
         "steps": ["UI/UX Design", "Graphic Design", "Video Editing", "Photography"],
         "bannerImage": "assets/images/video-exposition-cover.webp",

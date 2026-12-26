@@ -484,6 +484,84 @@ function initApp() {
     gsap.utils.toArray(".repo-card").forEach((el, i) => gsap.fromTo(el, { opacity: 0, y: 25 }, { opacity: 1, y: 0, duration: 0.7, delay: i * 0.12, scrollTrigger: { trigger: el, start: "top 90%", toggleActions: "play none none none" } }));
 
 
+    // --- 11.6 HEAVEN: floating light specks and the work tunnel ---
+    (function initHeaven() {
+        const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        const specks = document.querySelector(".heaven-specks");
+        if (specks && !reduce) {
+            const n = window.innerWidth < 700 ? 26 : 54;
+            for (let i = 0; i < n; i++) {
+                const el = document.createElement("i");
+                if (Math.random() < 0.18) el.className = "gold";
+                const st = el.style;
+                st.left = (Math.random() * 100).toFixed(2) + "%";
+                st.top = (35 + Math.random() * 60).toFixed(2) + "%";
+                st.setProperty("--s", (1.5 + Math.random() * 3).toFixed(1) + "px");
+                st.setProperty("--d", (9 + Math.random() * 14).toFixed(1) + "s");
+                st.setProperty("--delay", (-Math.random() * 20).toFixed(1) + "s");
+                st.setProperty("--dx", ((Math.random() - 0.5) * 120).toFixed(0) + "px");
+                st.setProperty("--dy", (-80 - Math.random() * 220).toFixed(0) + "px");
+                st.setProperty("--o", (0.4 + Math.random() * 0.6).toFixed(2));
+                specks.appendChild(el);
+            }
+        }
+
+        const stage = document.getElementById("vortex-stage");
+        if (!stage || typeof PORTFOLIO_DATA === "undefined") return;
+        const items = [];
+        (PORTFOLIO_DATA.showcase?.carousel || []).forEach(c => items.push({ img: c.image, label: c.label }));
+        if (!items.length) return;
+
+        // radius, panel count, width and height as fractions of the stage, spin time, direction, tilt, brightness
+        const rings = [
+            { r: 0.20, n: 8,  w: 0.07, h: 0.046, dur: 90,  dir: "reverse", tilt: 62, b: 0.7 },
+            { r: 0.285, n: 10, w: 0.11, h: 0.07, dur: 120, dir: "normal",  tilt: 52, b: 0.85 },
+            { r: 0.39, n: 11, w: 0.16, h: 0.10, dur: 160, dir: "reverse", tilt: 42, b: 0.95 },
+            { r: 0.52, n: 12, w: 0.22, h: 0.14, dur: 220, dir: "normal",  tilt: 32, b: 1 }
+        ];
+        let k = 0;
+        const ringEls = rings.map((cfg, ri) => {
+            const ring = document.createElement("div");
+            ring.className = "vortex-ring";
+            ring.style.setProperty("--dur", cfg.dur + "s");
+            ring.style.setProperty("--dir", cfg.dir);
+            for (let i = 0; i < cfg.n; i++) {
+                const it = items[k++ % items.length];
+                const a = document.createElement("a");
+                a.className = "vortex-panel";
+                a.href = "#projects";
+                a.setAttribute("aria-label", it.label || "Project");
+                a.style.setProperty("--a", (i * 360 / cfg.n + ri * 14) + "deg");
+                a.style.setProperty("--tilt", cfg.tilt + "deg");
+                a.style.setProperty("--b", cfg.b);
+                a.innerHTML = '<img src="' + it.img + '" alt="" loading="lazy" decoding="async"><span></span>';
+                a.querySelector("span").textContent = it.label || "";
+                if (ri < 2) a.tabIndex = -1;
+                ring.appendChild(a);
+            }
+            stage.insertBefore(ring, stage.querySelector(".vortex-vignette"));
+            return ring;
+        });
+        const size = () => {
+            const S = stage.getBoundingClientRect().width;
+            ringEls.forEach((ring, i) => {
+                const c = rings[i];
+                ring.style.setProperty("--r", (c.r * S).toFixed(1) + "px");
+                ring.style.setProperty("--w", (c.w * S).toFixed(1) + "px");
+                ring.style.setProperty("--h", (c.h * S).toFixed(1) + "px");
+            });
+        };
+        size();
+        window.addEventListener("resize", size, { passive: true });
+        // pause the spin while off screen
+        new IntersectionObserver(([e]) => {
+            ringEls.forEach(r => r.style.animationPlayState = e.isIntersecting ? "" : "paused");
+        }).observe(stage);
+        if (window.gsap && window.ScrollTrigger && !reduce) {
+            gsap.fromTo(stage, { scale: 0.86 }, { scale: 1.08, ease: "none", scrollTrigger: { trigger: stage, start: "top bottom", end: "bottom top", scrub: true } });
+        }
+    })();
+
     // --- 11.7 POLISH: staggered reveals, hero parallax, scroll progress, current-section nav ---
     const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     if (!reduceMotion) {
@@ -504,8 +582,8 @@ function initApp() {
             });
         });
         if (document.querySelector(".hero-v2")) {
-            gsap.to(".hero-v2-portrait img", { yPercent: 8, ease: "none", scrollTrigger: { trigger: ".hero-v2", start: "top top", end: "bottom top", scrub: true } });
-            gsap.to(".hero-v2-copy", { y: -60, opacity: 0.15, ease: "none", scrollTrigger: { trigger: ".hero-v2", start: "top top", end: "bottom top", scrub: true } });
+            gsap.to(".heaven-scene picture", { yPercent: 8, ease: "none", scrollTrigger: { trigger: ".hero-v2", start: "top top", end: "bottom top", scrub: true } });
+            gsap.fromTo(".hero-v2-copy", { y: 0, opacity: 1 }, { y: -60, opacity: 0.15, immediateRender: false, ease: "none", scrollTrigger: { trigger: ".hero-v2", start: "top top", end: "bottom top", scrub: true } });
         }
     }
 

@@ -7,6 +7,7 @@ from scipy.ndimage import gaussian_filter, shift as ndshift, binary_erosion
 
 photo, maskp, out = sys.argv[1:4]
 hx, hy, tdir = float(sys.argv[4]), float(sys.argv[5]), int(sys.argv[6])
+mood = sys.argv[7] if len(sys.argv) > 7 else 'warm'  # 'warm' or 'moon'
 W = 1200
 im = ImageOps.exif_transpose(Image.open(photo)).convert('L')
 H = round(im.height * W / im.width)
@@ -23,7 +24,12 @@ v = np.clip((g - lo) / (hi - lo), 0, 1)
 v = 0.5 + (v - 0.5) * 1.25
 v = np.clip(v, 0, 1) ** 0.95
 stops = np.array([0, .22, .55, .82, 1.0])
-cols = np.array([[22, 3, 2], [92, 12, 6], [214, 58, 26], [255, 150, 92], [255, 236, 216]], np.float32) / 255
+if mood == 'moon':
+    cols = np.array([[3, 10, 10], [14, 46, 44], [64, 140, 128], [168, 228, 210], [246, 255, 248]], np.float32) / 255
+    tint = np.array([0.55, 1.0, 0.88])
+else:
+    cols = np.array([[22, 3, 2], [92, 12, 6], [214, 58, 26], [255, 150, 92], [255, 236, 216]], np.float32) / 255
+    tint = None
 def gmap(x): return np.stack([np.interp(x, stops, cols[:, c]) for c in range(3)], -1)
 subj = gmap(v)
 
@@ -31,7 +37,7 @@ subj = gmap(v)
 edge = np.clip(m - binary_erosion(m > 0.5, iterations=6).astype(np.float32), 0, 1)
 edge = gaussian_filter(edge, 5) * 1.1
 side = np.clip(0.5 - tdir * (xn - 0.5) * 2.2, 0, 1)
-rim = (edge * side)[..., None] * np.array([1.0, 0.62, 0.38])
+rim = (edge * side)[..., None] * (tint if tint is not None else np.array([1.0, 0.62, 0.38]))
 subj = 1 - (1 - subj) * (1 - np.clip(rim, 0, 1))
 
 # light-speed trail: bright parts of the head/upper body streak sideways
@@ -80,7 +86,7 @@ rgb = rgb + rain * sa[..., None] * (1 - np.clip(rgb, 0, 1)); a = np.clip(a + sa 
 # bloom on highlights
 L = (rgb / np.maximum(a[..., None], 1e-3)).mean(-1) * a
 bl = gaussian_filter(np.clip(L - 0.62, 0, 1), 22)
-rgb = rgb + bl[..., None] * np.array([1.0, 0.5, 0.25]) * 1.4; a = np.clip(a + bl * 0.8, 0, 1)
+rgb = rgb + bl[..., None] * (tint * 0.8 if tint is not None else np.array([1.0, 0.5, 0.25])) * 1.4; a = np.clip(a + bl * 0.8, 0, 1)
 
 # chromatic split and grain
 rgb = np.stack([ndshift(rgb[..., 0], (0, -4), mode='nearest'), rgb[..., 1], ndshift(rgb[..., 2], (0, 4), mode='nearest')], -1)
