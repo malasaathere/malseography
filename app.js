@@ -582,6 +582,48 @@ function initApp() {
         }
     })();
 
+    // --- 11.65 ONE WORLD: page-wide drifting motes, scene entrances and parallax ---
+    (function initWorld() {
+        const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        if (reduce) return;
+        document.documentElement.classList.add("js-world");
+        const motes = document.createElement("div");
+        motes.className = "world-motes";
+        motes.setAttribute("aria-hidden", "true");
+        const n = window.innerWidth < 700 ? 14 : 28;
+        for (let i = 0; i < n; i++) {
+            const m = document.createElement("i");
+            const r = Math.random();
+            m.className = r < 0.25 ? "petal" : r < 0.55 ? "mint" : "";
+            const st = m.style;
+            st.left = (Math.random() * 100).toFixed(1) + "%";
+            st.setProperty("--s", (2 + Math.random() * 3).toFixed(1) + "px");
+            st.setProperty("--d", (20 + Math.random() * 22).toFixed(1) + "s");
+            st.setProperty("--delay", (-Math.random() * 40).toFixed(1) + "s");
+            st.setProperty("--dx", ((Math.random() - 0.3) * 220).toFixed(0) + "px");
+            st.setProperty("--r", ((Math.random() - 0.5) * 720).toFixed(0) + "deg");
+            st.setProperty("--o", (0.25 + Math.random() * 0.45).toFixed(2));
+            motes.appendChild(m);
+        }
+        document.body.appendChild(motes);
+
+        const scenes = document.querySelectorAll(".scene, .orbit-stage");
+        const io = new IntersectionObserver(entries => entries.forEach(e => {
+            if (e.isIntersecting) { e.target.classList.add("is-in"); io.unobserve(e.target); }
+        }), { threshold: 0.18 });
+        scenes.forEach(s => io.observe(s));
+
+        if (window.gsap && window.ScrollTrigger) {
+            document.querySelectorAll(".scene").forEach(sc => {
+                const img = sc.querySelector(".scene-img");
+                if (!img) return;
+                gsap.fromTo(img, { yPercent: -4, scale: 1.12 }, { yPercent: 4, scale: 1.12, ease: "none", scrollTrigger: { trigger: sc, start: "top bottom", end: "bottom top", scrub: true } });
+            });
+            const sky = document.querySelector(".contact-sky img");
+            if (sky) gsap.fromTo(sky, { yPercent: 6 }, { yPercent: 0, ease: "none", scrollTrigger: { trigger: ".contact-section", start: "top bottom", end: "bottom bottom", scrub: true } });
+        }
+    })();
+
     // --- 11.7 POLISH: staggered reveals, hero parallax, scroll progress, current-section nav ---
     const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     if (!reduceMotion) {
