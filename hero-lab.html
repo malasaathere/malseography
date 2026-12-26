@@ -16,134 +16,118 @@
     </script>
 </head>
 <body>
-    <!-- the way in: the mark in gold light, star dust drawn in around it, a thin line of real progress, then a melt through mist into the forest -->
+    <!-- the way in: "Loading the journey" in a drifting teal mist, a hairline gold ring of real progress; at the end the ring
+         collapses to a spark, swells into a ball of gold dust, and its edge opens out like an iris onto the world -->
     <div class="preload" id="preload" role="progressbar" aria-label="Loading the journey" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+        <i class="pl-fog f1" aria-hidden="true"></i><i class="pl-fog f2" aria-hidden="true"></i><i class="pl-fog f3" aria-hidden="true"></i>
         <canvas class="pl-dust" id="pl-dust" aria-hidden="true"></canvas>
-        <div class="pl-mist" aria-hidden="true"></div>
-        <div class="pl-core">
-            <div class="pl-mark"><span class="pl-halo" aria-hidden="true"></span><img src="assets/images/logo.png" alt="" width="64" height="64"></div>
-            <p class="pl-word">Malseography</p>
-            <div class="pl-line" aria-hidden="true"><i id="pl-bar"></i></div>
-            <p class="pl-note"><em>Step into my universe</em><span id="pl-pct">0%</span></p>
+        <p class="pl-head"><b>Loading</b><span>the journey · <em>step into my universe</em></span></p>
+        <p class="pl-corner tr">Malseography<br><i>Portfolio</i></p>
+        <p class="pl-corner bl">Made by<br><i>Maleesha Rajasooriya</i></p>
+        <p class="pl-corner br">Design · Motion<br><i>Software</i></p>
+        <div class="pl-ring" aria-hidden="true">
+            <svg viewBox="0 0 96 96"><circle class="tr0" cx="48" cy="48" r="44"/><circle class="tr1" id="pl-arc" cx="48" cy="48" r="44" stroke-dasharray="276.5" stroke-dashoffset="276.5"/></svg>
+            <span id="pl-pct">0%</span>
         </div>
     </div>
     <script>
     (() => {
-        // the way in: one gold butterfly flies in out of the dark trailing star dust, settles on the mark and lights it,
-        // breathes its wings while the world loads, then flies up towards you and its light opens into the world
-        const el = document.getElementById('preload'), bar = document.getElementById('pl-bar'), pct = document.getElementById('pl-pct');
-        const mark = el.querySelector('.pl-mark');
+        const el = document.getElementById('preload'), arc = document.getElementById('pl-arc'), pct = document.getElementById('pl-pct');
         const cv = document.getElementById('pl-dust'), cx = cv.getContext('2d');
         const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-        let target = 0.06, shown = 0, done = false, t0 = performance.now(), W = 0, H = 0, dpr = Math.min(2, devicePixelRatio || 1);
+        let target = 0.04, shown = 0, done = false, t0 = performance.now(), W = 0, H = 0, dpr = Math.min(2, devicePixelRatio || 1);
         const size = () => { W = innerWidth; H = innerHeight; cv.width = W * dpr; cv.height = H * dpr; cx.setTransform(dpr, 0, 0, dpr, 0, 0); };
         size(); addEventListener('resize', size);
         window.__plSet = v => { target = Math.max(target, Math.min(0.97, v)); };
         window.__plDone = () => { target = 1; done = true; };
-        // a few far motes for depth
-        const motes = [];
-        for (let i = 0; i < (reduce ? 0 : W < 700 ? 40 : 80); i++) motes.push({ x: Math.random(), y: Math.random(), z: 0.4 + Math.random(), w: Math.random() * 6.28, v: 0.004 + Math.random() * 0.01 });
-        const trail = [];
-        // the butterfly
-        const S = W < 700 ? 1.25 : 1.7;
-        const B = { phase: reduce ? 'none' : 'in', t: 0, x: -60, y: H * 0.8, a: 0, s: S, flap: 0, glow: 0, alpha: 1 };
-        let start = null, land = null;
-        const bez = (p0, p1, p2, p3, k) => { const u = 1 - k; return u * u * u * p0 + 3 * u * u * k * p1 + 3 * u * k * k * p2 + k * k * k * p3; };
-        function wing(sx, open) {
-            cx.save(); cx.scale(sx * Math.max(0.06, open), 1);
-            const g = cx.createRadialGradient(2, 0, 1, 6, 0, 26);
-            g.addColorStop(0, '#fff6dc'); g.addColorStop(0.35, '#f6d995'); g.addColorStop(0.8, 'rgba(226, 160, 74, 0.85)'); g.addColorStop(1, 'rgba(180, 110, 40, 0.5)');
-            cx.fillStyle = g;
-            cx.beginPath(); cx.moveTo(0, -2); cx.bezierCurveTo(10, -18, 22, -17, 21, -7); cx.bezierCurveTo(20, -1, 11, 2, 0, 1); cx.fill();
-            cx.beginPath(); cx.moveTo(0, 1); cx.bezierCurveTo(9, 2, 17, 7, 14, 14); cx.bezierCurveTo(11, 20, 3, 15, 0, 6); cx.fill();
-            // fine veins
-            cx.strokeStyle = 'rgba(120, 70, 20, 0.35)'; cx.lineWidth = 0.5;
-            cx.beginPath(); cx.moveTo(1, -1); cx.lineTo(18, -11); cx.moveTo(1, 0); cx.lineTo(17, -3); cx.moveTo(1, 3); cx.lineTo(12, 12); cx.stroke();
-            cx.restore();
-        }
-        function drawB() {
-            cx.save(); cx.translate(B.x, B.y); cx.rotate(B.a); cx.scale(B.s, B.s); cx.globalAlpha = B.alpha;
-            cx.shadowColor = 'rgba(242, 212, 154, ' + (0.55 + B.glow * 0.4) + ')'; cx.shadowBlur = 14 + B.glow * 22;
-            const open = 0.5 + 0.5 * Math.cos(B.flap);
-            wing(1, open); wing(-1, open * 0.96 + 0.04);
-            cx.shadowBlur = 0;
-            cx.fillStyle = '#3a2a14'; cx.beginPath(); cx.ellipse(0, 2, 1.5, 8, 0, 0, 6.283); cx.fill();
-            cx.strokeStyle = 'rgba(242, 212, 154, 0.8)'; cx.lineWidth = 0.6;
-            cx.beginPath(); cx.moveTo(-0.5, -5); cx.quadraticCurveTo(-3, -11, -5, -13); cx.moveTo(0.5, -5); cx.quadraticCurveTo(3, -11, 5, -13); cx.stroke();
-            cx.restore();
-        }
-        let last = t0, outFlash = 0;
+        const C = 276.5;
+        // soft motes hanging in the mist
+        const motes = []; for (let i = 0; i < (reduce ? 0 : 60); i++) motes.push({ x: Math.random(), y: Math.random(), z: 0.3 + Math.random() * 0.9, w: Math.random() * 6.28, v: 0.003 + Math.random() * 0.008 });
+        // the burst: gold and mint dust on a sphere that swells, then rides the opening edge outwards
+        const N = W < 700 ? 700 : 1400, P = [];
+        for (let i = 0; i < N; i++) { const u = Math.random() * 2 - 1, th = Math.random() * 6.283, r = Math.sqrt(1 - u * u);
+            P.push({ x: r * Math.cos(th), y: u, z: r * Math.sin(th), k: Math.pow(Math.random(), 0.6), s: 0.5 + Math.random() * 1.4, c: Math.random() < 0.72 ? 0 : Math.random() < 0.5 ? 1 : 2, o: Math.random() * 6.28, d: 0.7 + Math.random() * 0.6 }); }
+        const COL = ['242, 212, 154', '255, 246, 222', '150, 214, 196'];
+        let phase = 'load', bt = 0, last = t0;
+        const ease = k => k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;
         function frame(now) {
-            const dt = Math.min(0.05, (now - last) / 1000), T = (now - t0) / 1000; last = now;
+            const dt = Math.min(0.05, (now - last) / 1000); last = now;
             if (!done) target = Math.min(0.9, target + dt * 0.012);
             shown += (target - shown) * Math.min(1, dt * (done ? 5 : 2.4));
-            bar.style.transform = 'scaleX(' + shown.toFixed(4) + ')';
+            arc.style.strokeDashoffset = (C * (1 - shown)).toFixed(2);
             const p = Math.round(shown * 100); pct.textContent = p + '%'; el.setAttribute('aria-valuenow', p);
             cx.clearRect(0, 0, W, H);
-            for (const m of motes) {
-                m.y -= m.v * dt; if (m.y < -0.02) m.y = 1.02;
-                cx.globalAlpha = 0.25 + 0.3 * Math.sin(now / 600 + m.w); cx.fillStyle = '#f2d49a';
-                cx.beginPath(); cx.arc(m.x * W, m.y * H, m.z * 0.8, 0, 6.283); cx.fill();
-            }
+            for (const m of motes) { m.y -= m.v * dt; if (m.y < -0.02) m.y = 1.02;
+                cx.globalAlpha = 0.2 + 0.25 * Math.sin(now / 700 + m.w); cx.fillStyle = '#f2d49a'; cx.beginPath(); cx.arc(m.x * W, m.y * H, m.z, 0, 6.283); cx.fill(); }
             cx.globalAlpha = 1;
-            if (B.phase !== 'none') {
-                B.t += dt;
-                const r = mark.getBoundingClientRect(), mx = r.left + r.width / 2, my = r.top - 4;
-                if (!start) start = { x: -0.08 * W, y: H * 0.86 };
-                if (B.phase === 'in') {
-                    // a wandering curve in from the lower left, a loop past the mark, and down onto it
-                    const k = Math.min(1, B.t / 3.2), e = k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
-                    const px = bez(start.x, W * 0.28, W * 0.78, mx, e), py = bez(start.y, H * 0.12, H * 0.08, my - 10 * (1 - k), e);
-                    const nx = px + Math.sin(T * 5.3) * 10 * (1 - k), ny = py + Math.sin(T * 7.1) * 8 * (1 - k);
-                    const ang = Math.atan2(ny - B.y, nx - B.x) + Math.PI / 2;
-                    B.a += (((ang - B.a + Math.PI * 3) % (Math.PI * 2)) - Math.PI) * Math.min(1, dt * 6) * (1 - k * k);
-                    B.a *= 1 - Math.min(1, dt * 4) * k * k;          // upright as it lands
-                    B.x = nx; B.y = ny;
-                    B.flap += dt * (k < 0.85 ? 26 : 26 - (k - 0.85) * 120);
-                    if (Math.random() < 0.9) trail.push({ x: B.x, y: B.y, vx: (Math.random() - 0.5) * 18, vy: 8 + Math.random() * 16, l: 1, z: 0.5 + Math.random() * 1.2 });
-                    if (k >= 1) { B.phase = 'rest'; B.t = 0; el.classList.add('is-lit'); }
-                } else if (B.phase === 'rest') {
-                    // settled on the mark: slow breaths of the wings while the world loads
-                    B.x += (mx - B.x) * Math.min(1, dt * 8); B.y += (my - B.y) * Math.min(1, dt * 8);
-                    B.flap = Math.PI * 0.15 + Math.sin(B.t * 2.4) * 0.9 + Math.PI * 0.35;
-                    B.glow = Math.min(1, B.glow + dt);
-                    if (done && shown > 0.99 && B.t > 1.1) { B.phase = 'out'; B.t = 0; }
-                } else if (B.phase === 'out') {
-                    // up and towards you: it grows, beats fast, and its light opens into the world
-                    const k = Math.min(1, B.t / 1.5), e = k * k * (3 - 2 * k);
-                    B.flap += dt * 30; B.y -= dt * 60 * (1 - k); B.s = S * (1 + e * e * 16); B.alpha = 1 - Math.max(0, (k - 0.55) / 0.45);
-                    outFlash = Math.sin(Math.min(1, k * 1.15) * Math.PI) * 0.9;
-                    if (k >= 0.6 && !el.classList.contains('is-leaving')) leave();
-                    if (k >= 1) B.phase = 'gone';
+            if (phase === 'load' && done && shown > 0.995 && now - t0 > 1200) {
+                if (reduce) return leave();
+                phase = 'burst'; bt = 0; el.classList.add('is-bursting');
+            }
+            if (phase === 'burst') {
+                bt += dt;
+                const ox = W / 2, oy = H / 2, D = Math.hypot(W, H) / 2 + 80;
+                // 0–0.45s the ring folds into a spark; 0.35–1.2s the spark swells into a ball of dust; 1.1–2.3s the ball's edge opens out to the corners
+                const swell = ease(Math.min(1, Math.max(0, (bt - 0.35) / 0.85)));
+                const open = ease(Math.min(1, Math.max(0, (bt - 1.1) / 1.2)));
+                const R = 4 + swell * Math.min(W, H) * 0.16 + open * D;
+                const iris = Math.max(0, R - 26 - 30 * (1 - open)) * open;
+                el.style.setProperty('--iris', iris.toFixed(1) + 'px');
+                const rot = bt * 0.9, cr = Math.cos(rot), sr = Math.sin(rot);
+                for (const q of P) {
+                    const x = q.x * cr + q.z * sr, z = -q.x * sr + q.z * cr;
+                    // inside the ball the dust fills it; as it opens the dust gathers into a ragged rim on the edge of the opening
+                    const rr = R * (open > 0 ? (1 - open) * q.k + open * (1 + (q.k - 0.5) * 0.14 + Math.sin(q.o + bt * 3) * 0.02) : q.k);
+                    const sx = ox + x * rr * q.d, sy = oy + q.y * rr * q.d;
+                    const front = 0.55 + 0.45 * (z + 1) / 2, tw = 0.6 + 0.4 * Math.sin(now / 160 + q.o);
+                    cx.globalAlpha = Math.min(1, swell * 1.4) * front * tw * (1 - Math.max(0, open - 0.75) / 0.25);
+                    cx.fillStyle = 'rgba(' + COL[q.c] + ', 1)';
+                    cx.beginPath(); cx.arc(sx, sy, q.s * (0.7 + front * 0.6), 0, 6.283); cx.fill();
                 }
-                for (let i = trail.length - 1; i >= 0; i--) {
-                    const d = trail[i]; d.l -= dt * 0.8; if (d.l <= 0) { trail.splice(i, 1); continue; }
-                    d.x += d.vx * dt; d.y += d.vy * dt;
-                    cx.globalAlpha = d.l * 0.8; cx.fillStyle = d.z > 1.2 ? '#fff3d6' : '#f2d49a';
-                    cx.beginPath(); cx.arc(d.x, d.y, d.z * d.l, 0, 6.283); cx.fill();
-                }
+                // the spark and the ball's inner glow
+                const glow = Math.max(0, 1 - Math.abs(bt - 0.6) / 0.7) * (1 - open);
+                if (glow > 0.01) { const g = cx.createRadialGradient(ox, oy, 0, ox, oy, 18 + R * 1.1);
+                    g.addColorStop(0, 'rgba(255, 246, 222, ' + 0.9 * glow + ')'); g.addColorStop(0.4, 'rgba(242, 212, 154, ' + 0.35 * glow + ')'); g.addColorStop(1, 'rgba(242, 212, 154, 0)');
+                    cx.globalAlpha = 1; cx.fillStyle = g; cx.fillRect(0, 0, W, H); }
                 cx.globalAlpha = 1;
-                if (B.phase !== 'gone') drawB();
-                if (outFlash > 0.01) {
-                    const g = cx.createRadialGradient(B.x, B.y, 0, B.x, B.y, Math.max(W, H) * 0.8);
-                    g.addColorStop(0, 'rgba(255, 243, 214, ' + outFlash + ')'); g.addColorStop(0.35, 'rgba(242, 212, 154, ' + outFlash * 0.45 + ')'); g.addColorStop(1, 'rgba(60, 120, 110, 0)');
-                    cx.fillStyle = g; cx.fillRect(0, 0, W, H);
-                }
-                if (B.phase === 'gone' && el.classList.contains('is-leaving')) return;
-            } else if (done && shown > 0.995 && now - t0 > 1400) return leave();
+                if (bt > 1.35 && !document.documentElement.classList.contains('preloaded')) document.documentElement.classList.add('preloaded');
+                if (bt > 2.35) return leave();
+            }
             requestAnimationFrame(frame);
         }
         function leave() {
-            if (el.classList.contains('is-leaving')) return;
-            el.classList.add('is-leaving'); document.documentElement.classList.add('preloaded');
-            setTimeout(() => { el.remove(); delete window.__plSet; }, reduce ? 50 : 1900);
+            document.documentElement.classList.add('preloaded');
+            el.remove(); delete window.__plSet;
+            window.dispatchEvent(new Event('preloaded'));
         }
         requestAnimationFrame(frame);
-        // never keep anyone waiting at the door
         setTimeout(() => window.__plDone(), 20000);
-        setTimeout(leave, 26000);
+        setTimeout(() => document.getElementById('preload') && leave(), 30000);
         const nw = () => document.documentElement.classList.contains('no-webgl') && window.__plDone();
         new MutationObserver(nw).observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
+        // the opening words resolve out of scrambled letters as the world opens
+        const GL = 'ABCDEFGHJKLMNPQRSTUVWXYZ0123456789#%&*+=<>/';
+        function scramble(root, delay) {
+            const nodes = []; const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+            while (w.nextNode()) if (w.currentNode.nodeValue.trim()) nodes.push({ n: w.currentNode, txt: w.currentNode.nodeValue });
+            const total = nodes.reduce((a, b) => a + b.txt.length, 0), dur = Math.min(1100, 380 + total * 22), st = performance.now() + delay;
+            root.setAttribute('aria-label', root.textContent.trim());
+            const tick = now => {
+                const k = Math.max(0, (now - st) / dur); let seen = 0;
+                for (const o of nodes) { let out = '';
+                    for (let i = 0; i < o.txt.length; i++, seen++) { const ch = o.txt[i];
+                        out += ch === ' ' || k >= 1 || seen / total < k * 1.15 - 0.15 ? ch : (seen / total < k * 1.15 + 0.1 ? GL[(Math.random() * GL.length) | 0] : '\u00a0'); }
+                    o.n.nodeValue = out; }
+                if (k < 1) requestAnimationFrame(tick); else { nodes.forEach(o => (o.n.nodeValue = o.txt)); root.removeAttribute('aria-label'); }
+            };
+            requestAnimationFrame(tick);
+        }
+        if (!reduce) {
+            const go = () => { const f = document.getElementById('forest'); if (!f) return;
+                [['.lab-name', 0], ['.lab-title', 120], ['.lab-role', 380]].forEach(([q, d]) => { const n = f.querySelector(q); if (n) scramble(n, d); }); };
+            const mo = new MutationObserver(() => { if (document.documentElement.classList.contains('preloaded')) { mo.disconnect(); go(); } });
+            mo.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
+        }
     })();
     </script>
     <a class="skip" href="#world">Skip to the world</a>

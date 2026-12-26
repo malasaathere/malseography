@@ -474,41 +474,40 @@ html:not(.in-sub) .sub > .sub-back { transition-delay: 0s; transition-duration: 
 /* a scene's work caption shows only once its ring has placed it, never parked at the left over the scene's words */
 #sub .work-caption:not(.is-placed) { visibility: hidden; }
 
-/* ---------- the way in ---------- */
-.preload { position: fixed; inset: 0; z-index: 100; display: grid; place-items: center; color: var(--ink, #e8f1ee);
-    background: radial-gradient(ellipse at 50% 46%, #0f3a34 0%, #082622 38%, #041512 72%, #020a09 100%);
-    transition: opacity 1.4s cubic-bezier(.4, 0, .2, 1) 0.15s, visibility 0s linear 1.6s; }
-.pl-dust { position: absolute; inset: 0; width: 100%; height: 100%; }
-.pl-mist { position: absolute; inset: -20%; pointer-events: none; opacity: 0;
-    background: radial-gradient(ellipse at 50% 50%, rgba(150, 200, 188, 0.32) 0%, rgba(40, 96, 88, 0.22) 30%, transparent 62%);
-    transform: scale(0.6); transition: opacity 0.9s ease, transform 1.6s cubic-bezier(.2, .7, .2, 1); }
-.pl-core { position: relative; display: grid; justify-items: center; gap: 18px; margin-top: -18px;
-    animation: pl-rise 1.2s cubic-bezier(.2, .7, .2, 1) both; transition: opacity 0.8s ease, transform 1.4s cubic-bezier(.4, 0, .2, 1), filter 1.2s ease; }
-.pl-mark { position: relative; width: 64px; height: 64px; display: grid; place-items: center; }
-.pl-mark img { position: relative; width: 64px; height: 64px; border-radius: 14px; filter: drop-shadow(0 0 14px rgba(242, 212, 154, 0.35)); }
-.pl-halo { position: absolute; inset: -46px; border-radius: 50%;
-    background: radial-gradient(circle, rgba(242, 212, 154, 0.28) 0%, rgba(242, 212, 154, 0.08) 38%, transparent 68%);
-    animation: pl-breathe 3.2s ease-in-out infinite; }
-.pl-word { margin: 6px 0 0; font: 400 12px 'Inter Tight', system-ui, sans-serif; letter-spacing: 0.42em; text-transform: uppercase; padding-left: 0.42em; color: rgba(232, 241, 238, 0.82); }
-.pl-line { width: min(220px, 52vw); height: 1px; background: rgba(242, 212, 154, 0.16); overflow: hidden; border-radius: 1px; }
-.pl-line i { display: block; height: 100%; transform: scaleX(0); transform-origin: left center;
-    background: linear-gradient(90deg, rgba(242, 212, 154, 0.3), #f2d49a 70%, #fff3d6); box-shadow: 0 0 10px rgba(242, 212, 154, 0.6); }
-.pl-note { display: flex; gap: 14px; align-items: baseline; margin: 0; font-size: 11px; letter-spacing: 0.18em; color: rgba(232, 241, 238, 0.5); }
-.pl-note em { font: italic 400 16px 'Instrument Serif', serif; letter-spacing: 0; color: #f2d49a; opacity: 0.9; }
-.pl-note span { font-variant-numeric: tabular-nums; min-width: 3.2em; }
-@keyframes pl-rise { from { opacity: 0; transform: translateY(10px); filter: blur(6px); } to { opacity: 1; transform: none; filter: none; } }
-@keyframes pl-breathe { 0%, 100% { opacity: 0.7; transform: scale(0.94); } 50% { opacity: 1; transform: scale(1.06); } }
-/* leaving: the mark drifts forward into a bloom of mist, and the forest shows through as it all thins away */
-.preload.is-leaving { opacity: 0; visibility: hidden; pointer-events: none; }
-.preload.is-leaving .pl-mist { opacity: 1; transform: scale(1.5); }
-.preload.is-leaving .pl-core { opacity: 0; transform: scale(1.12); filter: blur(4px); }
-.preload.is-leaving .pl-dust { opacity: 0; transition: opacity 0.8s ease; }
+/* ---------- the way in: loading in a drifting mist, a hairline ring of progress, a burst of gold dust that opens into the world ---------- */
+.preload { position: fixed; inset: 0; z-index: 100; overflow: hidden; color: var(--ink, #e8f1ee);
+    background: radial-gradient(ellipse at 60% 30%, #12423b 0%, #0a2c27 34%, #051916 70%, #020a09 100%);
+    -webkit-mask-image: radial-gradient(circle at 50% 50%, transparent var(--iris, 0px), #000 calc(var(--iris, 0px) + 2px));
+            mask-image: radial-gradient(circle at 50% 50%, transparent var(--iris, 0px), #000 calc(var(--iris, 0px) + 2px)); }
+.pl-fog { position: absolute; border-radius: 50%; filter: blur(60px); opacity: 0.55; pointer-events: none; will-change: transform; }
+.pl-fog.f1 { width: 70vw; height: 46vw; left: -12vw; top: -10vw; background: radial-gradient(closest-side, rgba(120, 178, 166, 0.55), transparent); animation: pl-drift1 18s ease-in-out infinite alternate; }
+.pl-fog.f2 { width: 60vw; height: 40vw; right: -14vw; top: 22vh; background: radial-gradient(closest-side, rgba(64, 128, 116, 0.5), transparent); animation: pl-drift2 22s ease-in-out infinite alternate; }
+.pl-fog.f3 { width: 90vw; height: 36vw; left: 5vw; bottom: -18vw; background: radial-gradient(closest-side, rgba(170, 214, 200, 0.42), transparent); animation: pl-drift3 26s ease-in-out infinite alternate; }
+@keyframes pl-drift1 { to { transform: translate(14vw, 6vw) scale(1.15); } }
+@keyframes pl-drift2 { to { transform: translate(-12vw, -5vw) scale(1.2); } }
+@keyframes pl-drift3 { to { transform: translate(-8vw, -4vw) scale(1.1); } }
+.pl-dust { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.pl-head { position: absolute; left: clamp(20px, 4vw, 56px); top: clamp(22px, 4.5vh, 44px); margin: 0; line-height: 1; }
+.pl-head b { display: block; font: 300 clamp(30px, 3.4vw, 46px) 'Inter Tight', system-ui, sans-serif; letter-spacing: 0.02em; text-transform: uppercase; color: var(--ink, #e8f1ee); }
+.pl-head span { display: block; margin-top: 8px; font: 400 12px 'Inter Tight', system-ui, sans-serif; letter-spacing: 0.24em; text-transform: uppercase; color: rgba(232, 241, 238, 0.7); }
+.pl-head em { font-family: 'Instrument Serif', serif; font-style: italic; letter-spacing: 0; text-transform: none; font-size: 17px; color: #f2d49a; }
+.pl-corner { position: absolute; margin: 0; font: 400 10px 'Inter Tight', system-ui, sans-serif; letter-spacing: 0.22em; text-transform: uppercase; color: rgba(232, 241, 238, 0.5); line-height: 1.7; }
+.pl-corner.tr { right: clamp(20px, 4vw, 56px); top: clamp(26px, 4.5vh, 48px); text-align: right; }
+.pl-corner.bl { left: clamp(20px, 4vw, 56px); bottom: clamp(20px, 4vh, 40px); }
+.pl-corner.br { right: clamp(20px, 4vw, 56px); bottom: clamp(20px, 4vh, 40px); text-align: right; }
+.pl-corner i { font-style: normal; color: rgba(242, 212, 154, 0.8); }
+.pl-ring { position: absolute; left: 50%; top: 50%; width: 96px; height: 96px; margin: -48px 0 0 -48px; display: grid; place-items: center;
+    transition: transform 0.45s cubic-bezier(.6, 0, .4, 1), opacity 0.35s ease 0.1s; }
+.pl-ring svg { position: absolute; inset: 0; width: 100%; height: 100%; transform: rotate(-90deg); overflow: visible; }
+.pl-ring .tr0 { fill: none; stroke: rgba(242, 212, 154, 0.16); stroke-width: 1; }
+.pl-ring .tr1 { fill: none; stroke: #f2d49a; stroke-width: 1.2; stroke-linecap: round; filter: drop-shadow(0 0 4px rgba(242, 212, 154, 0.7)); }
+.pl-ring span { font: 400 11px 'Inter Tight', system-ui, sans-serif; letter-spacing: 0.08em; font-variant-numeric: tabular-nums; color: rgba(232, 241, 238, 0.85); }
+.preload.is-bursting .pl-ring { transform: scale(0.08); opacity: 0; }
+.preload.is-bursting .pl-head, .preload.is-bursting .pl-corner { opacity: 0; transition: opacity 0.8s ease 0.4s; }
+.pl-head, .pl-corner, .pl-ring { animation: pl-in 1s cubic-bezier(.2, .7, .2, 1) both; }
+.pl-corner { animation-delay: 0.25s; } .pl-ring { animation-delay: 0.15s; }
+@keyframes pl-in { from { opacity: 0; filter: blur(6px); } to { opacity: 1; filter: none; } }
 html:not(.preloaded) body { overflow: hidden; }
+/* the opening words resolve out of scrambled letters once the world is open */
+.scr-ch { color: rgba(242, 212, 154, 0.85); }
 @media (prefers-reduced-motion: reduce) { .preload, .preload * { animation: none !important; transition: none !important; } }
-/* the butterfly settles on the mark and lights it */
-.pl-mark img { transition: filter 1.2s ease; }
-.preload.is-lit .pl-mark img { filter: drop-shadow(0 0 22px rgba(242, 212, 154, 0.7)) brightness(1.15); }
-.preload.is-lit .pl-halo { background: radial-gradient(circle, rgba(242, 212, 154, 0.45) 0%, rgba(242, 212, 154, 0.14) 40%, transparent 70%); }
-.preload .pl-core { animation-delay: 0.3s; }
-.preload.is-leaving .pl-dust { opacity: 1; transition: opacity 1.4s ease 0.4s; }
-.preload.is-leaving { transition: opacity 1.3s cubic-bezier(.4, 0, .2, 1) 0.35s, visibility 0s linear 1.7s; }
