@@ -289,3 +289,23 @@ html.gallery-open { overflow: hidden; }
     .g-tabs { order: 2; flex-basis: 100%; margin: 0 -18px; padding: 0 18px; }
     .g-close { margin-left: auto; }
 }
+
+/* a place whose calm is the open air above him: the words sit there, centred, where he is looking */
+@media (min-width: 701px) {
+    [data-side="center"] .place-copy { left: 50%; top: clamp(96px, 17vh, 200px); width: min(820px, 64vw);
+        transform: translate(-50%, calc((1 - var(--in, 1)) * 24px)); text-align: center; max-height: none; overflow: visible; padding: 0; }
+    [data-side="center"] .place-kicker { font-size: 20px; margin-bottom: 14px; }
+    [data-side="center"] .place-title { font-size: clamp(48px, 5vw, 92px); line-height: 1; margin-bottom: 20px; white-space: nowrap; }
+    [data-side="center"] .place-text { margin: 0 auto 22px; max-width: 44ch; font-size: 17px; }
+    [data-side="center"] .place-more summary { justify-content: center; }
+    [data-side="center"] .place-more p { margin-left: auto; margin-right: auto; }
+}
+/* contact: the words sit in the dark sky above the glowing cloud */
+@media (min-width: 701px) and (max-aspect-ratio: 3/2) {
+    #contact .place-copy { left: 50%; top: clamp(96px, 12vh, 170px); width: min(760px, 80vw); text-align: center; max-height: none; overflow: visible;
+        transform: translate(-50%, calc((1 - var(--in, 1)) * 24px)); }
+    #contact .place-title br { display: none; }
+    #contact .place-text { margin-left: auto; margin-right: auto; }
+    #contact .mail { display: inline-block; margin: 0 14px 8px; }
+    #contact .socials { justify-content: center; }
+}

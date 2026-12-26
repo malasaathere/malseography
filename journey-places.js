@@ -220,7 +220,7 @@ export async function buildPlace(opts) {
                 // stay clear of the words: fade over the copy's side (x) or, on phones, the bottom (y)
                 vec2 ndc = gl_Position.xy / gl_Position.w;
                 float clearX = uText.x == 0.0 ? 1.0 : smoothstep(-0.02, 0.25, ndc.x * -uText.x + 0.3);
-                float clearY = uText.y == 0.0 ? 1.0 : smoothstep(-0.55, -0.15, ndc.y);
+                float clearY = uText.y == 0.0 ? 1.0 : uText.y > 0.0 ? smoothstep(-0.55, -0.15, ndc.y) : 0.35 + 0.65 * smoothstep(0.05, -0.2, ndc.y);
                 vA *= mix(0.08, 1.0, clearX * clearY);
                 vC = color;
             }`,

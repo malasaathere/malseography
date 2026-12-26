@@ -543,7 +543,8 @@ function update(dt) {
         P.gU.uFocus.value = BASE_D - 0.6;
         // the stars keep clear of the words: their side on wide screens, the bottom on phones
         const phone = camera.aspect < 0.8;
-        P.gU.uText.value.set(phone ? 0 : (stages[idx]?.dataset.side === 'right' ? 1 : -1), phone ? 1 : 0);
+        const side = stages[idx]?.dataset.side;
+        P.gU.uText.value.set(phone || side === 'center' ? 0 : (side === 'right' ? 1 : -1), phone ? 1 : side === 'center' ? -1 : 0);
         P.gUText.value.copy(P.gU.uText.value);
         if (P.orbit && P.orbit.group) {
             P.orbit.progress = (lt - 0.1) / 0.7;
