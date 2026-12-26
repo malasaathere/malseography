@@ -15,17 +15,21 @@
     // ---------- the galleries: one per kind of work, plus the case studies ----------
     const cats = Object.fromEntries((D.portfolioCategories || []).map(c => [c.id, c]));
     const galleries = (D.galleries || []).map(g => ({ ...g, cat: cats[g.id] || {} }));
-    galleries.push({
+    // case studies stay in data.js; the works that have one still open it in their gallery view
+    const caseGallery = ({
         id: 'cases', title: 'Case studies', slots: Math.max(4, (D.projects || []).length),
         cat: { description: 'The thinking behind the work: the problem, what it needed, how I approached it and what came out of it.' },
         items: (D.projects || []).map(p => ({ title: p.title, type: (p.tags || []).join(' · '), year: '', image: p.image, caseStudy: p.id }))
     });
-    const byId = Object.fromEntries(galleries.map(g => [g.id, g]));
+    const byId = Object.fromEntries(galleries.concat(caseGallery).map(g => [g.id, g]));
     // the works that orbit him: every kind in Projects, and only photographs in Photography (empty slots are placeholders)
     const photoG = byId.photography || { items: [] };
     const photos = photoG.items.filter(i => i.title && i.image).map(i => ({ image: i.image, label: i.title, type: i.type || 'Photography', year: i.year || '', gallery: 'photography' }));
     while (photos.length < 8) photos.push({ image: '', label: 'A new photograph lands here', type: 'Placeholder', year: '', gallery: 'photography', placeholder: true });
-    window.JOURNEY_WORKS = { projects: (D.showcase?.carousel || []).filter(w => w.image), photography: photos };
+    window.JOURNEY_WORKS = { projects: (D.showcase?.carousel || []).filter(w => w.image && byId[w.gallery] && w.gallery !== 'cases'), photography: photos };
+    // categories with their own scene inside chapter five (the rest open their gallery until their picture arrives)
+    const SUBS = { photography: { kicker: 'Photography', title: 'Through my <em>lens.</em>', text: 'Portraits, events and quiet moments, found in natural light.' } };
+    window.JOURNEY_SUBS = Object.keys(SUBS);
     const count = g => g.items.filter(i => i.title).length;
 
     const fill = {
@@ -47,11 +51,7 @@
             `<ul class="doors">${galleries.map((g, i) => `<li><button type="button" class="door" data-gallery="${esc(g.id)}">
                 <span class="door-n">${pad(i + 1)}</span><span class="door-t">${esc(g.title)}</span><span class="door-c">${count(g)} ${count(g) === 1 ? 'work' : 'works'}</span></button></li>`).join('')}</ul>`,
 
-        photography: () => head('photography', 'Chapter six', 'Through my <em>lens.</em>', 'Portraits, events and quiet moments, found in natural light.') +
-            `<p class="place-actions"><button type="button" class="door-link" data-gallery="photography">Open the photography gallery</button>` +
-            (cats.photography?.link ? ` <a class="place-link" href="${esc(cats.photography.link)}"${ext(cats.photography.link)}>${esc(cats.photography.linkLabel || 'More on Drive')}</a>` : '') + `</p>`,
-
-        recent: () => head('recent', 'Chapter seven', 'Fresh from the <em>workshop.</em>', 'What I have been building lately.') +
+        recent: () => head('recent', 'Chapter six', 'Fresh from the <em>workshop.</em>', 'What I have been building lately.') +
             list(D.repos.map(r => `<li><a class="place-link" href="${esc(r.url)}"${ext(r.url)}>${esc(r.title)}</a>${more('About it', `<p>${esc(r.description)}</p>`)}</li>`)) +
             `<p><a class="place-link" href="${esc(D.githubProfileUrl)}"${ext(D.githubProfileUrl)}>All of my code on GitHub</a></p>`,
 
@@ -64,7 +64,7 @@
 
     // phones: each place shows only its short line; the detail opens in a sheet, so the text never sits on him
     document.querySelectorAll('.place-copy').forEach(el => {
-        if (el.closest('#contact') || el.closest('#projects') || el.closest('#photography')) return;
+        if (el.closest('#contact') || el.closest('#projects') || el.closest('#sub')) return;
         const btn = document.createElement('button');
         btn.type = 'button'; btn.className = 'sheet-toggle';
         btn.setAttribute('aria-expanded', 'false');
@@ -80,7 +80,7 @@
 
     // ---------- the work in focus on each orbit ----------
     Object.entries(window.JOURNEY_WORKS).forEach(([key, works]) => {
-        const stageCopy = document.querySelector('#' + key + ' .stage-copy');
+        const stageCopy = document.querySelector(SUBS[key] ? '#sub .stage-copy' : '#' + key + ' .stage-copy');
         if (!stageCopy || !works.length) return;
         const cap = document.createElement('div');
         cap.className = 'work-caption'; cap.dataset.key = key;
@@ -272,11 +272,19 @@
     document.addEventListener('click', e => {
         const d = e.target.closest('.door, .door-link');
         if (!d) return;
-        const place = d.classList.contains('door') && document.getElementById(d.dataset.gallery);
-        if (place && place.matches('[data-stage]')) {
-            // Photography has its own place in the world: travel there
-            window.scrollTo({ top: place.offsetTop + place.offsetHeight * 0.3, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
-        } else openGallery(d.dataset.gallery);
+        if (d.classList.contains('door') && SUBS[d.dataset.gallery] && window.__sub) window.__sub.open(d.dataset.gallery, d);
+        else openGallery(d.dataset.gallery);
+    });
+    // a category's scene: its words, a way back, and its own gallery
+    const subCopy = document.querySelector('#sub [data-sub]');
+    window.addEventListener('subopen', e => {
+        const k = e.detail.key, c = SUBS[k], g = byId[k]; if (!subCopy || !c) return;
+        subCopy.innerHTML = `<p class="sub-back-row"><button type="button" class="sub-back">Back to all works</button></p>` +
+            head('sub', 'Chapter five \u00b7 ' + c.kicker, c.title, c.text) +
+            `<p class="place-actions"><button type="button" class="door-link" data-gallery="${esc(k)}">Open the ${esc((g?.title || k).toLowerCase())} gallery</button>` +
+            (cats[k]?.link ? ` <a class="place-link" href="${esc(cats[k].link)}"${ext(cats[k].link)}>${esc(cats[k].linkLabel || 'More on Drive')}</a>` : '') + `</p>`;
+        subCopy.querySelector('.sub-back').addEventListener('click', () => window.__sub?.back());
+        document.querySelectorAll('#sub .work-caption').forEach(cp => { cp.hidden = cp.dataset.key !== k; });
     });
     window.__openGallery = openGallery;
 })();

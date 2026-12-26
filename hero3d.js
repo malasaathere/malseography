@@ -411,7 +411,6 @@ PLACES.push(
     place('light-rings', [1536, 864], [130, 220, 440, 740], [285, 733], { rimDir: [0.014, -0.006], rim: [1.0, 0.85, 0.6], warmth: 0.6 }),
     place('floating', [1536, 864], [420, 40, 1120, 820], [770, 480], { figK: 0.97, depthScale: 0.22, shiftX: -0.05,
         works: (window.JOURNEY_WORKS?.projects || []) }),
-    { id: 'lake', kind: 'lake', works: (window.JOURNEY_WORKS?.photography || []) },
     place('recent', [1672, 941], [1180, 270, 1540, 830], [1395, 825], { rimDir: [-0.012, -0.006], warmth: 0.55 }),
     place('contact', [1672, 941], [500, 420, 1090, 941], [795, 941], { rimDir: [0.0, -0.012], rim: [1.0, 0.82, 0.5], depthScale: 0.2, warmth: 0.6, noPhoneFrame: true })
 );
@@ -419,12 +418,46 @@ PLACES.push(
 const places = [];
 const build = o => o.kind === 'lake' ? buildLake({ ...o, mobile }) : buildPlace({ ...o, mobile });
 places[0] = await build(PLACES[0]);
-(async () => { for (let i = 1; i < PLACES.length; i++) places[i] = await build(PLACES[i]); })();
+(async () => { for (let i = 1; i < PLACES.length; i++) places[i] = await build(PLACES[i]); for (const k of Object.keys(SUB_DEFS)) await loadSub(k); })();
 const renderPass = composer.passes[0];
 const flashEl = document.getElementById('flash');
 let orbitActive = null, capX = -1, capY = -1, capK = '';
-const orbitOf = key => places[stages.findIndex(st => st.id === key) - 1]?.orbit;
-['projects', 'photography'].forEach(key => bindOrbitInput(document.querySelector('#' + key + ' .stage-copy'), () => orbitOf(key), () => camera,
+// ---------- a category's own scene, inside chapter five ----------
+// each needs only a scene and its works; the door flies in, "Back to all works", Back or Escape fly out to the same spot
+const SUB_DEFS = { photography: { id: 'photography', kind: 'lake', works: window.JOURNEY_WORKS?.photography || [] } };
+const subReady = {}, subLoading = {};
+const subEl = document.getElementById('sub');
+let subKey = null, subP = 0, subTarget = 0, subOpener = null;
+const loadSub = k => subLoading[k] || (subLoading[k] = build(SUB_DEFS[k]).then(P => (subReady[k] = P)));
+async function openSub(k, opener) {
+    if (!SUB_DEFS[k] || subKey === k) return;
+    subOpener = opener || null;
+    await loadSub(k);
+    subKey = k; subTarget = 1;
+    if (history.state?.sub !== k) history.pushState({ sub: k }, '', '#' + k);
+    subEl.hidden = false;
+    document.documentElement.classList.add('in-sub');
+    window.dispatchEvent(new CustomEvent('subopen', { detail: { key: k } }));
+    setTimeout(() => subEl.querySelector('.sub-back')?.focus({ preventScroll: true }), reduce ? 0 : 900);
+    if (reduce) { subP = 1; renderStill(); }
+}
+function closeSub() {
+    if (!subKey) return;
+    subTarget = 0;
+    document.documentElement.classList.remove('in-sub');
+    if (reduce) { subP = 0; finishClose(); renderStill(); }
+}
+function finishClose() {
+    subEl.hidden = true; subKey = null;
+    subOpener?.focus?.({ preventScroll: true });
+}
+window.__sub = { open: openSub, back: () => (history.state?.sub ? history.back() : closeSub()) };
+window.addEventListener('popstate', e => { if (e.state?.sub) openSub(e.state.sub); else closeSub(); });
+window.addEventListener('keydown', e => { if (e.key === 'Escape' && subKey && !document.documentElement.classList.contains('gallery-open')) window.__sub.back(); });
+const orbitOf = key => subReady[key]?.orbit || places[stages.findIndex(st => st.id === key) - 1]?.orbit;
+bindOrbitInput(document.querySelector('#projects .stage-copy'), () => orbitOf('projects'), () => camera,
+    { reduce, redraw: reduce ? () => renderStill() : null, isActive: () => orbitActive === 'projects' });
+Object.keys(SUB_DEFS).forEach(key => bindOrbitInput(subEl?.querySelector('.stage-copy'), () => orbitOf(key), () => camera,
     { reduce, redraw: reduce ? () => renderStill() : null, isActive: () => orbitActive === key }));
 window.addEventListener('orbithighlight', ev => { orbitOf('projects')?.setHighlight(ev.detail?.id || null); if (reduce) renderStill(); });
 window.__orbit = { rectOf: (key, i) => orbitOf(key)?.rectOf(i, camera, innerWidth, innerHeight), focus: key => orbitOf(key)?.focus ?? 0 };
@@ -488,6 +521,12 @@ function update(dt) {
     // the pass of light at each boundary between stages
     let flash = 0;
     for (let k = 1; k < stages.length; k++) flash = Math.max(flash, 1 - Math.abs(gs - k) / FLASH);
+    // flying into, or back out of, a category's scene
+    if (subKey) {
+        subP = reduce ? subTarget : Math.max(0, Math.min(1, subP + Math.sign(subTarget - subP) * dt / 1.5));
+        flash = Math.max(flash, 1 - Math.abs(subP - 0.5) / 0.16);
+        if (subTarget === 0 && subP === 0) finishClose();
+    }
     flash = reduce ? 0 : Math.max(0, flash);
     if (flashEl) flashEl.style.opacity = Math.pow(flash, 1.4).toFixed(3);
 
@@ -529,11 +568,13 @@ function update(dt) {
         });
     } else {
         // a place: arrive out of the light, drift slowly through the layered painting, then on into the next
-        const P = places[idx - 1] || places.filter(Boolean).at(-1);
+        const SP = subKey && subP > 0.5 ? subReady[subKey] : null;     // inside a category's scene
+        const P = SP || places[idx - 1] || places.filter(Boolean).at(-1);
         renderer.toneMapping = THREE.NoToneMapping;
         renderPass.scene = P.scene;
-        const lt = gs - idx;
-        const arrive = ss(0, FLASH * 2.2, lt), leave = ss(1 - FLASH * 1.2, 1, lt);
+        const lt = SP ? 0.45 : gs - idx;
+        const push = SP ? 0 : ss(0, 0.5, subKey ? subP : 0);           // chapter five leans in before the flight
+        const arrive = SP ? ss(0.5, 1, subP) : ss(0, FLASH * 2.2, lt), leave = SP ? 0 : ss(1 - FLASH * 1.2, 1, lt);
         camera.fov = P.fovFor(camera.aspect);
         const sway = Math.sin(lt * Math.PI);
         // wide screens: some places slide him right, to leave the words their own clear side
@@ -544,7 +585,7 @@ function update(dt) {
         camera.position.set(
             fx + sway * 0.7 + mouse.x * 0.35 + Math.sin(t * 0.15) * 0.08,
             fy + 0.12 * (1 - lt) + mouse.y * 0.18 + Math.sin(t * 0.21) * 0.05,
-            BASE_D + back + 1.0 - lt * (2.0 - tall * 1.2) + (1 - arrive) * 1.4 - leave * 3.5
+            BASE_D + back + 1.0 - lt * (2.0 - tall * 1.2) + (1 - arrive) * 1.4 - leave * 3.5 - push * 4.5
         );
         camera.lookAt(fx + sway * 0.25, fy, 0);
         camera.updateProjectionMatrix();
@@ -552,13 +593,14 @@ function update(dt) {
         P.gU.uFocus.value = BASE_D - 0.6;
         // the stars keep clear of the words: their side on wide screens, the bottom on phones
         const phone = camera.aspect < 0.8;
-        const side = stages[idx]?.dataset.side;
+        const stageEl = SP ? subEl : stages[idx];
+        const side = stageEl?.dataset.side;
         P.gU.uText.value.set(phone || side === 'center' ? 0 : (side === 'right' ? 1 : -1), phone ? 1 : side === 'center' ? -1 : 0);
         if (P.orbit) {
             const O = P.orbit;
             O.uText.value.copy(P.gU.uText.value);
             // the words' own edge: measured once per size, so works never sit under them
-            const pc = stages[idx]?.querySelector('.place-copy');
+            const pc = stageEl?.querySelector('.place-copy');
             if (pc && (O._ew !== VW || O._eh !== VH)) {
                 O._ew = VW; O._eh = VH;
                 const r = pc.getBoundingClientRect(), right = side !== 'right';
@@ -566,10 +608,10 @@ function update(dt) {
                 O.uEdge.value = right ? px / VW * 2 - 1 : -(px / VW * 2 - 1);
             }
             O.reduce = reduce;
-            const on = lt > 0.06 && lt < 0.86;
+            const on = SP ? subP > 0.95 : !subKey && lt > 0.06 && lt < 0.86;
             orbitActive = on ? O.key : null;
             O.setActive(on);
-            O.setScroll((lt - 0.12) / 0.66);
+            if (!SP) O.setScroll((lt - 0.12) / 0.66);
             O.update(t, dt, camera, mouse);
             // the caption sits right under the work in focus
             const L = O.layout, hN = L.w * camera.aspect / O.ar;

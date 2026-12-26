@@ -68,6 +68,8 @@ function slab(w, h, r, thick, segX) {
 }
 
 // the bend lives in the vertex shader, so it can follow speed without rebuilding anything
+const boxGLSL = /* glsl */`
+    float inBox(vec2 q, vec4 b) { return smoothstep(b.x, b.x + 0.04, q.x) * smoothstep(b.z, b.z - 0.04, q.x) * smoothstep(b.y, b.y + 0.04, q.y) * smoothstep(b.w, b.w - 0.04, q.y); }`;
 const bendGLSL = /* glsl */`
     uniform float uBend, uW;
     vec3 bendPos(vec3 p, inout vec3 n) {
@@ -111,7 +113,7 @@ export function createOrbit({ scene, center, size, works, mobile, ar = 1.5, key 
                 avg.setRGB(r / 64 / 255, gg / 64 / 255, b / 64 / 255, THREE.SRGBColorSpace);
             } catch (e) { /* a tainted image keeps the warm default */ }
         };
-        const vs = /* glsl */`${bendGLSL}
+        const vs = /* glsl */`${bendGLSL}${boxGLSL}
             uniform vec2 uText; uniform vec4 uCap; uniform float uEdge; varying vec2 vUv; varying vec3 vN, vV; varying float vClear, vCapIn;
             void main() {
                 vUv = uv; vec3 nn = normal; vec3 p = bendPos(position, nn);
@@ -119,7 +121,7 @@ export function createOrbit({ scene, center, size, works, mobile, ar = 1.5, key 
                 vN = normalize(mat3(modelMatrix) * nn); vV = normalize(cameraPosition - wp.xyz);
                 gl_Position = projectionMatrix * viewMatrix * wp;
                 vec2 ndc = gl_Position.xy / gl_Position.w;
-                vCapIn = step(uCap.x, ndc.x) * step(ndc.x, uCap.z) * step(uCap.y, ndc.y) * step(ndc.y, uCap.w);
+                vCapIn = inBox(ndc, uCap);
                 vClear = (uText.x == 0.0 ? 1.0 : smoothstep(uEdge - 0.01, uEdge + 0.1, ndc.x * -uText.x)) * (uText.y == 0.0 ? 1.0 : smoothstep(-0.6, -0.25, ndc.y));
             }`;
         const capMat = new THREE.ShaderMaterial({
@@ -139,31 +141,31 @@ export function createOrbit({ scene, center, size, works, mobile, ar = 1.5, key 
                         vec4 c = texture2D(map, vUv * uCover.xy + uCover.zw, uBias);
                         vec3 w = mix(vec3(${night.r}, ${night.g}, ${night.b}), c.rgb, c.a);
                         float l = dot(w, vec3(0.299, 0.587, 0.114));
-                        vec3 truec = w / (1.0 + 0.3 * l);                      // bright works keep their detail, never bloom
+                        vec3 truec = w * 0.92 / (1.0 + 0.5 * l * l);                      // bright works keep their detail, never bloom
                         // at rest: softer colour, cooled toward the scene's light, shaded and veiled in mist with depth
                         vec3 rest = mix(vec3(l), w, 0.55) * vec3(0.86, 0.98, 0.96) * uLight / (1.0 + 0.3 * l);
-                        float mist = max(uMist, 0.82 * vCapIn);
+                        float mist = uMist;
                         rest = mix(rest, uFog, mist);
                         col = mix(rest, truec, uFocus);
                         float band = smoothstep(0.09, 0.0, abs(vUv.x * 0.8 + vUv.y * 0.45 - uSheen));
-                        col += vec3(0.95, 0.97, 1.0) * (band * 0.03 + fres * 0.08) * (0.4 + 0.6 * uLight);
+                        col += vec3(0.95, 0.97, 1.0) * (band * 0.03 * (1.0 - 0.7 * uFocus) + fres * 0.08) * (0.4 + 0.6 * uLight);
                         // a hairline of warm light at the rim, brightest on the side that faces the sun
                         float edge = 1.0 - smoothstep(0.0, aa * 1.6, abs(d + aa * 0.9));
                         float sunSide = 0.25 + 0.75 * smoothstep(-0.3, 0.8, dot(normalize(p / uSize + 1e-4), uSun));
                         col += vec3(1.0, 0.82, 0.52) * edge * sunSide * mix(0.22, 0.75, uFocus) * (1.0 - mist * 0.8);
                     } else col = vec3(0.015, 0.04, 0.04) + fres * 0.06;
-                    gl_FragColor = vec4(col, a * uAlpha * mix(vClear, 1.0, uFocus));
+                    gl_FragColor = vec4(col, a * uAlpha * mix(vClear * (1.0 - vCapIn), 1.0, uFocus));
                     #include <colorspace_fragment>
                 }`
         });
         const wallMat = new THREE.ShaderMaterial({
             uniforms: shared, transparent: true, vertexShader: vs,
             fragmentShader: /* glsl */`
-                uniform float uLight, uAlpha, uFocus; varying vec3 vN, vV; varying float vClear;
+                uniform float uLight, uAlpha, uFocus; varying vec3 vN, vV; varying float vClear, vCapIn;
                 void main() {
                     float f = pow(clamp(1.0 - abs(dot(normalize(vN), normalize(vV))), 0.0, 1.0), 2.0);
                     vec3 col = mix(vec3(0.02, 0.05, 0.05), vec3(0.55, 0.44, 0.28), f * 0.5) * (0.5 + 0.5 * uLight);
-                    gl_FragColor = vec4(col, uAlpha * mix(vClear, 1.0, uFocus));
+                    gl_FragColor = vec4(col, uAlpha * mix(vClear * (1.0 - vCapIn), 1.0, uFocus));
                     #include <colorspace_fragment>
                 }`
         });
@@ -186,12 +188,13 @@ export function createOrbit({ scene, center, size, works, mobile, ar = 1.5, key 
     dgeo.setAttribute('u', new THREE.BufferAttribute(du, 1));
     dgeo.setAttribute('jit', new THREE.BufferAttribute(dj, 3));
     const dU = { uTime: { value: 0 }, uC: { value: C }, uR: { value: new THREE.Vector2(Rx, Rz) }, uTilt: { value: new THREE.Matrix3().setFromMatrix4(tilt) },
-        uSide: { value: 1 }, uScale: { value: 1 }, uAlpha: { value: 1 } };
+        uSide: { value: 1 }, uScale: { value: 1 }, uAlpha: { value: 1 }, uCap };
     const dustMat = side => new THREE.ShaderMaterial({
         uniforms: { ...dU, uSide: { value: side } }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
         vertexShader: /* glsl */`
-            attribute float u; attribute vec3 jit; uniform float uTime, uSide, uScale; uniform vec3 uC; uniform vec2 uR; uniform mat3 uTilt;
+            attribute float u; attribute vec3 jit; uniform float uTime, uSide, uScale; uniform vec3 uC; uniform vec2 uR; uniform mat3 uTilt; uniform vec4 uCap;
             varying float vA;
+            ${boxGLSL}
             void main() {
                 float a = (u + uTime * 0.006) * 6.2831853;
                 vec3 p = vec3(sin(a) * uR.x * (1.0 + jit.x), jit.y * uR.x, cos(a) * uR.y * (1.0 + jit.x));
@@ -200,6 +203,7 @@ export function createOrbit({ scene, center, size, works, mobile, ar = 1.5, key 
                 gl_PointSize = clamp((1.2 + jit.z * 2.4) * uScale / -mv.z * 0.012, 1.0, 4.0);
                 vA *= (0.25 + 0.75 * pow(0.5 + 0.5 * sin(uTime * (1.0 + jit.z * 2.0) + jit.z * 40.0), 2.0)) * (0.55 + 0.45 * uSide);
                 gl_Position = projectionMatrix * mv;
+                vA *= 1.0 - inBox(gl_Position.xy / gl_Position.w, uCap);
             }`,
         fragmentShader: /* glsl */`
             uniform float uAlpha; varying float vA;
@@ -231,7 +235,7 @@ export function createOrbit({ scene, center, size, works, mobile, ar = 1.5, key 
         if (u < W) { x = -W / 2 + u; y = H / 2; } else if (u < W + H) { x = W / 2; y = H / 2 - (u - W); }
         else if (u < 2 * W + H) { x = W / 2 - (u - W - H); y = -H / 2; } else { x = -W / 2; y = -H / 2 + (u - 2 * W - H); }
         const a = Math.random() * Math.PI * 2, r = W * (0.4 + Math.random() * 0.9);
-        gTgt.set([x * 1.035, y * 1.035], k * 2);
+        gTgt.set([x * 1.02, y * 1.02], k * 2);
         gOff.set([Math.cos(a) * r, Math.sin(a) * r * 0.7, (Math.random() - 0.5) * W * 0.6, Math.random()], k * 4);
     }
     const ggeo = new THREE.BufferGeometry();
@@ -239,10 +243,10 @@ export function createOrbit({ scene, center, size, works, mobile, ar = 1.5, key 
     ggeo.setAttribute('tgt', new THREE.BufferAttribute(gTgt, 2));
     ggeo.setAttribute('off', new THREE.BufferAttribute(gOff, 4));
     const gather = new THREE.Points(ggeo, new THREE.ShaderMaterial({
-        uniforms: { uK: { value: 1 }, uTime: { value: 0 }, uScale: { value: 1 }, uAlpha: { value: 0 } },
+        uniforms: { uK: { value: 1 }, uTime: { value: 0 }, uScale: { value: 1 }, uAlpha: { value: 0 }, uCap },
         transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
         vertexShader: /* glsl */`
-            attribute vec2 tgt; attribute vec4 off; uniform float uK, uTime, uScale, uAlpha; varying float vA;
+            attribute vec2 tgt; attribute vec4 off; uniform float uK, uTime, uScale, uAlpha; uniform vec4 uCap; varying float vA;
             void main() {
                 float k = clamp(uK * (0.8 + off.w * 0.4), 0.0, 1.0), e = 1.0 - pow(1.0 - k, 3.0);
                 vec3 p = mix(vec3(tgt, 0.0) + off.xyz, vec3(tgt, 0.002), e);
@@ -251,6 +255,8 @@ export function createOrbit({ scene, center, size, works, mobile, ar = 1.5, key 
                 vec4 mv = modelViewMatrix * vec4(p, 1.0);
                 gl_PointSize = clamp((1.2 + off.w * 2.2) * uScale / -mv.z * 0.012, 1.0, 3.5);
                 gl_Position = projectionMatrix * mv;
+                float yb = gl_Position.y / gl_Position.w;
+                vA *= smoothstep(uCap.y + 0.4, uCap.y + 0.44, yb);   // never over the counter and caption below the work
             }`,
         fragmentShader: /* glsl */`
             varying float vA;
@@ -331,7 +337,7 @@ export function createOrbit({ scene, center, size, works, mobile, ar = 1.5, key 
 
             // the focus pose: fixed to the camera, front-facing, in the open air on his right
             const L = focusLayout(camera.aspect);
-            { const hN = L.w * camera.aspect / ar, b = L.y - hN / 2; uCap.value.set(L.x - L.w / 2 - 0.03, b - 0.42, L.x + L.w / 2 + 0.14, b + 0.02); }
+            { const hN = L.w * camera.aspect / ar, b = L.y - hN / 2; uCap.value.set(L.x - L.w / 2 - 0.04, b - 0.42, L.x + L.w / 2 + 0.06, L.y + hN / 2 + 0.04); }
             const dF = camera.position.distanceTo(C) * 0.62;
             camera.getWorldDirection(fwd);
             tmp.set(L.x, L.y, 0.5).unproject(camera).sub(camera.position).normalize();
@@ -352,7 +358,8 @@ export function createOrbit({ scene, center, size, works, mobile, ar = 1.5, key 
                 p.f = f;
                 // its place on the ring; the ring opens a little around the one that has left it
                 const th = d * step + theta0 + Math.sign(d) * ss(0, 1, 1 - Math.abs(Math.abs(d) - 1)) * 0.3;
-                ringPos.set(Math.sin(th) * Rx, 0, Math.cos(th) * Rz).applyMatrix4(tilt).add(C);
+                const tw = th - 0.18 * Math.sin(2 * th);
+                ringPos.set(Math.sin(tw) * Rx, 0, Math.cos(tw) * Rz).applyMatrix4(tilt).add(C);
                 const front = (Math.cos(th) + 1) / 2;
                 // passing under his open hand, a work lifts a little and brightens, as if he were presenting it
                 let lift = 0;
