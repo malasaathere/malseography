@@ -80,7 +80,7 @@ export async function buildPlace(opts) {
     if (opts.figure) {
         const [x0, y0, x1, y1] = opts.figBox;
         const [fx, fy] = opts.feet;
-        const kf = kOf(depth.at(fx / IW, fy / IH)) - 0.015;
+        const kf = opts.figK ?? (kOf(depth.at(fx / IW, fy / IH)) - 0.015);
         const A = alongRay(onPlane(x0, y1), kf), B = alongRay(onPlane(x1, y0), kf);
         // pivot at his feet, so a breath lifts the chest and not the boots
         const fgeo = new THREE.PlaneGeometry(B.x - A.x, B.y - A.y);
@@ -90,10 +90,11 @@ export async function buildPlace(opts) {
         fmat.onBeforeCompile = sh => {
             sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', `
                 vec4 tc = texture2D(map, vMapUv);
+                tc.a = smoothstep(0.3, 0.95, tc.a);       // trim the cut-out's soft fringe
                 // a thin rim of the scene's light along the edge that faces it
                 float side = texture2D(map, vMapUv + vec2(${opts.rimDir?.[0] ?? -0.012}, ${opts.rimDir?.[1] ?? -0.008})).a;
-                float rimA = clamp(tc.a - side, 0.0, 1.0);
-                tc.rgb += vec3(${rim.join(',')}) * rimA * 0.9;
+                float rimA = clamp(tc.a - smoothstep(0.3, 0.95, side), 0.0, 1.0);
+                tc.rgb += vec3(${rim.join(',')}) * rimA * 0.35;
                 // sit him in the same air: a touch of the scene's haze
                 tc.rgb = mix(tc.rgb, vec3(0.08, 0.2, 0.19), 0.06);
                 diffuseColor *= tc;`);
@@ -108,6 +109,42 @@ export async function buildPlace(opts) {
         const F = alongRay(onPlane(fx, fy), kf + 0.005);
         sh.position.copy(F); sh.renderOrder = 1;
         scene.add(sh);
+    }
+
+    // works floating around him: rounded, gold-edged panels on two slow rings (Projects)
+    const rings = [];
+    if (opts.works && figure) {
+        const fh = figure.geometry.parameters.height, cx = figure.position.x, cy = figure.position.y + fh * 0.5, cz = figure.position.z;
+        const round = (() => {
+            const cv = document.createElement('canvas'); cv.width = 160; cv.height = 100;
+            const g = cv.getContext('2d'); g.fillStyle = '#fff'; g.beginPath(); g.roundRect(2, 2, 156, 96, 10); g.fill();
+            return new THREE.CanvasTexture(cv);
+        })();
+        const edgeMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(0.75, 0.62, 0.4), alphaMap: round, alphaTest: 0.5, toneMapped: false });
+        [[0.36, 7, 0.02, 0.1], [0.52, 9, -0.12, -0.07]].forEach(([rr, n, yOff, speed], ri) => {
+            const g = new THREE.Group();
+            g.position.set(cx, cy + yOff * fh, cz);
+            g.rotation.x = 0.22; g.userData.speed = speed;
+            const w = fh * (ri ? 0.15 : 0.12), h = w * 0.62;
+            for (let i = 0; i < n; i++) {
+                const src = opts.works[(i * 3 + ri * 5) % opts.works.length];
+                const t = tex(src);
+                const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: t, color: new THREE.Color(0.8, 0.84, 0.82), alphaMap: round, alphaTest: 0.5, toneMapped: false }));
+                t.onUpdate = () => {
+                    const ia = t.image.width / t.image.height, pa = w / h;
+                    if (ia > pa) { t.repeat.set(pa / ia, 1); t.offset.set((1 - pa / ia) / 2, 0); } else { t.repeat.set(1, ia / pa); t.offset.set(0, (1 - ia / pa) / 2); }
+                };
+                const edge = new THREE.Mesh(new THREE.PlaneGeometry(w * 1.035, h * 1.055), edgeMat);
+                edge.position.z = -0.02 * fh / 7;
+                m.renderOrder = 4; edge.renderOrder = 3;
+                const holder = new THREE.Group(); holder.add(edge, m);
+                const a = i / n * Math.PI * 2;
+                holder.userData.a = a;
+                holder.position.set(Math.sin(a) * rr * fh, 0, Math.cos(a) * rr * fh * 0.45);
+                g.add(holder);
+            }
+            scene.add(g); rings.push(g);
+        });
     }
 
     // drifting mist between the layers
@@ -163,7 +200,10 @@ export async function buildPlace(opts) {
     glints.frustumCulled = false;
     scene.add(glints);
 
+    // on tall phone screens the camera slides over to keep him in view
+    const focusX = figure ? Math.max(-Ww / 2 + 1.8, Math.min(Ww / 2 - 1.8, figure.position.x)) : 0;
     return {
+        focusX,
         scene, plate, figure, mists, glints, gU, C, Hw, Ww, aspect,
         // fov that covers the screen with the painting from the rest pose
         fovFor(screenAspect) {
@@ -174,6 +214,15 @@ export async function buildPlace(opts) {
             gU.uTime.value = t;
             mists.forEach(m => { m.position.x = m.userData.x + Math.sin(t * 0.06 + m.userData.ph) * 0.9; m.material.opacity = m.userData.o * (0.75 + 0.25 * Math.sin(t * 0.25 + m.userData.ph)); });
             if (figure) figure.scale.y = 1 + Math.sin(t * 1.1) * 0.0025;   // a breath
+            rings.forEach(g => {
+                g.rotation.y = t * g.userData.speed;
+                // keep each work turned mostly to the viewer, so it reads all the way round
+                g.children.forEach(h => {
+                    const w = Math.atan2(Math.sin(g.rotation.y + h.userData.a), Math.cos(g.rotation.y + h.userData.a));
+                    h.rotation.y = w * 0.2 - g.rotation.y;
+                    h.position.y = Math.sin(t * 0.5 + h.userData.a * 3) * 0.04;
+                });
+            });
         }
     };
 }

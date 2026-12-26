@@ -22,14 +22,26 @@
             <img src="assets/images/logo.png" alt="" width="28" height="28">
             <span>Malseography</span>
         </a>
-        <nav class="lab-links" aria-label="Places">
-            <a href="#forest">Forest</a>
+        <nav class="lab-links" aria-label="Quick links">
+            <a href="#projects">Work</a>
             <span class="lab-rule" aria-hidden="true"></span>
-            <a href="#world">The world</a>
-            <span class="lab-rule" aria-hidden="true"></span>
-            <a href="index.html#contact">Contact</a>
+            <a href="#contact">Contact</a>
         </nav>
     </header>
+
+    <nav class="rail" aria-label="Places on the journey">
+        <ol>
+            <li><a href="#forest"><span>The forest</span></a></li>
+            <li><a href="#world"><span>The world</span></a></li>
+            <li><a href="#story"><span>Story</span></a></li>
+            <li><a href="#expertise"><span>Expertise</span></a></li>
+            <li><a href="#interests"><span>Interests</span></a></li>
+            <li><a href="#experience"><span>Experience</span></a></li>
+            <li><a href="#projects"><span>Projects</span></a></li>
+            <li><a href="#recent"><span>Recent work</span></a></li>
+            <li><a href="#contact"><span>Contact</span></a></li>
+        </ol>
+    </nav>
 
     <div class="world" id="world-canvas" aria-hidden="true">
         <div id="world-gl"></div>
@@ -62,13 +74,35 @@
                 </div>
             </div>
         </section>
+        <section class="stage stage-place" id="story" data-stage data-side="right" aria-labelledby="story-title">
+            <div class="stage-copy"><div class="place-copy" data-fill="story"></div></div>
+        </section>
+        <section class="stage stage-place" id="expertise" data-stage aria-labelledby="expertise-title">
+            <div class="stage-copy"><div class="place-copy" data-fill="expertise"></div></div>
+        </section>
+        <section class="stage stage-place" id="interests" data-stage aria-labelledby="interests-title">
+            <div class="stage-copy"><div class="place-copy" data-fill="interests"></div></div>
+        </section>
+        <section class="stage stage-place" id="experience" data-stage data-side="right" aria-labelledby="experience-title">
+            <div class="stage-copy"><div class="place-copy" data-fill="experience"></div></div>
+        </section>
+        <section class="stage stage-place" id="projects" data-stage aria-labelledby="projects-title">
+            <div class="stage-copy"><div class="place-copy" data-fill="projects"></div></div>
+        </section>
+        <section class="stage stage-place" id="recent" data-stage aria-labelledby="recent-title">
+            <div class="stage-copy"><div class="place-copy" data-fill="recent"></div></div>
+        </section>
+        <section class="stage stage-place stage-last" id="contact" data-stage aria-labelledby="contact-title">
+            <div class="stage-copy"><div class="place-copy" data-fill="contact"></div></div>
+        </section>
     </main>
 
-    <section class="lab-after">
-        <p>The rest of the journey is on its way: Story, Expertise, Interests, Experience, Projects, Recent work and Contact.</p>
-        <a href="index.html">Open the current site</a>
-    </section>
+    <footer class="lab-after">
+        <p>Maleesha Rajasooriya · Design · Motion · Code · Sri Lanka</p>
+    </footer>
 
+    <script src="data.js"></script>
+    <script src="journey-content.js"></script>
     <script type="module" src="hero3d.js"></script>
 </body>
 </html>

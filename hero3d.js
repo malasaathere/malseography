@@ -396,7 +396,22 @@ const PLACES = [
     { id: 'world', plate: 'assets/journey/hero-plate.webp', depth: 'assets/journey/hero-depth.png', figure: 'assets/journey/hero-figure.webp',
       size: [1672, 941], figBox: [740, 530, 930, 890], feet: [850, 884], rimDir: [-0.014, -0.004], depthScale: 0.3, bg: 0x08231f }
 ];
-const places = await Promise.all(PLACES.map(p => buildPlace({ ...p, mobile })));
+const J = 'assets/journey/';
+const place = (id, size, figBox, feet, extra = {}) => ({ id, plate: J + id + '-plate.webp', depth: J + id + '-depth.png', figure: J + id + '-figure.webp', size, figBox, feet, ...extra });
+PLACES.push(
+    place('memory-tree', [1536, 864], [170, 200, 480, 845], [270, 838], { rimDir: [0.012, -0.006], depthScale: 0.28 }),
+    place('prism-door', [1536, 864], [1060, 160, 1470, 800], [1320, 790], { rimDir: [-0.014, -0.004], rim: [1.0, 0.9, 0.7], warmth: 0.6 }),
+    place('star-river', [1536, 864], [590, 320, 870, 850], [720, 842], { rimDir: [0.012, -0.004], rim: [0.75, 0.95, 1.0], warmth: 0.25 }),
+    place('light-rings', [1536, 864], [130, 220, 440, 740], [285, 733], { rimDir: [0.014, -0.006], rim: [1.0, 0.85, 0.6], warmth: 0.6 }),
+    place('floating', [1536, 864], [420, 40, 1120, 820], [770, 480], { figK: 0.97, depthScale: 0.22,
+        works: ((typeof PORTFOLIO_DATA !== 'undefined' ? PORTFOLIO_DATA : {}).showcase?.carousel || []).map(w => w.image) }),
+    place('recent', [1672, 941], [1180, 270, 1540, 830], [1395, 825], { rimDir: [-0.012, -0.006], warmth: 0.55 }),
+    place('contact', [1672, 941], [500, 420, 1090, 941], [795, 941], { rimDir: [0.0, -0.012], rim: [1.0, 0.82, 0.5], depthScale: 0.2, warmth: 0.6 })
+);
+// the first place loads right away; the rest load in the background, in order
+const places = [];
+places[0] = await buildPlace({ ...PLACES[0], mobile });
+(async () => { for (let i = 1; i < PLACES.length; i++) places[i] = await buildPlace({ ...PLACES[i], mobile }); })();
 const renderPass = composer.passes[0];
 const flashEl = document.getElementById('flash');
 const stages = [...document.querySelectorAll('[data-stage]')];
@@ -438,6 +453,8 @@ function onScroll() {
         if (r.top <= 1) g = i + local;
     });
     G = g;
+    const here = Math.min(stages.length - 1, Math.floor(G + 0.25));
+    document.querySelectorAll('.rail a').forEach((a, i) => a.classList.toggle('is-here', i === here));
     document.documentElement.style.setProperty('--hero-p', Math.min(1, G * 1.6).toFixed(3));
 }
 window.addEventListener('scroll', onScroll, { passive: true });
@@ -498,19 +515,20 @@ function update(dt) {
         });
     } else {
         // a place: arrive out of the light, drift slowly through the layered painting, then on into the next
-        const P = places[idx - 1];
+        const P = places[idx - 1] || places.filter(Boolean).at(-1);
         renderer.toneMapping = THREE.NoToneMapping;
         renderPass.scene = P.scene;
         const lt = gs - idx;
         const arrive = ss(0, FLASH * 2.2, lt), leave = ss(1 - FLASH * 1.2, 1, lt);
         camera.fov = P.fovFor(camera.aspect);
         const sway = Math.sin(lt * Math.PI);
+        const fx = camera.aspect < 1 ? P.focusX * Math.min(1, (1 - camera.aspect) * 2) : 0;
         camera.position.set(
-            sway * 0.7 + mouse.x * 0.35 + Math.sin(t * 0.15) * 0.08,
+            fx + sway * 0.7 + mouse.x * 0.35 + Math.sin(t * 0.15) * 0.08,
             0.12 * (1 - lt) + mouse.y * 0.18 + Math.sin(t * 0.21) * 0.05,
             BASE_D + 1.0 - lt * 2.0 + (1 - arrive) * 1.4 - leave * 3.5
         );
-        camera.lookAt(sway * 0.25, 0, 0);
+        camera.lookAt(fx + sway * 0.25, 0, 0);
         camera.updateProjectionMatrix();
         P.gU.uScale.value = scaleFor(camera.fov);
         P.gU.uFocus.value = BASE_D - 0.6;
