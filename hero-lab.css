@@ -505,3 +505,10 @@ html:not(.in-sub) .sub > .sub-back { transition-delay: 0s; transition-duration: 
 .preload.is-leaving .pl-dust { opacity: 0; transition: opacity 0.8s ease; }
 html:not(.preloaded) body { overflow: hidden; }
 @media (prefers-reduced-motion: reduce) { .preload, .preload * { animation: none !important; transition: none !important; } }
+/* the butterfly settles on the mark and lights it */
+.pl-mark img { transition: filter 1.2s ease; }
+.preload.is-lit .pl-mark img { filter: drop-shadow(0 0 22px rgba(242, 212, 154, 0.7)) brightness(1.15); }
+.preload.is-lit .pl-halo { background: radial-gradient(circle, rgba(242, 212, 154, 0.45) 0%, rgba(242, 212, 154, 0.14) 40%, transparent 70%); }
+.preload .pl-core { animation-delay: 0.3s; }
+.preload.is-leaving .pl-dust { opacity: 1; transition: opacity 1.4s ease 0.4s; }
+.preload.is-leaving { transition: opacity 1.3s cubic-bezier(.4, 0, .2, 1) 0.35s, visibility 0s linear 1.7s; }
