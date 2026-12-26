@@ -561,7 +561,9 @@ async function goTo(i, o = {}) {
     const dur = reduce || o.instant ? 0 : o.dur ?? (far ? 1.6 : (Math.min(i, from) === 0 ? 2.6 : 1.9));
     if (nav.pendingI !== i) return;                       // a newer move was asked for while this one waited
     nav.pendingI = null;
-    nav.anim = { i, from: scrollY, fromI: from, dir: Math.sign(i - from) || 1, t0: performance.now(), dur, far: far || reduce, jumped: false };
+    // a move asked while another glides on from where it is, at the speed it already has: no stop and restart
+    const prev = nav.anim && !nav.anim.far ? nav.anim : null, v0 = prev ? prev.vel || 0 : 0;
+    nav.anim = { i, from: scrollY, v0, fromI: from, dir: Math.sign(i - from) || 1, t0: performance.now(), dur, far: far || reduce, jumped: false };
     setHash(i);
     requestAnimationFrame(navTick);
 }
@@ -572,7 +574,15 @@ function navTick(now) {
         // far away, or reduced motion: a short dissolve through the mist, a jump, and back out of it
         nav.veil = reduce && !a.dur ? 0 : (k < 0.4 ? easeIO(k / 0.4) : 1 - easeIO((k - 0.4) / 0.6));
         if ((k >= 0.4 || !a.dur) && !a.jumped) { a.jumped = true; window.scrollTo(0, yFor(a.i)); onScroll(); nav.snapGs = true; }
-    } else window.scrollTo(0, a.from + (yFor(a.i) - a.from) * easeIO(k));
+    } else {
+        // a smooth curve from where it is (at its speed) to the resting spot, landing at rest; soft at both ends
+        const D = a.dur, T = yFor(a.i), k2 = k * k, k3 = k2 * k, k4 = k3 * k, k5 = k4 * k;
+        const h0 = 1 - 10 * k3 + 15 * k4 - 6 * k5, h1 = k - 6 * k3 + 8 * k4 - 3 * k5, h2 = 10 * k3 - 15 * k4 + 6 * k5;
+        const d0 = -30 * k2 + 60 * k3 - 30 * k4, d1 = 1 - 18 * k2 + 32 * k3 - 15 * k4, d2 = 30 * k2 - 60 * k3 + 30 * k4;
+        const y = a.from * h0 + a.v0 * D * h1 + T * h2;
+        a.vel = D ? (a.from * d0 + a.v0 * D * d1 + T * d2) / D : 0;     // pixels per second, for a move that follows on
+        window.scrollTo(0, y);
+    }
     if (k < 1) return requestAnimationFrame(navTick);
     window.scrollTo(0, yFor(a.i)); onScroll();
     nav.anim = null; nav.at = a.i; nav.veil = 0; nav.doneAt = now;
@@ -596,15 +606,16 @@ function canScrollInside(el, dir) {
     if (!(el instanceof Element)) return false;
     for (; el && el !== document.body && el !== document.documentElement; el = el.parentElement) {
         const cs = getComputedStyle(el);
-        if (/(auto|scroll)/.test(cs.overflowY) && el.scrollHeight > el.clientHeight + 1)
+        if (/(auto|scroll)/.test(cs.overflowY) && el.scrollHeight > el.clientHeight + 60)
             if (dir > 0 ? el.scrollTop + el.clientHeight < el.scrollHeight - 1 : el.scrollTop > 0) return true;
     }
     return false;
 }
 // wheel and trackpad: one gesture (its momentum included) is one move; turning the other way turns back at once
-let wAcc = 0, wLast = 0, wUsed = false, wPrev = 0;
+let wAcc = 0, wLast = 0, wUsed = false, wPrev = 0, wPeak = 0, wFell = false;
 window.addEventListener('wheel', e => {
-    if (e.ctrlKey || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
+    if (e.ctrlKey) return;
+    if (Math.abs(e.deltaX) > Math.abs(e.deltaY)) { if (!openUI()) e.preventDefault(); return; }   // sideways: no half-scroll of the page
     if (subKey && !document.documentElement.classList.contains('in-sub')) { e.preventDefault(); return; }   // flying back out: wait for it
     if (openUI()) return;
     const dir = Math.sign(e.deltaY); if (!dir) return;
@@ -613,7 +624,10 @@ window.addEventListener('wheel', e => {
     const now = performance.now(), gap = now - wLast, mag = Math.abs(e.deltaY); wLast = now;
     // a new gesture only after a real pause and a fresh push: a fading tail (momentum, even on a busy device) is the same gesture
     const fading = mag <= wPrev * 1.15 + 1 && gap < 1200;
-    if (gap > 220 && !fading) { wUsed = false; wAcc = 0; }
+    // a trackpad's momentum only ever fades; once it has faded, a rise again means the fingers pushed anew
+    const fresh = wUsed && wFell && mag > wPrev * 1.4 + 3;
+    if ((gap > 220 && !fading) || fresh) { wUsed = false; wAcc = 0; wPeak = 0; wFell = false; }
+    wPeak = Math.max(wPeak, mag); if (mag < wPeak * 0.6) wFell = true;
     wPrev = mag;
     if (nav.anim && dir !== nav.anim.dir && !nav.anim.far) { wUsed = true; wAcc = 0; goTo(nav.anim.fromI); return; }
     if (wUsed) return;
