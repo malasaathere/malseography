@@ -16,91 +16,140 @@
     </script>
 </head>
 <body>
-    <!-- the way in: "Loading the journey" in a drifting teal mist, a hairline gold ring of real progress; at the end the ring
-         collapses to a spark, swells into a ball of gold dust, and its edge opens out like an iris onto the world -->
+    <!-- the way in: dusk over still water, a tall doorway of light that fills with soft glints as the journey loads,
+         its light streaking across the wet ground towards us; he stands before it, and at the end we walk through -->
     <div class="preload" id="preload" role="progressbar" aria-label="Loading the journey" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
-        <i class="pl-fog f1" aria-hidden="true"></i><i class="pl-fog f2" aria-hidden="true"></i><i class="pl-fog f3" aria-hidden="true"></i>
         <canvas class="pl-dust" id="pl-dust" aria-hidden="true"></canvas>
-        <div class="pl-ring" aria-hidden="true">
-            <svg viewBox="0 0 96 96"><circle class="tr0" cx="48" cy="48" r="44"/><circle class="tr1" id="pl-arc" cx="48" cy="48" r="44" stroke-dasharray="276.5" stroke-dashoffset="276.5"/></svg>
-            <span id="pl-pct">0%</span>
-        </div>
-        <p class="pl-note">The journey is starting</p>
+        <div class="pl-foot" aria-hidden="true"><span id="pl-pct">0%</span><p class="pl-note">The journey is starting</p></div>
     </div>
     <script>
     (() => {
-        const el = document.getElementById('preload'), arc = document.getElementById('pl-arc'), pct = document.getElementById('pl-pct');
+        const el = document.getElementById('preload'), pct = document.getElementById('pl-pct');
         const cv = document.getElementById('pl-dust'), cx = cv.getContext('2d');
         const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
         let target = 0.04, shown = 0, done = false, t0 = performance.now(), W = 0, H = 0, dpr = Math.min(2, devicePixelRatio || 1);
-        const size = () => { W = innerWidth; H = innerHeight; cv.width = W * dpr; cv.height = H * dpr; cx.setTransform(dpr, 0, 0, dpr, 0, 0); };
+        // the scene's measures: the horizon, and the doorway standing on it
+        let HZ = 0, DX = 0, DW = 0, DH = 0, DT = 0, BG = null;
+        const size = () => { W = innerWidth; H = innerHeight; cv.width = W * dpr; cv.height = H * dpr;
+            HZ = H * (W < 700 ? 0.6 : 0.62); DH = Math.min(H * 0.5, W * 1.05); DW = Math.min(DH * 0.46, W * 0.42); DX = W / 2 - DW / 2; DT = HZ - DH; BG = null; };
         size(); addEventListener('resize', size);
         window.__plSet = v => { target = Math.max(target, Math.min(0.97, v)); };
         window.__plDone = () => { target = 1; done = true; };
-        const C = 276.5;
-        // soft motes hanging in the mist
-        const motes = []; for (let i = 0; i < (reduce ? 0 : 60); i++) motes.push({ x: Math.random(), y: Math.random(), z: 0.3 + Math.random() * 0.9, w: Math.random() * 6.28, v: 0.003 + Math.random() * 0.008 });
-        // a soft light: a gaussian sprite, so nothing has an edge
+        // a soft light: a gaussian sprite, so nothing has an edge; tinted copies for colour
         const SP = document.createElement('canvas'); SP.width = SP.height = 64;
         { const g = SP.getContext('2d'), gr = g.createRadialGradient(32, 32, 0, 32, 32, 32);
-          for (let i = 0; i <= 10; i++) { const r = i / 10; gr.addColorStop(r, 'rgba(255,255,255,' + Math.exp(-r * r * 4.5).toFixed(3) * (1 - r) + ')'); }
+          for (let i = 0; i <= 10; i++) { const r = i / 10; gr.addColorStop(r, 'rgba(255,255,255,' + (Math.exp(-r * r * 4.5) * (1 - r)).toFixed(3) + ')'); }
           g.fillStyle = gr; g.fillRect(0, 0, 64, 64); }
         const tint = {};
         const sprite = col => tint[col] || (tint[col] = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d');
             g.drawImage(SP, 0, 0); g.globalCompositeOperation = 'source-in'; g.fillStyle = 'rgb(' + col + ')'; g.fillRect(0, 0, 64, 64); return c; })());
-        // the burst: a cloud of gold and mint dust with real depth, dense and bright at its heart, soft out of focus near and far
-        const gauss = () => { let u = 0; for (let i = 0; i < 4; i++) u += Math.random(); return (u - 2) / 2; };
-        const N = W < 700 ? 1000 : 2200, P = [];
-        for (let i = 0; i < N; i++) { let x = gauss(), y = gauss(), z = gauss(); const l = Math.hypot(x, y, z) || 1, k = Math.min(2.6, l * (0.7 + Math.random() * 0.9));   // loosely spread, with stragglers far out
-            P.push({ x: x / l * k, y: y / l * k, z: z / l * k, k, s: 0.6 + Math.random() * 1.1, c: Math.random() < 0.7 ? 0 : Math.random() < 0.5 ? 1 : 2, o: Math.random() * 6.28 }); }
-        const COL = ['242, 212, 154', '255, 240, 210', '150, 214, 196'];
+        // glint colours: mostly pale mint-white, some gold; each bright one carries a faint rainbow fringe (a red and a blue ghost either side)
+        const COL = ['236, 250, 244', '200, 238, 226', '255, 236, 196', '150, 214, 196'], RED = '255, 120, 150', BLU = '120, 170, 255';
+        const rnd = Math.random, small = innerWidth < 700;
+        const N = reduce ? 0 : small ? 1300 : 3000, G = [];
+        for (let i = 0; i < N; i++) {
+            // denser and brighter towards the doorway's middle, thinning to a sparkling edge
+            let u = rnd(); u = 0.5 + (u - 0.5) * (0.55 + 0.45 * rnd()) * (rnd() < 0.15 ? 1.12 : 1);
+            const v = rnd(), mid = 1 - Math.min(1, Math.abs(u - 0.5) * 2);
+            G.push({ u, v, s: 0.5 + rnd() * rnd() * 2.4, b: 0.35 + 0.65 * mid * rnd() + 0.2 * rnd(), c: rnd() < 0.62 ? 0 : rnd() < 0.5 ? 1 : rnd() < 0.6 ? 2 : 3,
+                th: v * 0.62 + rnd() * 0.34, o: rnd() * 6.28, w: 0.6 + rnd() * 1.8, rb: rnd() < 0.25 });
+        }
+        // a few large, out-of-focus lights very near us on the wet ground, like water drops on a lens
+        const B = []; for (let i = 0; i < (reduce ? 0 : small ? 16 : 34); i++) B.push({ x: rnd(), y: 0.72 + rnd() * 0.3, r: 18 + rnd() * 46, c: [RED, BLU, '242, 212, 154', '150, 214, 196', '236, 250, 244'][(rnd() * 5) | 0], o: rnd() * 6.28, th: rnd() * 0.8 });
+        const motes = []; for (let i = 0; i < (reduce ? 0 : 50); i++) motes.push({ x: rnd(), y: rnd() * 0.6, z: 0.3 + rnd() * 0.9, w: rnd() * 6.28, v: 0.002 + rnd() * 0.006 });
+        // him, small, seen from behind, as a dark figure against the light
+        const fig = new Image(); let FIG = null; fig.src = 'assets/journey/hero-figure.webp';
+        fig.onload = () => { const c = document.createElement('canvas'), h = 342; c.width = fig.width; c.height = h; const g = c.getContext('2d');
+            g.drawImage(fig, 0, 0, fig.width, h, 0, 0, fig.width, h); g.globalCompositeOperation = 'source-in';
+            const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#0b1715'); gr.addColorStop(1, '#050c0b'); g.fillStyle = gr; g.fillRect(0, 0, fig.width, h); FIG = c; };
+        // the dusk: drawn once per size
+        function sky() {
+            const c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d');
+            let gr = g.createLinearGradient(0, 0, 0, HZ);
+            gr.addColorStop(0, '#030d0c'); gr.addColorStop(0.55, '#082321'); gr.addColorStop(0.86, '#12403a'); gr.addColorStop(1, '#3d6a5c');
+            g.fillStyle = gr; g.fillRect(0, 0, W, HZ + 1);
+            // a low warm glow along the far shore, behind the doorway
+            gr = g.createRadialGradient(W / 2, HZ, 0, W / 2, HZ, W * 0.6); gr.addColorStop(0, 'rgba(242, 200, 140, 0.42)'); gr.addColorStop(0.35, 'rgba(200, 170, 120, 0.12)'); gr.addColorStop(1, 'rgba(0,0,0,0)');
+            g.fillStyle = gr; g.fillRect(0, 0, W, HZ + 1);
+            // dark distant land, a soft line on the horizon
+            g.fillStyle = 'rgba(3, 14, 13, 0.85)'; g.beginPath(); g.moveTo(0, HZ); g.bezierCurveTo(W * 0.18, HZ - H * 0.018, W * 0.3, HZ - H * 0.008, W * 0.42, HZ); g.lineTo(0, HZ); g.fill();
+            g.beginPath(); g.moveTo(W * 0.62, HZ); g.bezierCurveTo(W * 0.74, HZ - H * 0.03, W * 0.9, HZ - H * 0.022, W, HZ - H * 0.012); g.lineTo(W, HZ); g.fill();
+            // wet ground: the sky's glow lies on it, darkening towards us
+            gr = g.createLinearGradient(0, HZ, 0, H); gr.addColorStop(0, '#2c5249'); gr.addColorStop(0.05, '#14332e'); gr.addColorStop(0.4, '#071a17'); gr.addColorStop(1, '#020807');
+            g.fillStyle = gr; g.fillRect(0, HZ, W, H - HZ);
+            gr = g.createRadialGradient(W / 2, HZ, 0, W / 2, HZ, W * 0.5); gr.addColorStop(0, 'rgba(242, 210, 160, 0.22)'); gr.addColorStop(1, 'rgba(0,0,0,0)');
+            g.save(); g.translate(0, HZ); g.scale(1, 0.25); g.fillStyle = gr; g.fillRect(0, 0, W, H * 4); g.restore();
+            BG = c;
+        }
         let phase = 'load', bt = 0, last = t0;
-        const ease = k => k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;
+        const ease = k => k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2, cl = k => Math.max(0, Math.min(1, k));
         function frame(now) {
             const dt = Math.min(0.05, (now - last) / 1000); last = now;
             if (!done) target = Math.min(0.9, target + dt * 0.012);
             shown += (target - shown) * Math.min(1, dt * (done ? 5 : 2.4));
-            arc.style.strokeDashoffset = (C * (1 - shown)).toFixed(2);
-            const p = Math.round(shown * 100); pct.textContent = p + '%'; el.setAttribute('aria-valuenow', p);
-            cx.clearRect(0, 0, W, H);
-            for (const m of motes) { m.y -= m.v * dt; if (m.y < -0.02) m.y = 1.02;
-                cx.globalAlpha = 0.2 + 0.25 * Math.sin(now / 700 + m.w); cx.fillStyle = '#f2d49a'; cx.beginPath(); cx.arc(m.x * W, m.y * H, m.z, 0, 6.283); cx.fill(); }
-            cx.globalAlpha = 1;
-            if (phase === 'load' && done && shown > 0.995 && now - t0 > 1200) {
+            const sh = window.__plP != null ? window.__plP : shown;   // __plP: hold the filling at one point, for checking it
+            const p = Math.round(sh * 100); pct.textContent = p + '%'; el.setAttribute('aria-valuenow', p);
+            if (phase === 'load' && done && shown > 0.995 && now - t0 > 1500) {
                 if (reduce) return leave();
-                phase = 'burst'; bt = 0; el.classList.add('is-bursting');
+                phase = 'enter'; bt = 0; el.classList.add('is-bursting');
             }
-            if (phase === 'burst') {
-                bt = window.__plT != null ? window.__plT : bt + dt;     // __plT: hold the opening at one moment, for checking it
-                const ox = W / 2, oy = H / 2, D = Math.hypot(W, H) / 2 + 80;
-                // 0–0.45s the ring folds into a spark; 0.35–1.2s the spark swells into a ball of dust; 1.1–2.3s the ball's edge opens out to the corners
-                const swell = ease(Math.min(1, Math.max(0, (bt - 0.35) / 0.85)));
-                const open = (k => 0.5 - 0.5 * Math.cos(Math.PI * k))(Math.min(1, Math.max(0, (bt - 1.1) / 1.7)));   // a slow, even opening
-                const R = 6 + swell * Math.min(W, H) * 0.46 + open * D * 1.5;
-                const iris = Math.max(0, R * 0.62 - 140) * open;         // the opening, with a very wide feathered edge (see the mask)
-                el.style.setProperty('--iris', iris.toFixed(1) + 'px'); el.style.setProperty('--fe', (Math.min(W, H) * 0.45 * Math.min(1, open * 2.5)).toFixed(1) + 'px');
-                const ry = bt * 0.55, rx = 0.35 + Math.sin(bt * 0.7) * 0.15, cy = Math.cos(ry), sy = Math.sin(ry), cxr = Math.cos(rx), sxr = Math.sin(rx);
-                const fade = Math.pow(Math.min(1, R * 0.62 / 110), 2) * (1 - Math.max(0, open - 0.7) / 0.3);   // the dust thins in as the ball grows, never a hard white blob
-                cx.globalCompositeOperation = 'lighter';
-                // the heart: a wide soft glow with no edge, breathing
-                const heart = (0.55 + 0.1 * Math.sin(now / 300)) * Math.min(1, swell * 1.5 + Math.max(0, 1 - Math.abs(bt - 0.4) / 0.4)) * (1 - open);
-                if (heart > 0.01) { const hs = 40 + R * 3.4; cx.globalAlpha = heart * 0.28; cx.drawImage(sprite('242, 212, 154'), ox - hs, oy - hs, hs * 2, hs * 2);
-                    const hs2 = 12 + R * 0.9; cx.globalAlpha = heart * 0.22; cx.drawImage(sprite('255, 246, 225'), ox - hs2, oy - hs2, hs2 * 2, hs2 * 2); }
-                for (const q of P) {
-                    let x = q.x * cy + q.z * sy, z = -q.x * sy + q.z * cy, y = q.y * cxr - z * sxr; z = q.y * sxr + z * cxr;
-                    // as it opens the dust drifts out onto a soft rim at the edge of the opening
-                    const m = open, rim = 1 + (q.k - 0.7) * 0.7 + Math.sin(q.o + bt * 2) * 0.05, kk = q.k || 1;   // a wide, misty band of dust, not a line
-                    const fx = (x * (1 - m) + x / kk * rim * m), fy = (y * (1 - m) + y / kk * rim * m), fz = z * (1 - m);
-                    const per = 1 / (1 + fz * 0.35), sx = ox + fx * R * 0.62 * per, syy = oy + fy * R * 0.62 * per;
-                    // depth of field: sharp in the middle depth, big and faint nearer and further
-                    const blur = 1 + Math.abs(fz) * 3.2 + q.k * q.k * 1.4, size = (q.s * 3.2 * blur + m * 3) * per, a = fade * (0.55 + 0.45 * Math.sin(now / 240 + q.o)) / (blur * 0.9);
-                    cx.globalAlpha = Math.min(1, a * 0.7 * Math.exp(-q.k * q.k * 0.45) * 1.5);   // fading smoothly towards the cloud's outside, no rim
-                    cx.drawImage(sprite(COL[q.c]), sx - size, syy - size, size * 2, size * 2);
-                }
-                cx.globalCompositeOperation = 'source-over';
-                cx.globalAlpha = 1;
-                if (bt > 1.35 && !document.documentElement.classList.contains('preloaded')) document.documentElement.classList.add('preloaded');
-                if (bt > 2.85 && window.__plT == null) return leave();
+            if (phase === 'enter') bt = window.__plT != null ? window.__plT : bt + dt;   // __plT: hold the walk-through at one moment
+            // walking in: the view pushes into the doorway's heart until its light is all there is
+            const walk = phase === 'enter' ? Math.pow(ease(cl(bt / 2.2)), 1.6) : 0;
+            const zx = W / 2, zy = HZ - DH * 0.42, Z = 1 + walk * 16;
+            if (!BG) sky();
+            cx.setTransform(dpr, 0, 0, dpr, 0, 0); cx.globalAlpha = 1; cx.globalCompositeOperation = 'source-over';
+            cx.fillStyle = '#020807'; cx.fillRect(0, 0, W, H);
+            cx.setTransform(dpr * Z, 0, 0, dpr * Z, dpr * zx * (1 - Z), dpr * zy * (1 - Z));
+            cx.drawImage(BG, 0, 0);
+            const fill = cl(sh * 1.04), tw = now / 1000;
+            cx.globalCompositeOperation = 'lighter';
+            // the doorway's own light, growing as it fills: a soft column, brightest at its middle
+            const glow = 0.15 + fill * 0.75;
+            cx.globalAlpha = glow * 0.5; cx.drawImage(sprite('200, 238, 226'), DX - DW * 0.9, DT - DH * 0.25, DW * 2.8, DH * 1.5);
+            cx.globalAlpha = glow * 0.35; cx.drawImage(sprite('242, 212, 154'), DX - DW * 1.6, HZ - DH * 0.35, DW * 4.2, DH * 0.6);
+            const lit = DT + DH * (1 - Math.min(1, fill * 1.08)), fz = DH * 0.12;
+            const gr = cx.createLinearGradient(DX, 0, DX + DW, 0);
+            gr.addColorStop(0, 'rgba(160, 220, 205, 0)'); gr.addColorStop(0.12, 'rgba(170, 225, 210, 0.16)'); gr.addColorStop(0.5, 'rgba(230, 248, 240, 0.32)'); gr.addColorStop(0.88, 'rgba(170, 225, 210, 0.16)'); gr.addColorStop(1, 'rgba(160, 220, 205, 0)');
+            cx.fillStyle = gr;   // the column of light rises with the loading, its top edge melting into the dusk
+            for (let k = 0; k < 12; k++) { const y0 = lit + fz * k / 12; if (y0 >= HZ) break; cx.globalAlpha = (0.4 + fill * 0.6) * (k + 0.5) / 12; cx.fillRect(DX, y0, DW, Math.min(fz / 12, HZ - y0)); }
+            if (lit + fz < HZ) { cx.globalAlpha = 0.4 + fill * 0.6; cx.fillRect(DX, lit + fz, DW, HZ - lit - fz); }
+            // its reflection on the wet ground: a long soft stripe stretching towards us
+            cx.globalAlpha = fill * 0.5; cx.drawImage(sprite('200, 238, 226'), W / 2 - DW * 1.1, HZ - (H - HZ) * 0.25, DW * 2.2, (H - HZ) * 1.6);
+            cx.globalAlpha = fill * 0.35; cx.drawImage(sprite('236, 250, 244'), W / 2 - DW * 0.55, HZ - (H - HZ) * 0.1, DW * 1.1, (H - HZ) * 0.9);
+            // the glints, and each one's streak on the water
+            for (const q of G) {
+                const a0 = cl((fill - q.th) / 0.12); if (a0 <= 0) continue;
+                const tws = 0.55 + 0.45 * Math.sin(tw * q.w * 2.2 + q.o), a = a0 * q.b * tws;
+                const x = DX + q.u * DW, y = DT + (1 - q.v) * DH, s = q.s * (W < 700 ? 1.6 : 2.2);
+                cx.globalAlpha = Math.min(1, a); cx.drawImage(sprite(COL[q.c]), x - s, y - s, s * 2, s * 2);
+                if (q.rb && a > 0.35) { cx.globalAlpha = a * 0.35; cx.drawImage(sprite(RED), x - s * 1.6 - 1.2, y - s * 1.6, s * 3.2, s * 3.2); cx.drawImage(sprite(BLU), x - s * 1.6 + 1.2, y - s * 1.6, s * 3.2, s * 3.2); }
+                // mirrored below the horizon, spreading and lengthening as it comes nearer
+                const d = (HZ - y) / DH, ry = HZ + (HZ - y) * 1.15 * (1 + d * 0.9), near = (ry - HZ) / (H - HZ + 1);
+                if (ry > H + 40) continue;
+                const rx = W / 2 + (x - W / 2) * (1 + near * 2.2), len = s * (2 + near * 26), wid = s * (1 + near * 2.4);
+                cx.globalAlpha = Math.min(1, a * (0.32 - near * 0.12)); cx.drawImage(sprite(COL[q.c]), rx - wid, ry - len, wid * 2, len * 2);
+                if (q.rb && near > 0.35) { cx.globalAlpha = a * 0.12; cx.drawImage(sprite(q.o > 3.14 ? RED : BLU), rx - wid * 1.4, ry - len, wid * 2.8, len * 2); }
+            }
+            // drops of light near us, gently swelling
+            for (const b of B) { const a = cl((fill - b.th) / 0.25) * (0.05 + 0.04 * Math.sin(tw * 0.8 + b.o)); if (a <= 0) continue;
+                const bx = W / 2 + (b.x - 0.5) * W * 1.1, by = b.y * H, r = b.r * (W < 700 ? 0.7 : 1); cx.globalAlpha = a; cx.drawImage(sprite(b.c), bx - r, by - r, r * 2, r * 2); }
+            for (const m of motes) { m.y -= m.v * dt; if (m.y < -0.02) m.y = 0.6;
+                cx.globalAlpha = 0.12 + 0.18 * Math.sin(tw * 1.4 + m.w); cx.drawImage(sprite('242, 212, 154'), m.x * W - m.z * 2, m.y * H - m.z * 2, m.z * 4, m.z * 4); }
+            cx.globalCompositeOperation = 'source-over';
+            // him, before the doorway, with his dim reflection; he fades as we pass him
+            if (FIG) { const fh = DH * 0.17, fw = fh * FIG.width / FIG.height, fx = W / 2 - fw / 2 + DW * 0.04, fy = HZ + DH * 0.045;
+                cx.globalAlpha = 0.92 * (1 - cl(walk * 3)); cx.drawImage(FIG, fx, fy - fh, fw, fh);
+                cx.globalAlpha *= 0.35; cx.save(); cx.translate(0, fy * 2); cx.scale(1, -1); cx.drawImage(FIG, fx, fy - fh, fw, fh * 0.9); cx.restore(); }
+            // inside the doorway: its light fills everything, then thins to the forest
+            if (walk > 0) { cx.setTransform(dpr, 0, 0, dpr, 0, 0); cx.globalCompositeOperation = 'lighter';
+                cx.globalAlpha = cl((walk - 0.35) / 0.5) * 0.9; cx.drawImage(sprite('200, 238, 226'), -W * 0.4, -H * 0.4, W * 1.8, H * 1.8);
+                cx.globalCompositeOperation = 'source-over'; }
+            cx.globalAlpha = 1;
+            if (phase === 'enter') {
+                el.style.opacity = (1 - cl((bt - 1.7) / 0.9)).toFixed(3);
+                if (bt > 1.5 && !document.documentElement.classList.contains('preloaded')) document.documentElement.classList.add('preloaded');
+                if (bt > 2.65 && window.__plT == null) return leave();
             }
             requestAnimationFrame(frame);
         }

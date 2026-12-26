@@ -546,3 +546,12 @@ html:not(.preloaded) body { overflow: hidden; }
 [data-side="right"] .stage-copy { --veil-x: 78%; }
 .stage-copy .place-copy { z-index: 1; }
 .place-copy.is-scrolly p, .place-copy.is-scrolly h3, .place-copy.is-scrolly h4 { text-shadow: 0 1px 12px rgba(2, 10, 9, 0.9); }
+/* the doorway loader: dusk over water drawn on the canvas; under it only the count and one quiet line */
+.preload { background: #020807; transition: none; }
+.preload .pl-fog, .preload .pl-ring { display: none; }
+.pl-foot { position: absolute; left: 0; right: 0; bottom: clamp(26px, 7vh, 64px); display: grid; justify-items: center; gap: 8px; pointer-events: none;
+    animation: pl-in 1.2s cubic-bezier(.2, .7, .2, 1) 0.3s both; }
+.pl-foot #pl-pct { font: 400 11px 'Inter Tight', system-ui, sans-serif; letter-spacing: 0.14em; font-variant-numeric: tabular-nums; color: rgba(232, 241, 238, 0.7); }
+.pl-foot .pl-note { position: static; animation: none; font-size: 15px; color: rgba(242, 212, 154, 0.78); }
+.preload.is-bursting .pl-foot { animation: pl-out 0.6s ease forwards; }
+.pl-foot #pl-pct, .pl-foot .pl-note { text-shadow: 0 0 14px rgba(2, 8, 7, 0.95), 0 0 4px rgba(2, 8, 7, 0.9); }
