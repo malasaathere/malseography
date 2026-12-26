@@ -432,3 +432,23 @@ html:not(.in-sub) .sub > .sub-back { transition-delay: 0s; transition-duration: 
 .sub-back:focus-visible > span, .g-close.is-back:focus-visible > span { outline: 1px solid rgba(242, 212, 154, 0.55); outline-offset: 3px; }
 .sub-back:active > span { transform: translateY(1px); }
 @media (max-width: 700px) { .sub-back > span:not(.back-ar) { height: 44px; padding: 0 18px; font-size: 13px; } .sub-back .back-ar { width: 44px; height: 44px; } }
+/* the back button, in the site's own language: one pill like the gallery buttons (gold hairline, small tracked capitals),
+   filled with the same matte dark glass as the panels, a small round arrow at its start */
+.sub-back, .g-close.is-back { gap: 12px; height: 44px; padding: 0 20px 0 5px; border-radius: 999px;
+    font: 500 11px 'Inter Tight', sans-serif; letter-spacing: 0.2em; text-transform: uppercase; color: var(--ink);
+    background: linear-gradient(180deg, rgba(20, 44, 41, 0.62), rgba(6, 20, 19, 0.72));
+    -webkit-backdrop-filter: blur(12px) saturate(110%); backdrop-filter: blur(12px) saturate(110%);
+    border: 1px solid rgba(242, 212, 154, 0.55);
+    box-shadow: inset 0 1px 0 rgba(255, 246, 220, 0.08), 0 6px 18px rgba(0, 0, 0, 0.3); }
+.sub-back > span, .g-close.is-back > span { background: none; border: 0; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; height: auto; padding: 0; }
+.sub-back .back-ar, .g-close.is-back .back-ar { width: 32px; height: 32px; border: 1px solid rgba(242, 212, 154, 0.55); color: var(--gold); background: rgba(242, 212, 154, 0.04); }
+.sub-back svg, .g-close.is-back svg { width: 13px; height: 13px; }
+.sub-back:hover, .sub-back:focus-visible, .g-close.is-back:hover, .g-close.is-back:focus-visible {
+    color: var(--gold); border-color: var(--gold);
+    background: linear-gradient(180deg, rgba(24, 52, 48, 0.7), rgba(8, 24, 22, 0.78));
+    box-shadow: inset 0 1px 0 rgba(255, 246, 220, 0.1), 0 6px 18px rgba(0, 0, 0, 0.3), 0 0 22px rgba(242, 212, 154, 0.16); }
+.sub-back:hover > span, .sub-back:focus-visible > span, .g-close.is-back:hover > span, .g-close.is-back:focus-visible > span { border-color: transparent; box-shadow: none; outline: none; }
+.sub-back:hover .back-ar, .sub-back:focus-visible .back-ar, .g-close.is-back:hover .back-ar, .g-close.is-back:focus-visible .back-ar { border-color: var(--gold); transform: translateX(-3px); }
+.sub-back:focus-visible, .g-close.is-back:focus-visible { outline: 1px solid rgba(242, 212, 154, 0.5); outline-offset: 3px; }
+@media (max-width: 700px) { .sub-back > span:not(.back-ar) { height: auto; padding: 0; font-size: 11px; } .sub-back .back-ar { width: 32px; height: 32px; } }
+.sub-back > span:not(.back-ar), .g-close.is-back > span:not(.back-ar) { height: auto; padding: 0; background: none; border: 0; box-shadow: none; }
