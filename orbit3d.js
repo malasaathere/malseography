@@ -14,7 +14,7 @@ import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.m
     const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const mobile = window.innerWidth < 700;
     const IMG_W = 1536, IMG_H = 864;            // the floating scene artwork
-    const FIG = { x: 0.495, y: 0.5 };           // tunnel axis: through his body
+    const FIG = { x: 0.495, y: 0.56 };           // rings circle his waist
     const FACE_Y = 0.28;
 
     const renderer = new THREE.WebGLRenderer({ antialias: !mobile, alpha: true, powerPreference: 'high-performance' });
@@ -25,7 +25,7 @@ import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.m
     stage.appendChild(renderer.domElement);
 
     const scene = new THREE.Scene();
-    scene.fog = new THREE.Fog(0x16302a, 20, 40);
+    scene.fog = new THREE.Fog(0x16302a, 22, 48);   // only a light mist on the far side
     const camera = new THREE.PerspectiveCamera(40, 1, 0.1, 100);
     camera.position.set(0, 0, 16);
     const loader = new THREE.TextureLoader();
@@ -99,16 +99,14 @@ import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.m
 
     // rings: radius, panel count, panel width/height, spin speed (rad/s)
     const RINGS = mobile ? [
-        { r: 4.2, n: 9, y: -2.5, speed: 0.10 },
-        { r: 6.6, n: 11, y: 1.5, speed: -0.07 },
-        { r: 11.0, n: 12, y: 6.8, speed: 0.045 }
+        { r: 3.9, n: 6, w: 2.3, speed: 0.10 },
+        { r: 5.9, n: 7, w: 2.7, speed: -0.07 }
     ] : [
-        { r: 4.6, n: 11, y: -2.5, speed: 0.10 },
-        { r: 7.4, n: 13, y: 1.5, speed: -0.07 },
-        { r: 12.8, n: 15, y: 6.8, speed: 0.045 }
+        { r: 5.4, n: 6, w: 2.0, speed: 0.10 },
+        { r: 7.8, n: 7, w: 2.5, speed: -0.07 }
     ];
     const tilt = new THREE.Group();
-    tilt.rotation.x = 0.98;
+    tilt.rotation.x = 0.2;
     scene.add(tilt);
     const spinners = [], panels = [];
     let k = 0;
@@ -117,8 +115,7 @@ import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.m
         spin.rotation.y = ri * 0.4;
         tilt.add(spin);
         spinners.push(spin);
-        // panels fill the ring with an even gap, like pieces of one cylinder
-        ring.w = (2 * Math.PI * ring.r / ring.n) * 0.93;
+        // moderate panels with open space between them, each bent along its ring
         ring.h = ring.w * 0.62;
         const geo = bentPlane(ring.w, ring.h, ring.r);
         // the inner side gets its own copy with mirrored UVs, so pictures read correctly from both sides
@@ -138,10 +135,10 @@ import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.m
             mesh.add(back);
             panels.push(back);
             const a = (i / ring.n) * Math.PI * 2;
-            mesh.position.set(Math.sin(a) * ring.r, ring.y, Math.cos(a) * ring.r);
+            mesh.position.set(Math.sin(a) * ring.r, (ri ? 0.1 : 0.6), Math.cos(a) * ring.r);
             mesh.rotation.order = 'YXZ';
             mesh.rotation.y = a;
-            mesh.rotation.x = 0.3;          // lean outward, so the rings open like a funnel
+            mesh.userData.a = a;
             mesh.userData.label = work.label || '';
             spin.add(mesh);
             panels.push(mesh);
@@ -172,8 +169,15 @@ import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.m
     let spinT = 0, drag = 0, dragVel = 0, scrollSpin = 0, hoverSlow = 1, last = 0, running = false;
     let tx = 0, ty = 0, px = 0, py = 0;
     function render() {
-        spinners.forEach((s, i) => { s.rotation.y = i * 0.4 + (spinT + scrollSpin + drag) * RINGS[i].speed * 10; });
-        tilt.rotation.x = 0.98 + py * 0.05;
+        spinners.forEach((s, i) => {
+            s.rotation.y = i * 0.4 + (spinT + scrollSpin + drag) * RINGS[i].speed * 10;
+            // turn each panel mostly toward the viewer, so the works stay readable all round the ring
+            s.children.forEach(m => {
+                const w = Math.atan2(Math.sin(s.rotation.y + m.userData.a), Math.cos(s.rotation.y + m.userData.a));
+                m.rotation.y = w * 0.22 - s.rotation.y;
+            });
+        });
+        tilt.rotation.x = 0.2 + py * 0.05;
         tilt.rotation.z = -px * 0.04;
         renderer.render(scene, camera);
     }
