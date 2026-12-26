@@ -461,15 +461,17 @@ async function openSub(k, opener) {
     subKey = k; subTarget = 1;
     if (history.state?.sub !== k) history.pushState({ sub: k }, '', '#' + k);
     subEl.hidden = false;
+    void subEl.offsetWidth;            // let the scene's words start hidden, so they fade in after the flight instead of popping in over chapter five
+    await new Promise(r => requestAnimationFrame(r));
     document.documentElement.classList.add('in-sub');
     window.dispatchEvent(new CustomEvent('subopen', { detail: { key: k } }));
     setTimeout(() => subEl.querySelector('.sub-back')?.focus({ preventScroll: true }), reduce ? 0 : 1400);
-    if (reduce) { subP = 1; renderStill(); }
+    if (reduce) { subP = 1; document.documentElement.classList.add('sub-arrived'); renderStill(); }
 }
 function closeSub() {
     if (!subKey) return;
     subTarget = 0;
-    document.documentElement.classList.remove('in-sub');
+    document.documentElement.classList.remove('in-sub', 'sub-arrived');
     if (reduce) { subP = 0; finishClose(); renderStill(); }
 }
 function finishClose() {
@@ -711,6 +713,8 @@ function update(dt) {
     // flying into, or back out of, a category's scene
     if (subKey) {
         subP = reduce ? subTarget : Math.max(0, Math.min(1, subP + Math.sign(subTarget - subP) * dt / 2.2));
+        // the scene's words come in only once the scene itself is there, and leave as soon as the flight back starts
+        document.documentElement.classList.toggle('sub-arrived', !!subKey && subTarget === 1 && subP > 0.62);
         flash = Math.max(flash, tent((subP - 0.5) / 0.24));
         if (subTarget === 0 && subP === 0) finishClose();
     }
@@ -806,6 +810,7 @@ function update(dt) {
             const L = O.layout, hN = L.w * camera.aspect / O.ar;
             const cx = Math.round((L.x - L.w / 2 + 1) / 2 * VW), cy = Math.round((1 - (L.y - hN / 2)) / 2 * VH);
             if (cx !== capX || cy !== capY || O.key !== capK) { capX = cx; capY = cy; capK = O.key; document.documentElement.style.setProperty('--wc-x-' + O.key, cx + 'px'); document.documentElement.style.setProperty('--wc-y-' + O.key, cy + 'px'); }
+            if (SP) document.querySelector(`#sub .work-caption[data-key="${O.key}"]:not(.is-placed)`)?.classList.add('is-placed');
         }
         P.update(t, camera, dt, mouse);
     }
