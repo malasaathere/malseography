@@ -169,6 +169,7 @@ export function createOrbit({ scene, center, size, works, mobile, ar = 1.5, key 
                         float mist = uMist;
                         rest = mix(rest, uFog, mist);
                         col = mix(rest, truec, uFocus);
+                        col = mix(col, uFog, 0.85 * (1.0 - vClear) * (1.0 - uFocus));   // nearing the words, a work sinks into the mist
                         float band = smoothstep(0.09, 0.0, abs(vUv.x * 0.8 + vUv.y * 0.45 - uSheen));
                         col += vec3(0.95, 0.97, 1.0) * (band * 0.03 * (1.0 - 0.7 * uFocus) + fres * 0.08) * (0.4 + 0.6 * uLight);
                         // a hairline of warm light at the rim, brightest on the side that faces the sun

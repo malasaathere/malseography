@@ -434,7 +434,7 @@ const SUB_DEFS = {
             [1480, 240, -2.2], [1380, 520, -2.4], [1120, 610, -2.6], [900, 600, -2.4], [780, 560, -1.2]],
         palette: [[1, 0.82, 0.48], [1, 0.9, 0.66]], flow: 0.012, dustN: 2200, sun: [1000, -40], extras: { butterflies: 5 } }),
     // arranging an interface: the works float round him, joined by thin gold lines
-    uiux: scenePlace('uiux', [1672, 941], [560, 50, 1100, 885], [835, 860], { sun: [900, -80], hand: [668, 128], extras: { links: true } }),
+    uiux: scenePlace('uiux', [1672, 941], [560, 50, 1100, 885], [835, 860], { sun: [900, -80], hand: [668, 128] }),
     // painting with light: the ribbon of paint carries the works; flowers glow as they pass
     graphic: scenePlace('graphic', [1672, 941], [550, 100, 990, 835], [830, 815], {
         path: [[602, 168, 0.2], [780, 95, 0], [960, 150, -0.3], [1050, 280, -0.8], [930, 365, -1.4], [720, 425, -1.2], [565, 505, -0.3], [640, 570, 0.8],
@@ -608,7 +608,8 @@ function update(dt) {
         const fx = camera.aspect < 1 ? P.focusX * Math.min(1, (1 - camera.aspect) * 2) : (P.shiftX || 0) * P.Ww * Math.min(1, (camera.aspect - 1) * 2);
         // phones: step back a little and frame him higher, clear of the short text along the bottom
         const tall = camera.aspect < 0.8 && !P.noPhoneFrame ? 1 : 0;
-        const fy = -0.95 * tall, back = 2.0 * tall;
+        // inside a category's scene: a little further back and higher, so his head keeps clear air above it
+        const fy = -0.95 * tall + (SP ? 0.35 : 0), back = 2.0 * tall + (SP ? 1.3 : 0);
         camera.position.set(
             fx + sway * 0.7 + mouse.x * 0.35 + Math.sin(t * 0.15) * 0.08,
             fy + 0.12 * (1 - lt) + mouse.y * 0.18 + Math.sin(t * 0.21) * 0.05,
