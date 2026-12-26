@@ -366,7 +366,7 @@ const PORTFOLIO_DATA = {
             { "image": "assets/images/uiux-imssa-media-cover.webp", "label": "IMSSA Media Workspace", "type": "UI/UX Design", "year": "", "gallery": "uiux" },
             { "image": "assets/images/graphic-design-medimate.webp", "label": "Medimate campaign", "type": "Graphic Design", "year": "", "gallery": "graphic" },
             { "image": "assets/images/project1.webp", "label": "Legacy in Bloom", "type": "UI/UX Design", "year": "", "gallery": "uiux", "caseStudy": 2 },
-            { "image": "assets/images/video-exposition-cover.webp", "label": "Exposition film", "type": "Video Editing", "year": "", "gallery": "video" },
+            { "image": "assets/images/video-exposition-film.webp", "label": "Exposition film", "type": "Video Editing", "year": "", "gallery": "video" },
             { "image": "assets/images/project3.webp", "label": "HackX 11.0", "type": "Event Branding", "year": "", "gallery": "graphic", "caseStudy": 3 },
             { "image": "assets/images/IMG_7169.webp", "label": "Portrait session", "type": "Photography", "year": "", "gallery": "photography" },
             { "image": "assets/images/project4.webp", "label": "Pixel Rent", "type": "Software Development", "year": "2025", "gallery": "cases", "caseStudy": 4 },
@@ -444,7 +444,7 @@ const PORTFOLIO_DATA = {
         {
             "id": "video", "title": "Video Editing", "slots": 6,
             "items": [
-                { "title": "Exposition film", "type": "Film edit", "year": "", "image": "assets/images/video-exposition-cover.webp", "video": "" }
+                { "title": "Exposition film", "type": "Film edit", "year": "", "image": "assets/images/video-exposition-film.webp", "video": "" }
             ]
         },
         {

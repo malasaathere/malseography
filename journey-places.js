@@ -120,7 +120,9 @@ export async function buildPlace(opts) {
     }
 
     // works orbiting him (Projects): see works-orbit.js
-    const orbit = opts.works && figure ? createOrbit({ scene, figure, works: opts.works, mobile: opts.mobile }) : null;
+    const orbit = opts.works && figure ? createOrbit({ scene, works: opts.works, mobile: opts.mobile, ar: opts.worksAR, key: opts.orbitKey,
+        size: figure.geometry.parameters.height, center: figure.position.clone().add(new THREE.Vector3(0, figure.geometry.parameters.height * 0.47, 0)),
+        sun: figure.position.clone().add(new THREE.Vector3(figure.geometry.parameters.height * 0.2, figure.geometry.parameters.height * 1.4, -2)) }) : null;
 
     // drifting mist between the layers
     const mistTex = radial([[0, 'rgba(255,255,255,0.5)'], [0.5, 'rgba(255,255,255,0.18)'], [1, 'rgba(255,255,255,0)']]);

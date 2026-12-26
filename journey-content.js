@@ -21,6 +21,11 @@
         items: (D.projects || []).map(p => ({ title: p.title, type: (p.tags || []).join(' · '), year: '', image: p.image, caseStudy: p.id }))
     });
     const byId = Object.fromEntries(galleries.map(g => [g.id, g]));
+    // the works that orbit him: every kind in Projects, and only photographs in Photography (empty slots are placeholders)
+    const photoG = byId.photography || { items: [] };
+    const photos = photoG.items.filter(i => i.title && i.image).map(i => ({ image: i.image, label: i.title, type: i.type || 'Photography', year: i.year || '', gallery: 'photography' }));
+    while (photos.length < 8) photos.push({ image: '', label: 'A new photograph lands here', type: 'Placeholder', year: '', gallery: 'photography', placeholder: true });
+    window.JOURNEY_WORKS = { projects: (D.showcase?.carousel || []).filter(w => w.image), photography: photos };
     const count = g => g.items.filter(i => i.title).length;
 
     const fill = {
@@ -42,7 +47,11 @@
             `<ul class="doors">${galleries.map((g, i) => `<li><button type="button" class="door" data-gallery="${esc(g.id)}">
                 <span class="door-n">${pad(i + 1)}</span><span class="door-t">${esc(g.title)}</span><span class="door-c">${count(g)} ${count(g) === 1 ? 'work' : 'works'}</span></button></li>`).join('')}</ul>`,
 
-        recent: () => head('recent', 'Chapter six', 'Fresh from the <em>workshop.</em>', 'What I have been building lately.') +
+        photography: () => head('photography', 'Chapter six', 'Through my <em>lens.</em>', 'Portraits, events and quiet moments, found in natural light.') +
+            `<p class="place-actions"><button type="button" class="door-link" data-gallery="photography">Open the photography gallery</button>` +
+            (cats.photography?.link ? ` <a class="place-link" href="${esc(cats.photography.link)}"${ext(cats.photography.link)}>${esc(cats.photography.linkLabel || 'More on Drive')}</a>` : '') + `</p>`,
+
+        recent: () => head('recent', 'Chapter seven', 'Fresh from the <em>workshop.</em>', 'What I have been building lately.') +
             list(D.repos.map(r => `<li><a class="place-link" href="${esc(r.url)}"${ext(r.url)}>${esc(r.title)}</a>${more('About it', `<p>${esc(r.description)}</p>`)}</li>`)) +
             `<p><a class="place-link" href="${esc(D.githubProfileUrl)}"${ext(D.githubProfileUrl)}>All of my code on GitHub</a></p>`,
 
@@ -55,7 +64,7 @@
 
     // phones: each place shows only its short line; the detail opens in a sheet, so the text never sits on him
     document.querySelectorAll('.place-copy').forEach(el => {
-        if (el.closest('#contact') || el.closest('#projects')) return;
+        if (el.closest('#contact') || el.closest('#projects') || el.closest('#photography')) return;
         const btn = document.createElement('button');
         btn.type = 'button'; btn.className = 'sheet-toggle';
         btn.setAttribute('aria-expanded', 'false');
@@ -69,13 +78,12 @@
         title.after(btn);
     });
 
-    // ---------- the work in focus on the orbit ----------
-    const works = (D.showcase?.carousel || []).filter(w => w.image);
-    const stageCopy = document.querySelector('#projects .stage-copy');
-    let cap = null;
-    if (stageCopy && works.length) {
-        cap = document.createElement('div');
-        cap.className = 'work-caption';
+    // ---------- the work in focus on each orbit ----------
+    Object.entries(window.JOURNEY_WORKS).forEach(([key, works]) => {
+        const stageCopy = document.querySelector('#' + key + ' .stage-copy');
+        if (!stageCopy || !works.length) return;
+        const cap = document.createElement('div');
+        cap.className = 'work-caption'; cap.dataset.key = key;
         cap.setAttribute('aria-live', 'polite');
         cap.innerHTML = `<p class="wc-n"><span class="wc-i">01</span> / ${pad(works.length)}</p>
             <ol class="wc-ticks" aria-hidden="true">${works.map(() => '<li></li>').join('')}</ol>
@@ -86,27 +94,30 @@
         const show = i => {
             const w = works[i]; if (!w) return;
             cap.dataset.i = i;
+            cap.classList.toggle('is-placeholder', !!w.placeholder);
             cap.querySelector('.wc-i').textContent = pad(i + 1);
             cap.querySelector('.wc-type').textContent = [w.type, w.year].filter(Boolean).join(' · ');
             cap.querySelector('.wc-title').textContent = w.label;
+            cap.querySelector('.wc-open').textContent = w.placeholder ? 'See the gallery' : 'View this work';
             ticks.forEach((t, k) => t.classList.toggle('is-on', k === i));
             cap.classList.remove('is-new'); void cap.offsetWidth; cap.classList.add('is-new');
         };
         show(0);
-        window.addEventListener('workfocus', e => show(e.detail.i));
-        cap.querySelector('.wc-open').addEventListener('click', () => openWork(+cap.dataset.i || 0));
-    }
+        window.addEventListener('workfocus', e => { if ((e.detail.key || 'projects') === key) show(e.detail.i); });
+        cap.querySelector('.wc-open').addEventListener('click', () => openWork(key, +cap.dataset.i || 0));
+    });
     // a work opens out of the ring into its gallery's large view, and goes back to its place on close
     let fromOrbit = null;
-    function openWork(i) {
-        const w = works[i]; if (!w) return;
+    function openWork(key, i) {
+        const w = window.JOURNEY_WORKS[key]?.[i]; if (!w) return;
         const g = byId[w.gallery] || galleries[0];
+        if (w.placeholder) { fromOrbit = null; return openGallery(g.id); }
         let k = g.items.findIndex(it => it.image === w.image || it.title === w.label);
-        const from = window.__orbit?.rectOf(i);
+        const from = window.__orbit?.rectOf(key, i);
         openGallery(g.id, k >= 0 ? k : null);
         const img = dlg.querySelector('.v-media img');
         if (!from || !img || matchMedia('(prefers-reduced-motion: reduce)').matches) { fromOrbit = null; return; }
-        fromOrbit = i;
+        fromOrbit = { key, i };
         flip(w.image, from, img, true);
     }
     function flip(src, from, target, opening) {
@@ -125,7 +136,7 @@
         ], { duration: opening ? 650 : 560, easing: 'cubic-bezier(.2,.7,.2,1)' });
         anim.onfinish = () => { if (opening) target.style.opacity = ''; ghost.remove(); };
     }
-    window.addEventListener('workopen', e => openWork(e.detail.i));
+    window.addEventListener('workopen', e => openWork(e.detail.key || 'projects', e.detail.i));
     // pointing at a door brings its works forward on the ring
     document.addEventListener('pointerover', e => { const d = e.target.closest?.('.door'); if (d) window.dispatchEvent(new CustomEvent('orbithighlight', { detail: { id: d.dataset.gallery } })); });
     document.addEventListener('pointerout', e => { const d = e.target.closest?.('.door'); if (d && !d.contains(e.relatedTarget)) window.dispatchEvent(new CustomEvent('orbithighlight', { detail: null })); });
@@ -247,7 +258,7 @@
     });
     dlg.addEventListener('close', () => {
         if (fromOrbit != null) {
-            const img = dlg.querySelector('.v-media img'), back = window.__orbit?.rectOf(fromOrbit);
+            const img = dlg.querySelector('.v-media img'), back = window.__orbit?.rectOf(fromOrbit.key, fromOrbit.i);
             if (img && back) {
                 const r = img.getBoundingClientRect();
                 flip(img.src, back, { getBoundingClientRect: () => r }, false);
@@ -259,8 +270,13 @@
         opener?.focus?.();
     });
     document.addEventListener('click', e => {
-        const d = e.target.closest('.door');
-        if (d) openGallery(d.dataset.gallery);
+        const d = e.target.closest('.door, .door-link');
+        if (!d) return;
+        const place = d.classList.contains('door') && document.getElementById(d.dataset.gallery);
+        if (place && place.matches('[data-stage]')) {
+            // Photography has its own place in the world: travel there
+            window.scrollTo({ top: place.offsetTop + place.offsetHeight * 0.3, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+        } else openGallery(d.dataset.gallery);
     });
     window.__openGallery = openGallery;
 })();

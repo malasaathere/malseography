@@ -177,7 +177,7 @@ a:focus-visible, summary:focus-visible { outline: 1px solid #f2d49a; outline-off
 .door-t { font-family: 'Instrument Serif', serif; font-size: 24px; line-height: 1.1; transition: transform 0.35s cubic-bezier(.2,.7,.2,1), color 0.3s ease; }
 .door-c { font-size: 11px; letter-spacing: 0.16em; text-transform: uppercase; color: var(--ink-3); }
 .door:hover .door-t, .door:focus-visible .door-t { color: var(--gold); transform: translateX(6px); }
-.door:focus-visible, .tile:focus-visible, .gtab:focus-visible, .g-close:focus-visible, .g-back:focus-visible, .v-nav button:focus-visible, .wc-open:focus-visible { outline: 1px solid var(--gold); outline-offset: 4px; }
+.tile:focus-visible, .gtab:focus-visible, .g-close:focus-visible, .g-back:focus-visible, .v-nav button:focus-visible, .wc-open:focus-visible { outline: 1px solid var(--gold); outline-offset: 4px; }
 
 /* the work in focus on the orbit */
 .work-caption { position: absolute; right: clamp(56px, 7vw, 120px); bottom: clamp(36px, 9vh, 110px); width: 260px; text-align: left;
@@ -315,10 +315,32 @@ html.gallery-open { overflow: hidden; }
 #projects .stage-copy.is-over-work { cursor: pointer; }
 #projects .stage-copy.is-dragging { cursor: grabbing; }
 #projects .place-copy, .work-caption { cursor: auto; }
-.work-caption { left: var(--wc-x, auto); top: calc(var(--wc-y, 70vh) + 22px); right: auto; bottom: auto; width: min(360px, 30vw); }
+.work-caption { left: var(--wc-x-projects, auto); top: calc(var(--wc-y-projects, 70vh) + 22px); right: auto; bottom: auto; width: min(360px, 30vw); }
 .wc-ticks { list-style: none; display: flex; gap: 6px; margin: 0 0 14px; padding: 0; }
 .wc-ticks li { width: 14px; height: 2px; border-radius: 2px; background: rgba(232, 241, 238, 0.22); transition: width 0.5s cubic-bezier(.2,.7,.2,1), background 0.4s ease; }
 .wc-ticks li.is-on { width: 34px; background: var(--gold); }
 .wc-hint { margin-top: 16px !important; font-size: 10px; letter-spacing: 0.22em; text-transform: uppercase; color: var(--ink-3); }
 .flip-ghost { position: fixed; z-index: 50; object-fit: cover; pointer-events: none; transform-origin: 0 0; border-radius: 16px; box-shadow: 0 30px 80px rgba(0, 0, 0, 0.45); }
 @media (max-width: 700px) { .wc-hint { display: none; } }
+
+.work-caption[data-key="photography"] { left: var(--wc-x-photography, auto); top: calc(var(--wc-y-photography, 70vh) + 22px); }
+.work-caption.is-placeholder .wc-title { color: var(--ink-2); font-style: italic; }
+#photography .stage-copy { cursor: grab; }
+#photography .stage-copy.is-over-work { cursor: pointer; }
+#photography .stage-copy.is-dragging { cursor: grabbing; }
+#photography .place-copy { cursor: auto; }
+.place-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 22px; }
+.door-link { background: none; border: 1px solid rgba(242, 212, 154, 0.55); border-radius: 999px; padding: 11px 20px; color: var(--ink); cursor: pointer;
+    font: 500 11px 'Inter Tight', sans-serif; letter-spacing: 0.2em; text-transform: uppercase; transition: background 0.3s ease, color 0.3s ease; }
+.door-link:hover, .door-link:focus-visible { background: var(--gold); color: var(--night); outline: none; }
+
+/* category rows: a quiet glow from the left instead of a box, still clear for keyboard users */
+.door { position: relative; outline: none; border-radius: 2px; }
+.door::before { content: ''; position: absolute; inset: 0 -10px; background: linear-gradient(90deg, rgba(242, 212, 154, 0.12), rgba(242, 212, 154, 0.03) 55%, transparent);
+    box-shadow: inset 2px 0 0 rgba(242, 212, 154, 0.85); opacity: 0; transition: opacity 0.35s ease; pointer-events: none; }
+.door:focus-visible::before { opacity: 1; }
+.door:focus:not(:focus-visible) { outline: none; }
+@media (max-width: 700px) { .door::before { display: none; } .door:focus-visible { border-color: var(--gold); box-shadow: 0 0 0 3px rgba(242, 212, 154, 0.18); } }
+/* the caption starts exactly on the work's left edge, like a museum label */
+.work-caption { padding-left: 0; border-left: 0; }
+.flip-ghost { border-radius: 6px; }
