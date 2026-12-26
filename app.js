@@ -506,59 +506,79 @@ function initApp() {
             }
         }
 
+        // Work orbit: real works circle the floating character, passing behind and in front of him
         const stage = document.getElementById("vortex-stage");
-        if (!stage || typeof PORTFOLIO_DATA === "undefined") return;
-        const items = [];
-        (PORTFOLIO_DATA.showcase?.carousel || []).forEach(c => items.push({ img: c.image, label: c.label }));
+        const layer = document.getElementById("orbit-panels");
+        if (!stage || !layer || typeof PORTFOLIO_DATA === "undefined") return;
+        const items = (PORTFOLIO_DATA.showcase?.carousel || []).map(c => ({ img: c.image, label: c.label }));
         if (!items.length) return;
-
-        // radius, panel count, width and height as fractions of the stage, spin time, direction, tilt, brightness
+        const IMG_W = 1536, IMG_H = 864;
+        const FIG = { x: 0.495, y: 0.55 };   // the character's body centre in the artwork
         const rings = [
-            { r: 0.20, n: 8,  w: 0.07, h: 0.046, dur: 90,  dir: "reverse", tilt: 62, b: 0.7 },
-            { r: 0.285, n: 10, w: 0.11, h: 0.07, dur: 120, dir: "normal",  tilt: 52, b: 0.85 },
-            { r: 0.39, n: 11, w: 0.16, h: 0.10, dur: 160, dir: "reverse", tilt: 42, b: 0.95 },
-            { r: 0.52, n: 12, w: 0.22, h: 0.14, dur: 220, dir: "normal",  tilt: 32, b: 1 }
+            { n: 7, rx: 0.41, cy: 0.09,  w: 0.125, speed: 0.11,  phase: 0 },
+            { n: 6, rx: 0.25, cy: -0.05, w: 0.09, speed: -0.075, phase: 0.5 }
         ];
+        const panels = [];
         let k = 0;
-        const ringEls = rings.map((cfg, ri) => {
-            const ring = document.createElement("div");
-            ring.className = "vortex-ring";
-            ring.style.setProperty("--dur", cfg.dur + "s");
-            ring.style.setProperty("--dir", cfg.dir);
-            for (let i = 0; i < cfg.n; i++) {
+        rings.forEach((ring, ri) => {
+            for (let i = 0; i < ring.n; i++) {
                 const it = items[k++ % items.length];
-                const a = document.createElement("a");
-                a.className = "vortex-panel";
-                a.href = "#projects";
-                a.setAttribute("aria-label", it.label || "Project");
-                a.style.setProperty("--a", (i * 360 / cfg.n + ri * 14) + "deg");
-                a.style.setProperty("--tilt", cfg.tilt + "deg");
-                a.style.setProperty("--b", cfg.b);
-                a.innerHTML = '<img src="' + it.img + '" alt="" loading="lazy" decoding="async"><span></span>';
-                a.querySelector("span").textContent = it.label || "";
-                if (ri < 2) a.tabIndex = -1;
-                ring.appendChild(a);
+                const el = document.createElement("a");
+                el.className = "orbit-panel";
+                el.href = "#projects";
+                el.setAttribute("aria-label", it.label || "Project");
+                el.innerHTML = '<img src="' + it.img + '" alt="" loading="lazy" decoding="async"><span></span>';
+                el.querySelector("span").textContent = it.label || "";
+                layer.appendChild(el);
+                panels.push({ el, ring, a0: ring.phase + i * Math.PI * 2 / ring.n });
             }
-            stage.insertBefore(ring, stage.querySelector(".vortex-vignette"));
-            return ring;
         });
-        const size = () => {
-            const S = stage.getBoundingClientRect().width;
-            ringEls.forEach((ring, i) => {
-                const c = rings[i];
-                ring.style.setProperty("--r", (c.r * S).toFixed(1) + "px");
-                ring.style.setProperty("--w", (c.w * S).toFixed(1) + "px");
-                ring.style.setProperty("--h", (c.h * S).toFixed(1) + "px");
+        let W = 0, H = 0, cx = 0, cy = 0, sc = 1, mobile = false;
+        const measure = () => {
+            const r = stage.getBoundingClientRect();
+            W = r.width; H = r.height; mobile = W < 700;
+            sc = Math.max(W / IMG_W, H / IMG_H);
+            cx = (W - IMG_W * sc) / 2 + FIG.x * IMG_W * sc;
+            cy = (H - IMG_H * sc) / 2 + FIG.y * IMG_H * sc;
+        };
+        let t = 0, last = 0, running = false, hovering = false;
+        const draw = () => {
+            panels.forEach(p => {
+                const ring = p.ring;
+                const rx = (mobile ? ring.rx * 1.45 : ring.rx) * W;
+                const ry = rx * 0.24;
+                const pw = (mobile ? ring.w * 2.1 : ring.w) * W;
+                const th = p.a0 + t * ring.speed;
+                const sin = Math.sin(th), cos = Math.cos(th);
+                const depth = (1 + sin) / 2;          // 0 = far behind, 1 = closest
+                const x = cx + rx * cos;
+                const y = cy + ring.cy * H + ry * sin;
+                const s = 0.62 + 0.38 * depth;
+                const st = p.el.style;
+                st.width = pw.toFixed(1) + "px";
+                st.transform = "translate3d(" + (x - pw / 2).toFixed(1) + "px," + (y - pw * 0.31).toFixed(1) + "px,0) scale(" + s.toFixed(3) + ") perspective(60rem) rotateY(" + (-cos * 32).toFixed(1) + "deg)";
+                st.zIndex = sin > 0 ? 4 : 1;
+                st.filter = "brightness(" + (0.45 + 0.55 * depth).toFixed(2) + ")";
+                st.opacity = (0.55 + 0.45 * depth).toFixed(2);
             });
         };
-        size();
-        window.addEventListener("resize", size, { passive: true });
-        // pause the spin while off screen
-        new IntersectionObserver(([e]) => {
-            ringEls.forEach(r => r.style.animationPlayState = e.isIntersecting ? "" : "paused");
-        }).observe(stage);
-        if (window.gsap && window.ScrollTrigger && !reduce) {
-            gsap.fromTo(stage, { scale: 0.86 }, { scale: 1.08, ease: "none", scrollTrigger: { trigger: stage, start: "top bottom", end: "bottom top", scrub: true } });
+        const loop = now => {
+            if (!running) return;
+            const dt = last ? Math.min(0.05, (now - last) / 1000) : 0;
+            last = now;
+            if (!hovering) t += dt;
+            draw();
+            requestAnimationFrame(loop);
+        };
+        measure(); draw();
+        window.addEventListener("resize", () => { measure(); draw(); }, { passive: true });
+        stage.addEventListener("pointerenter", () => { hovering = true; });
+        stage.addEventListener("pointerleave", () => { hovering = false; });
+        if (!reduce) {
+            new IntersectionObserver(([e]) => {
+                if (e.isIntersecting && !running) { running = true; last = 0; measure(); requestAnimationFrame(loop); }
+                else if (!e.isIntersecting) running = false;
+            }).observe(stage);
         }
     })();
 
