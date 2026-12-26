@@ -358,6 +358,64 @@ const PORTFOLIO_DATA = {
             }
         }
     ],
+    "showcase": {
+        "kicker": "Behind the work",
+        "title": "Curious what else I've created?",
+        "intro": "Interfaces, brand visuals, films and photographs, made for student events, clients and my own projects.",
+        "carousel": [
+            { "image": "assets/images/uiux-imssa-media-cover.webp", "label": "IMSSA Media Workspace" },
+            { "image": "assets/images/graphic-design-medimate.webp", "label": "Medimate campaign" },
+            { "image": "assets/images/hero-photographer-moon.webp", "label": "On assignment" },
+            { "image": "assets/images/video-exposition-cover.webp", "label": "Exposition film" },
+            { "image": "assets/images/project3.webp", "label": "HackX 11.0" },
+            { "image": "assets/images/IMG_7169.webp", "label": "Portrait session" },
+            { "image": "assets/images/project4.webp", "label": "Pixel Rent" },
+            { "image": "assets/images/contact-photographer-moon.webp", "label": "Behind the lens" }
+        ],
+        "steps": ["UI/UX Design", "Graphic Design", "Video Editing", "Photography"],
+        "bannerImage": "assets/images/video-exposition-cover.webp",
+        "bannerAside": "Design, motion and code, shaped around the people who use them.",
+        "leadTitle": "Bringing ideas to life through design",
+        "leadText": "A curated look at interfaces, visual identities, films and photographs, each made with care from the first idea to the final frame.",
+        "latestIntro": "A look at what I've been working on lately: interfaces, systems, campaigns and the teams behind them.",
+        "latest": [
+            {
+                "category": "UI/UX Design",
+                "title": "CeyLink",
+                "description": "Designed the CeyLink user experience for IdeaSprint 2025, from user flows to an interactive prototype.",
+                "year": "2025",
+                "url": ""
+            },
+            {
+                "category": "Software Development",
+                "title": "Pixel Rent",
+                "description": "A camera rental system built in Java with a MySQL database, covering bookings, inventory and returns.",
+                "year": "2025",
+                "url": ""
+            },
+            {
+                "category": "Web Platform",
+                "title": "IMSSA Media Evaluation",
+                "description": "A workflow platform that organises media tasks, reviews submissions and tracks team progress.",
+                "year": "",
+                "url": "https://github.com/malasaathere/IMSSA-Media-Evaluation"
+            },
+            {
+                "category": "Event Branding",
+                "title": "HackX 11.0",
+                "description": "Visual campaign for an inter-university startup challenge: mascot, flyers, social kit and teaser scripts.",
+                "year": "",
+                "url": ""
+            },
+            {
+                "category": "DevOps",
+                "title": "TaskNova",
+                "description": "Containerised and deployed a task-management app so it runs the same in every environment.",
+                "year": "",
+                "url": "https://github.com/malasaathere/TaskNova2"
+            }
+        ]
+    },
     "repos": [
         {
             "title": "MALSEOGRAPHY Portfolio Website",

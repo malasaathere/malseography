@@ -42,9 +42,7 @@ function initApp() {
 
     const header = document.querySelector(".main-header");
     window.addEventListener("scroll", () => {
-        const isMobile = window.matchMedia('(max-width: 768px)').matches;
-        header.style.padding = isMobile ? "0" : (window.scrollY > 50 ? "1.2rem 0" : "2.4rem 0");
-        header.style.backgroundColor = window.scrollY > 50 ? "rgba(0,0,0,0.95)" : "rgba(0,0,0,0.8)";
+        header.classList.toggle("is-scrolled", window.scrollY > 50);
     });
     document.querySelectorAll('a[href^="#"]').forEach(a => {
         a.addEventListener('click', function (e) {
@@ -291,19 +289,19 @@ function initApp() {
         if (!projectsContainer) return;
         const list = PORTFOLIO_DATA.portfolioCategories || [];
         projectsContainer.innerHTML = list.map(p => `
-            <article class="project-card category-card">
-                <div class="project-image-box"><img src="${p.image}" alt="${p.title}" class="project-image" loading="lazy"
-                    style="object-position:${p.imagePositionX ?? 50}% ${p.imagePositionY ?? 50}%;--image-scale:${p.imageZoom ?? 1}"></div>
-                <div class="project-info">
-                    <div class="project-meta">${p.tags.map(t => `<span class="project-tag">${t}</span>`).join('')}</div>
-                    <h3 class="project-card-title font-syne">${p.title}</h3>
-                    <p class="project-card-desc">${p.description}</p>
+            <article class="work-card">
+                <div class="work-card-media"><img src="${p.image}" alt="${p.title}" loading="lazy"
+                    style="object-position:${p.imagePositionX ?? 50}% ${p.imagePositionY ?? 50}%"></div>
+                <h3 class="work-card-title">${p.title}</h3>
+                <p class="work-card-desc">${p.description}</p>
+                <div class="work-card-foot">
                     ${p.link
-                        ? `<a class="portfolio-link-btn font-syne" href="${p.link}" target="_blank" rel="noopener noreferrer">${p.linkLabel}<span aria-hidden="true">↗</span></a>`
-                        : `<span class="portfolio-link-btn is-disabled font-syne">${p.linkLabel}</span>`}
+                        ? `<a class="work-view" href="${p.link}" target="_blank" rel="noopener noreferrer">View<span class="work-view-dot"><i data-lucide="arrow-up-right"></i></span></a>`
+                        : `<span class="work-view is-disabled">Coming soon</span>`}
+                    <span class="work-card-tags">${p.tags.slice(0, 2).join(' · ')}</span>
                 </div>
             </article>`).join('');
-        gsap.fromTo(".project-card", { opacity: 0, y: 30 }, { opacity: 1, y: 0, duration: 0.6, stagger: 0.1, ease: "power2.out" });
+        if (window.lucide) window.lucide.createIcons();
     }
     renderProjects();
 
@@ -330,6 +328,83 @@ function initApp() {
     if (modalClose) modalClose.addEventListener("click", closeModal);
     if (modal) modal.addEventListener("click", e => { if (e.target === modal) closeModal(); });
     document.addEventListener("keydown", e => { if (e.key === "Escape" && modal?.classList.contains("active")) closeModal(); });
+
+    // --- 6.2 PROJECT SHOWCASE (carousel, banner, latest list) ---
+    (function initShowcase() {
+        const sc = PORTFOLIO_DATA.showcase;
+        if (!sc) return;
+        const setText = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v || ""; };
+        setText("sc-kicker", sc.kicker); setText("sc-title", sc.title); setText("sc-intro", sc.intro);
+        setText("proj-banner-aside", sc.bannerAside); setText("proj-lead-title", sc.leadTitle);
+        setText("proj-lead-text", sc.leadText); setText("latest-intro", sc.latestIntro);
+        const banner = document.getElementById("proj-banner-img");
+        if (banner && sc.bannerImage) banner.src = sc.bannerImage;
+
+        const steps = document.getElementById("fan-steps");
+        if (steps) steps.innerHTML = (sc.steps || []).map((t, i) =>
+            `<li><span class="fan-step-num">#${String(i + 1).padStart(2, "0")}</span>${t}</li>`).join("");
+
+        const latest = document.getElementById("latest-list");
+        if (latest) latest.innerHTML = (sc.latest || []).map(p => {
+            const inner = `
+                <span class="latest-cat">${p.category}</span>
+                <span class="latest-name">${p.title}</span>
+                <span class="latest-desc">${p.description}</span>
+                ${p.year ? `<span class="latest-year">${p.year}</span>` : ""}
+                ${p.url ? `<span class="latest-arrow" aria-hidden="true"><i data-lucide="arrow-up-right"></i></span>` : ""}`;
+            return p.url
+                ? `<li><a class="latest-item" href="${p.url}" target="_blank" rel="noopener noreferrer">${inner}</a></li>`
+                : `<li><div class="latest-item">${inner}</div></li>`;
+        }).join("");
+        if (window.lucide) window.lucide.createIcons();
+
+        // Curved, endlessly drifting carousel. Cards bend away from the centre like a curved screen.
+        const fan = document.getElementById("fan");
+        const track = document.getElementById("fan-track");
+        const items = sc.carousel || [];
+        if (!fan || !track || !items.length) return;
+        const loop = items.concat(items, items);
+        track.innerHTML = loop.map((it, i) => `
+            <figure class="fan-card"${i >= items.length && i < items.length * 2 ? "" : ' aria-hidden="true"'}>
+                <img src="${it.image}" alt="${i >= items.length && i < items.length * 2 ? it.label : ""}" loading="lazy">
+            </figure>`).join("");
+        const cards = Array.from(track.children);
+        const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        let offset = 0, vel = reduce ? 0 : 0.35, dragging = false, lastX = 0, setW = 0, visible = true;
+
+        const measure = () => {
+            const first = cards[0], gap = parseFloat(getComputedStyle(track).columnGap) || 0;
+            setW = (first.offsetWidth + gap) * items.length;
+            if (!offset) offset = setW;
+        };
+        const layout = () => {
+            if (offset < setW * 0.5) offset += setW;
+            if (offset > setW * 1.5) offset -= setW;
+            track.style.transform = `translate3d(${-offset}px,0,0)`;
+            const mid = fan.clientWidth / 2, fr = fan.getBoundingClientRect().left;
+            cards.forEach(c => {
+                const r = c.getBoundingClientRect();
+                const d = Math.max(-1.4, Math.min(1.4, (r.left - fr + r.width / 2 - mid) / mid));
+                c.style.transform = `rotateY(${d * -28}deg) translateZ(${Math.abs(d) * -90}px) scale(${1 - Math.abs(d) * 0.08})`;
+                c.style.opacity = String(1 - Math.max(0, Math.abs(d) - 0.9) * 1.6);
+            });
+        };
+        const tick = () => {
+            if (visible && !dragging) offset += vel;
+            if (visible) layout();
+            requestAnimationFrame(tick);
+        };
+        fan.addEventListener("pointerdown", e => { dragging = true; lastX = e.clientX; fan.setPointerCapture(e.pointerId); fan.classList.add("is-dragging"); });
+        fan.addEventListener("pointermove", e => { if (!dragging) return; offset -= e.clientX - lastX; lastX = e.clientX; });
+        const stop = () => { dragging = false; fan.classList.remove("is-dragging"); };
+        fan.addEventListener("pointerup", stop); fan.addEventListener("pointercancel", stop);
+        fan.addEventListener("mouseenter", () => { if (!reduce) vel = 0.1; });
+        fan.addEventListener("mouseleave", () => { if (!reduce) vel = 0.35; });
+        if ("IntersectionObserver" in window) new IntersectionObserver(([e]) => { visible = e.isIntersecting; }).observe(fan);
+        window.addEventListener("resize", () => { offset = 0; measure(); });
+        const start = () => { measure(); layout(); requestAnimationFrame(tick); };
+        if (document.readyState === "complete") start(); else window.addEventListener("load", start);
+    })();
 
     // --- 6.5 CODE & REPOSITORIES ---
     const reposContainer = document.getElementById("repos-container");
@@ -407,6 +482,196 @@ function initApp() {
 
     // --- 11.6 REPO CARDS SCROLL REVEAL ---
     gsap.utils.toArray(".repo-card").forEach((el, i) => gsap.fromTo(el, { opacity: 0, y: 25 }, { opacity: 1, y: 0, duration: 0.7, delay: i * 0.12, scrollTrigger: { trigger: el, start: "top 90%", toggleActions: "play none none none" } }));
+
+
+    // --- 11.6 HEAVEN: floating light specks and the work tunnel ---
+    (function initHeaven() {
+        const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        const specks = document.querySelector(".heaven-specks");
+        if (specks && !reduce) {
+            const n = window.innerWidth < 700 ? 26 : 54;
+            for (let i = 0; i < n; i++) {
+                const el = document.createElement("i");
+                if (Math.random() < 0.18) el.className = "gold";
+                const st = el.style;
+                st.left = (Math.random() * 100).toFixed(2) + "%";
+                st.top = (35 + Math.random() * 60).toFixed(2) + "%";
+                st.setProperty("--s", (1.5 + Math.random() * 3).toFixed(1) + "px");
+                st.setProperty("--d", (9 + Math.random() * 14).toFixed(1) + "s");
+                st.setProperty("--delay", (-Math.random() * 20).toFixed(1) + "s");
+                st.setProperty("--dx", ((Math.random() - 0.5) * 120).toFixed(0) + "px");
+                st.setProperty("--dy", (-80 - Math.random() * 220).toFixed(0) + "px");
+                st.setProperty("--o", (0.4 + Math.random() * 0.6).toFixed(2));
+                specks.appendChild(el);
+            }
+        }
+
+        // Work orbit: real works circle the floating character, passing behind and in front of him
+        const stage = document.getElementById("vortex-stage");
+        const layer = document.getElementById("orbit-panels");
+        if (!stage || !layer || typeof PORTFOLIO_DATA === "undefined") return;
+        const items = (PORTFOLIO_DATA.showcase?.carousel || []).map(c => ({ img: c.image, label: c.label }));
+        if (!items.length) return;
+        const IMG_W = 1536, IMG_H = 864;
+        const FIG = { x: 0.495, y: 0.55 };   // the character's body centre in the artwork
+        const rings = [
+            { n: 7, rx: 0.41, cy: 0.09,  w: 0.125, speed: 0.11,  phase: 0 },
+            { n: 6, rx: 0.25, cy: -0.05, w: 0.09, speed: -0.075, phase: 0.5 }
+        ];
+        const panels = [];
+        let k = 0;
+        rings.forEach((ring, ri) => {
+            for (let i = 0; i < ring.n; i++) {
+                const it = items[k++ % items.length];
+                const el = document.createElement("a");
+                el.className = "orbit-panel";
+                el.href = "#projects";
+                el.setAttribute("aria-label", it.label || "Project");
+                el.innerHTML = '<img src="' + it.img + '" alt="" loading="lazy" decoding="async"><span></span>';
+                el.querySelector("span").textContent = it.label || "";
+                layer.appendChild(el);
+                panels.push({ el, ring, a0: ring.phase + i * Math.PI * 2 / ring.n });
+            }
+        });
+        let W = 0, H = 0, cx = 0, cy = 0, sc = 1, mobile = false;
+        const measure = () => {
+            const r = stage.getBoundingClientRect();
+            W = r.width; H = r.height; mobile = W < 700;
+            sc = Math.max(W / IMG_W, H / IMG_H);
+            cx = (W - IMG_W * sc) / 2 + FIG.x * IMG_W * sc;
+            cy = (H - IMG_H * sc) / 2 + FIG.y * IMG_H * sc;
+        };
+        let t = 0, last = 0, running = false, hovering = false;
+        const draw = () => {
+            panels.forEach(p => {
+                const ring = p.ring;
+                const rx = (mobile ? ring.rx * 1.45 : ring.rx) * W;
+                const ry = rx * 0.24;
+                const pw = (mobile ? ring.w * 2.1 : ring.w) * W;
+                const th = p.a0 + t * ring.speed;
+                const sin = Math.sin(th), cos = Math.cos(th);
+                const depth = (1 + sin) / 2;          // 0 = far behind, 1 = closest
+                const x = cx + rx * cos;
+                const y = cy + ring.cy * H + ry * sin;
+                const s = 0.62 + 0.38 * depth;
+                const st = p.el.style;
+                st.width = pw.toFixed(1) + "px";
+                st.transform = "translate3d(" + (x - pw / 2).toFixed(1) + "px," + (y - pw * 0.31).toFixed(1) + "px,0) scale(" + s.toFixed(3) + ") perspective(60rem) rotateY(" + (-cos * 32).toFixed(1) + "deg)";
+                st.zIndex = sin > 0 ? 4 : 1;
+                st.filter = "brightness(" + (0.45 + 0.55 * depth).toFixed(2) + ")";
+                st.opacity = (0.55 + 0.45 * depth).toFixed(2);
+            });
+        };
+        const loop = now => {
+            if (!running || stage.classList.contains("has-3d")) { running = false; return; }
+            const dt = last ? Math.min(0.05, (now - last) / 1000) : 0;
+            last = now;
+            if (!hovering) t += dt;
+            draw();
+            requestAnimationFrame(loop);
+        };
+        measure(); draw();
+        window.addEventListener("resize", () => { measure(); draw(); }, { passive: true });
+        stage.addEventListener("pointerenter", () => { hovering = true; });
+        stage.addEventListener("pointerleave", () => { hovering = false; });
+        if (!reduce) {
+            new IntersectionObserver(([e]) => {
+                if (e.isIntersecting && !running) { running = true; last = 0; measure(); requestAnimationFrame(loop); }
+                else if (!e.isIntersecting) running = false;
+            }).observe(stage);
+        }
+    })();
+
+    // --- 11.65 ONE WORLD: page-wide drifting motes, scene entrances and parallax ---
+    (function initWorld() {
+        const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        if (reduce) return;
+        document.documentElement.classList.add("js-world");
+        const motes = document.createElement("div");
+        motes.className = "world-motes";
+        motes.setAttribute("aria-hidden", "true");
+        const n = window.innerWidth < 700 ? 14 : 28;
+        for (let i = 0; i < n; i++) {
+            const m = document.createElement("i");
+            const r = Math.random();
+            m.className = r < 0.25 ? "petal" : r < 0.55 ? "mint" : "";
+            const st = m.style;
+            st.left = (Math.random() * 100).toFixed(1) + "%";
+            st.setProperty("--s", (2 + Math.random() * 3).toFixed(1) + "px");
+            st.setProperty("--d", (20 + Math.random() * 22).toFixed(1) + "s");
+            st.setProperty("--delay", (-Math.random() * 40).toFixed(1) + "s");
+            st.setProperty("--dx", ((Math.random() - 0.3) * 220).toFixed(0) + "px");
+            st.setProperty("--r", ((Math.random() - 0.5) * 720).toFixed(0) + "deg");
+            st.setProperty("--o", (0.25 + Math.random() * 0.45).toFixed(2));
+            motes.appendChild(m);
+        }
+        document.body.appendChild(motes);
+
+        const scenes = document.querySelectorAll(".scene, .orbit-stage");
+        const io = new IntersectionObserver(entries => entries.forEach(e => {
+            if (e.isIntersecting) { e.target.classList.add("is-in"); io.unobserve(e.target); }
+        }), { threshold: 0.18 });
+        scenes.forEach(s => io.observe(s));
+
+        if (window.gsap && window.ScrollTrigger) {
+            document.querySelectorAll(".scene").forEach(sc => {
+                const img = sc.querySelector(".scene-img");
+                if (!img) return;
+                gsap.fromTo(img, { yPercent: -4, scale: 1.12 }, { yPercent: 4, scale: 1.12, ease: "none", scrollTrigger: { trigger: sc, start: "top bottom", end: "bottom top", scrub: true } });
+            });
+            const sky = document.querySelector(".contact-sky img");
+            if (sky) gsap.fromTo(sky, { yPercent: 6 }, { yPercent: 0, ease: "none", scrollTrigger: { trigger: ".contact-section", start: "top bottom", end: "bottom bottom", scrub: true } });
+        }
+    })();
+
+    // --- 11.7 POLISH: staggered reveals, hero parallax, scroll progress, current-section nav ---
+    const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (!reduceMotion) {
+        [".skills-grid", ".interests-grid"].forEach(sel => {
+            const grid = document.querySelector(sel);
+            if (!grid || !grid.children.length) return;
+            gsap.fromTo(grid.children, { opacity: 0, y: 40 }, {
+                opacity: 1, y: 0, duration: 0.9, ease: "power3.out", stagger: 0.1,
+                scrollTrigger: { trigger: grid, start: "top 85%", toggleActions: "play none none none" }
+            });
+        });
+        [".tools-wrapper", ".contact-content-wrapper"].forEach(sel => {
+            const el = document.querySelector(sel);
+            if (!el) return;
+            gsap.fromTo(el, { opacity: 0, y: 50, scale: 0.97 }, {
+                opacity: 1, y: 0, scale: 1, duration: 1.1, ease: "power3.out",
+                scrollTrigger: { trigger: el, start: "top 88%", toggleActions: "play none none none" }
+            });
+        });
+        if (document.querySelector(".hero-v2")) {
+            gsap.to(".heaven-scene picture", { yPercent: 8, ease: "none", scrollTrigger: { trigger: ".hero-v2", start: "top top", end: "bottom top", scrub: true } });
+            gsap.fromTo(".hero-v2-copy", { y: 0, opacity: 1 }, { y: -60, opacity: 0.15, immediateRender: false, ease: "none", scrollTrigger: { trigger: ".hero-v2", start: "top top", end: "bottom top", scrub: true } });
+        }
+    }
+
+    const progressBar = document.querySelector(".scroll-progress");
+    const updateProgress = () => {
+        if (!progressBar) return;
+        const max = document.documentElement.scrollHeight - window.innerHeight;
+        progressBar.style.transform = `scaleX(${max > 0 ? Math.min(window.scrollY / max, 1) : 0})`;
+    };
+    window.addEventListener("scroll", updateProgress, { passive: true });
+    updateProgress();
+
+    const navLinks = Array.from(document.querySelectorAll(".nav-links .nav-link[href^='#']"));
+    const spySections = navLinks.map(l => document.querySelector(l.getAttribute("href"))).filter(Boolean);
+    if ("IntersectionObserver" in window && spySections.length) {
+        const spy = new IntersectionObserver(entries => {
+            entries.forEach(entry => {
+                if (!entry.isIntersecting) return;
+                const id = "#" + entry.target.id;
+                navLinks.forEach(l => l.classList.toggle("is-active", l.getAttribute("href") === id && !l.classList.contains("nav-btn")));
+            });
+        }, { rootMargin: "-45% 0px -50% 0px" });
+        spySections.forEach(s => spy.observe(s));
+        const hero = document.getElementById("hero");
+        if (hero) new IntersectionObserver(([e]) => { if (e.isIntersecting) navLinks.forEach(l => l.classList.remove("is-active")); }, { rootMargin: "-45% 0px -50% 0px" }).observe(hero);
+    }
 
 
     // ═══════════════════════════════════════════════════════════════════════════

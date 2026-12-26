@@ -17,7 +17,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link
-        href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=Syne:wght@500;700;800&display=swap"
+        href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@300;400;500;600&family=Inter+Tight:wght@300;400;500;600&family=Instrument+Serif:ital@0;1&family=Pinyon+Script&family=Syne:wght@500;700;800&display=swap"
         rel="stylesheet">
 
     <!-- Custom Style Sheet -->
@@ -109,6 +109,7 @@
                 <span class="line"></span>
             </button>
         </div>
+        <div class="scroll-progress" aria-hidden="true"></div>
     </header>
 
     <!-- Mobile Navigation Overlay -->
@@ -127,49 +128,80 @@
     <main class="smooth-scroll-wrapper">
 
         <!-- 1. HERO SECTION -->
-        <section class="hero-section" id="hero">
-            <div class="container hero-container">
-                <div class="hero-content">
-                    <div class="hero-eyebrow font-syne scroll-reveal">STEP INTO MALEESHA'S UNIVERSE</div>
-                    <h1 class="hero-title font-syne scroll-reveal">
-                        <span class="brand-name">MALSEOGRAPHY</span>
-                        <span class="personal-name text-glow">MALEESHA RAJASOORIYA</span>
-                    </h1>
-                    <p class="hero-subtitle scroll-reveal">
-                        Creating digital experiences through design, motion, and visual storytelling, backed by secure
-                        and robust software architecture.
-                    </p>
-                    <div class="hero-actions scroll-reveal">
-                        <a href="#projects" class="btn btn-primary">
-                            <span>Explore Work</span>
-                            <i data-lucide="arrow-down-right"></i>
-                        </a>
-                        <a href="#about" class="btn btn-secondary">Read Story</a>
-                    </div>
-                </div>
+        <section class="hero-v2 heaven-hero" id="hero">
+            <div class="heaven-scene" aria-hidden="true">
+                <picture>
+                    <img class="heaven-scene-img" src="assets/images/scene-hero.webp" width="1672" height="941"
+                        alt="" loading="eager" fetchpriority="high">
+                </picture>
+                <span class="heaven-beams"></span>
+                <span class="heaven-mist"></span>
+                <div class="heaven-specks"></div>
             </div>
 
-            <figure class="hero-portrait" aria-hidden="true">
-                <img src="assets/images/hero-portrait.webp" alt="" loading="eager" fetchpriority="high">
-            </figure>
-
-            <div class="hero-scroll-indicator">
-                <span class="indicator-mouse">
-                    <span class="indicator-wheel"></span>
+            <div class="heaven-butterfly" aria-hidden="true">
+                <span class="heaven-frame">
+                    <svg class="butterfly" viewBox="0 0 120 100" width="120" height="100">
+                        <g class="wing wing-l">
+                            <path d="M60 50 C40 18 8 10 10 30 C12 46 34 52 60 50Z"/>
+                            <path d="M60 52 C38 56 22 74 34 84 C46 92 56 70 60 52Z"/>
+                        </g>
+                        <g class="wing wing-r">
+                            <path d="M60 50 C80 18 112 10 110 30 C108 46 86 52 60 50Z"/>
+                            <path d="M60 52 C82 56 98 74 86 84 C74 92 64 70 60 52Z"/>
+                        </g>
+                        <path class="body" d="M60 40 L60 70" />
+                    </svg>
                 </span>
-                <span class="indicator-text font-syne">SCROLL DOWN</span>
+                <span class="heaven-leader"></span>
+                <span class="heaven-label">Where ideas<br>take flight</span>
+            </div>
+
+            <div class="hero-v2-inner heaven-inner">
+                <div class="hero-v2-copy heaven-copy">
+                    <span class="heaven-eyebrow">Step into Maleesha's universe</span>
+                    <h1 class="heaven-title">
+                        <span class="heaven-line">Obsessed <span class="nowrap">with the</span></span>
+                        <span class="heaven-line"><span class="heaven-pill"><em>process</em></span></span>
+                    </h1>
+                    <p class="heaven-sub">
+                        Design, motion and visual storytelling, backed by secure, well-built software.
+                        <em>Destined for the progress.</em>
+                    </p>
+                    <div class="heaven-actions">
+                        <a href="#projects" class="iri-btn">
+                            <span>Explore my work</span>
+                            <i data-lucide="arrow-up-right"></i>
+                        </a>
+                        <a href="#about" class="heaven-link">Read the story</a>
+                    </div>
+                </div>
+
+                <div class="heaven-foot">
+                    <span class="heaven-foot-brand">malseography</span>
+                    <span class="heaven-foot-mid">Design &middot; Motion &middot; Code</span>
+                    <span class="heaven-foot-name">Maleesha Rajasooriya &middot; Sri Lanka</span>
+                </div>
             </div>
         </section>
 
         <!-- 2. PERSONAL INTRODUCTION SECTION -->
         <section class="about-section" id="about">
             <div class="container">
-                <div class="section-grid">
-                    <div class="section-header">
-                        <h2 class="section-title font-syne">THE STORY</h2>
+                <!-- Scene banner: move this figure to any section to reuse it -->
+                <figure class="scene scene-copy-right">
+                    <img class="scene-img" src="assets/images/scene-memory-tree.webp"
+                        srcset="assets/images/scene-memory-tree-800.webp 800w, assets/images/scene-memory-tree.webp 1536w"
+                        sizes="(max-width: 700px) 100vw, 1400px" width="1536" height="864"
+                        alt="Maleesha's character reaching up to a glowing tree hung with framed memories" loading="lazy" decoding="async">
+                    <figcaption class="scene-copy section-header">
+                        <span class="scene-kicker">Chapter one</span>
+                        <h2 class="section-title font-syne">The <em>story</em></h2>
                         <span class="section-subtitle font-syne">Obsessed with the process. Destined for the
                             progress.</span>
-                    </div>
+                    </figcaption>
+                </figure>
+                <div class="section-grid section-grid-single">
                     <div class="about-content">
                         <h3 class="about-lead font-syne">
                             Bridging modern digital design aesthetics with dynamic cinematic motion and secure system
@@ -192,10 +224,18 @@
         <!-- 3. SKILLS & EXPERTISE SECTION -->
         <section class="skills-section" id="skills">
             <div class="container">
-                <div class="section-header-center">
-                    <h2 class="section-title font-syne text-center">EXPERTISE</h2>
-                    <p class="section-desc text-center">Where creative instinct meets technical precision.</p>
-                </div>
+                <figure class="scene scene-copy-left scene-expertise">
+                    <img class="scene-img" src="assets/images/scene-prism-door.webp"
+                        srcset="assets/images/scene-prism-door-800.webp 800w, assets/images/scene-prism-door.webp 1536w"
+                        sizes="(max-width: 700px) 100vw, 1400px" width="1536" height="864"
+                        alt="Maleesha's character reaching toward a glowing doorway of light on a still lake, holding a lens, a colour palette, a film frame and code"
+                        loading="lazy" decoding="async">
+                    <figcaption class="scene-copy section-header-center">
+                        <span class="scene-kicker">Chapter two</span>
+                        <h2 class="section-title font-syne">My <em>expertise</em></h2>
+                        <p class="section-desc">Where creative instinct meets technical precision.</p>
+                    </figcaption>
+                </figure>
 
                 <!-- Dynamic Skills Grid (Populated by app.js) -->
                 <div class="skills-grid" id="skills-container"></div>
@@ -212,10 +252,18 @@
         <!-- 4. TECHNICAL INTERESTS -->
         <section class="interests-section" id="interests">
             <div class="container">
-                <div class="section-header-center">
-                    <h2 class="section-title font-syne text-center">INTERESTS</h2>
-                    <p class="section-desc text-center">Ideas and technologies I continue to explore.</p>
-                </div>
+                <figure class="scene scene-copy-left scene-interests">
+                    <img class="scene-img" src="assets/images/scene-star-river.webp"
+                        srcset="assets/images/scene-star-river-800.webp 800w, assets/images/scene-star-river.webp 1536w"
+                        sizes="(max-width: 700px) 100vw, 1400px" width="1536" height="864"
+                        alt="Maleesha's character on a mountain ridge photographing a glowing river of stars, with luminous butterflies drifting past"
+                        loading="lazy" decoding="async">
+                    <figcaption class="scene-copy section-header-center">
+                        <span class="scene-kicker">Chapter three</span>
+                        <h2 class="section-title font-syne">Things I <em>love</em></h2>
+                        <p class="section-desc">Ideas and technologies I continue to explore.</p>
+                    </figcaption>
+                </figure>
                 <div class="interests-grid" id="interests-container"></div>
             </div>
         </section>
@@ -223,11 +271,19 @@
         <!-- 5. EDUCATIONAL BACKGROUND TIMELINE -->
         <section class="timeline-section" id="timeline">
             <div class="container">
-                <div class="section-header-center">
-                    <h2 class="section-title font-syne text-center">EXPERIENCE & EDUCATION</h2>
-                    <p class="section-desc text-center">Academic achievements and professional milestones that shaped my
-                        creative journey.</p>
-                </div>
+                <figure class="scene scene-copy-right scene-experience">
+                    <img class="scene-img" src="assets/images/scene-light-rings.webp"
+                        srcset="assets/images/scene-light-rings-800.webp 800w, assets/images/scene-light-rings.webp 1536w"
+                        sizes="(max-width: 700px) 100vw, 1400px" width="1536" height="864"
+                        alt="Maleesha's character in a windswept wildflower field, looking up at spiralling rings of golden light"
+                        loading="lazy" decoding="async">
+                    <figcaption class="scene-copy section-header-center">
+                        <span class="scene-kicker">Chapter four</span>
+                        <h2 class="section-title font-syne">Experience &amp; <em>education</em></h2>
+                        <p class="section-desc">Academic achievements and professional milestones that shaped my
+                            creative journey.</p>
+                    </figcaption>
+                </figure>
 
                 <!-- Vertical Timeline Container (Populated by app.js) -->
                 <div class="timeline-container">
@@ -239,26 +295,105 @@
             </div>
         </section>
 
+        <!-- 5.5 WORK TUNNEL: works floating on rings of light -->
+        <section class="vortex" id="works" aria-labelledby="vortex-title">
+            <div class="vortex-head">
+                <span class="vortex-kicker">Chapter five</span>
+                <h2 class="vortex-title" id="vortex-title">A world built from <em>every project</em></h2>
+                <p class="vortex-intro">Interfaces, brand visuals, films and photographs, all orbiting one curious mind. Hover a panel to see what it is.</p>
+            </div>
+            <div class="orbit-stage" id="vortex-stage">
+                <img class="orbit-bg" src="assets/images/scene-floating.webp"
+                    srcset="assets/images/scene-floating-800.webp 800w, assets/images/scene-floating.webp 1536w"
+                    sizes="(max-width: 700px) 100vw, 1400px" width="1536" height="864"
+                    alt="Maleesha's character floating upward into golden forest light" loading="lazy" decoding="async">
+                <img class="orbit-figure" src="assets/images/scene-floating-figure.webp" alt="" aria-hidden="true"
+                    width="1536" height="864" loading="lazy" decoding="async">
+                <div class="orbit-panels" id="orbit-panels"></div>
+            </div>
+            <div class="vortex-foot">
+                <a href="#projects" class="iri-btn"><span>See the projects</span><i data-lucide="arrow-down"></i></a>
+            </div>
+        </section>
+
         <!-- 5. PROJECT SHOWCASE SECTION (ALL WORKS / CASE STUDIES) -->
-        <section class="projects-section" id="projects">
+        <section class="projects-section showcase" id="projects">
             <div class="container">
-                <div class="section-header-center">
-                    <h2 class="section-title font-syne text-center">SELECTED WORK</h2>
-                    <p class="section-desc text-center">Explore my work through four creative disciplines.</p>
+                <!-- A. Fanned carousel -->
+                <div class="sc-head">
+                    <span class="sc-kicker" id="sc-kicker"></span>
+                    <h2 class="sc-title" id="sc-title"></h2>
+                    <p class="sc-intro" id="sc-intro"></p>
+                    <a href="#work-grid" class="pill-btn pill-btn-light sc-more">
+                        <span>See all projects</span>
+                        <i data-lucide="arrow-down-right"></i>
+                    </a>
+                </div>
+            </div>
+
+            <div class="fan" id="fan" aria-label="Project images">
+                <div class="fan-track" id="fan-track"></div>
+            </div>
+
+            <div class="container">
+                <ol class="fan-steps" id="fan-steps"></ol>
+
+                <!-- B. Banner -->
+                <div class="proj-banner">
+                    <img class="proj-banner-img" id="proj-banner-img" src="" alt="" loading="lazy">
+                    <div class="proj-banner-text">
+                        <span class="sc-kicker">Selected work</span>
+                        <h2 class="proj-banner-title">Projects</h2>
+                    </div>
+                    <p class="proj-banner-aside" id="proj-banner-aside"></p>
                 </div>
 
-                <!-- Category-based portfolio links (Populated by app.js) -->
-                <div class="projects-grid" id="projects-container"></div>
+                <div class="proj-lead">
+                    <div>
+                        <span class="sc-kicker">Selected work</span>
+                        <h3 class="proj-lead-title" id="proj-lead-title"></h3>
+                    </div>
+                    <div>
+                        <p class="proj-lead-text" id="proj-lead-text"></p>
+                        <a href="#contact" class="pill-btn pill-btn-accent">
+                            <span>Let's work together</span>
+                            <i data-lucide="arrow-right"></i>
+                        </a>
+                    </div>
+                </div>
+
+                <!-- C. Two-column project cards (Populated by app.js) -->
+                <div class="work-grid" id="projects-container"></div>
+
+                <!-- D. Latest projects list -->
+                <div class="latest">
+                    <div class="latest-head">
+                        <div>
+                            <span class="sc-kicker">Recent work</span>
+                            <h3 class="latest-title">Latest projects &amp; collaborations</h3>
+                        </div>
+                        <p class="latest-intro" id="latest-intro"></p>
+                    </div>
+                    <ul class="latest-list" id="latest-list"></ul>
+                </div>
             </div>
         </section>
 
         <!-- 6. CODE & REPOSITORIES SECTION -->
         <section class="repos-section" id="repos">
             <div class="container">
-                <div class="section-header-center">
-                    <h2 class="section-title font-syne text-center">RECENT PROJECTS &amp; REPOSITORIES</h2>
-                    <p class="section-desc text-center">Recent development work, practical systems, and deployment experience.</p>
-                </div>
+                <figure class="scene scene-copy-left scene-recent">
+                    <img class="scene-img" src="assets/images/scene-recent.webp"
+                        srcset="assets/images/scene-recent-800.webp 800w, assets/images/scene-recent.webp 1672w"
+                        sizes="(max-width: 700px) 100vw, 1400px" width="1672" height="941"
+                        alt="Maleesha's character on a flowered hilltop at night, looking over a valley where a glowing river of light rises into the stars"
+                        loading="lazy" decoding="async">
+                    <figcaption class="scene-copy section-header-center">
+                        <span class="scene-kicker">Chapter six</span>
+                        <h2 class="section-title font-syne">Recent projects &amp; <em>repositories</em></h2>
+                        <p class="section-desc">Recent development work, practical systems, and deployment experience.</p>
+                    </figcaption>
+                </figure>
 
                 <!-- Dynamic Repos List (Populated by app.js) -->
                 <div class="repos-grid" id="repos-container"></div>
@@ -278,8 +413,13 @@
         <section class="contact-section" id="contact">
             <div class="container">
                 <div class="contact-content-wrapper">
+                    <picture class="contact-sky" aria-hidden="true">
+                        <source media="(max-width: 700px)" srcset="assets/images/scene-contact-900.webp">
+                        <img src="assets/images/scene-contact.webp" alt="" width="1672" height="941" loading="lazy" decoding="async">
+                    </picture>
                     <div class="contact-header">
-                        <h2 class="contact-title font-syne">LET'S SHAPE<br>SOMETHING NEW.</h2>
+                        <span class="scene-kicker">The last chapter</span>
+                        <h2 class="contact-title font-syne">Let's shape something <em>new</em>.</h2>
                         <p class="contact-subtitle">
                             Available for select freelance engagements, creative collaborations, and technical
                             development opportunities.
@@ -289,7 +429,7 @@
                     <!-- Copy Email Block -->
                     <div class="email-banner" id="email-click-box">
                         <div class="email-details">
-                            <span class="email-label">DIRECT EMAILS</span>
+                            <span class="email-label">Direct emails</span>
                             <div class="email-row" role="button" tabindex="0" data-email-copy="email-addr" aria-label="Copy personal email address">
                                 <span class="email-kind">Personal</span>
                                 <span class="email-address" id="email-addr">smrajasooriya@gmail.com</span>
@@ -307,15 +447,12 @@
 
                     <!-- Social Links -->
                     <div class="social-links-container">
-                        <span class="social-title font-syne">FIND ME ON:</span>
+                        <span class="social-title font-syne">Find me on</span>
                         <div class="social-grid" id="social-links-grid">
                             <!-- Dynamic Social Links (Populated by app.js) -->
                         </div>
                     </div>
-
-                    <figure class="contact-mobile-portrait">
-                        <img src="assets/images/hero-portrait.webp" alt="Maleesha Rajasooryia working on a laptop" loading="lazy">
-                    </figure>
+                    <div class="contact-reveal" aria-hidden="true"></div>
                 </div>
             </div>
         </section>
@@ -345,6 +482,7 @@
     <!-- JS Files -->
     <script src="data.js"></script>
     <script src="app.js"></script>
+    <script type="module" src="orbit3d.js"></script>
 </body>
 
 </html>
