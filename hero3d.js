@@ -618,7 +618,7 @@ function canScrollInside(el, dir) {
     return false;
 }
 // wheel and trackpad: one gesture (its momentum included) is one move; turning the other way turns back at once
-let wAcc = 0, wLast = 0, wUsed = false, wPrev = 0, wPeak = 0, wFell = false, wRise = 0, wLow = 0;
+let wInside = false, wAcc = 0, wLast = 0, wUsed = false, wPrev = 0, wPeak = 0, wFell = false, wRise = 0, wLow = 0;
 window.addEventListener('wheel', e => {
     if (e.ctrlKey) return;
     if (document.getElementById('preload') && !document.documentElement.classList.contains('preloaded')) { e.preventDefault(); return; }   // still at the door
@@ -626,9 +626,18 @@ window.addEventListener('wheel', e => {
     if (subKey && !document.documentElement.classList.contains('in-sub')) { e.preventDefault(); return; }   // flying back out: wait for it
     if (openUI()) return;
     const dir = Math.sign(e.deltaY); if (!dir) return;
-    if (canScrollInside(e.target, dir)) return;
-    e.preventDefault();
     const now = performance.now(), gap = now - wLast, mag = Math.abs(e.deltaY); wLast = now;
+    // reading: a gesture that scrolls the words belongs to the words, all of it, its coasting included;
+    // reaching the end of them does not carry on into the next place, only a fresh push afterwards does
+    if (gap >= 220) { wInside = false; wPeak = 0; wFell = false; }
+    if (canScrollInside(e.target, dir)) { wUsed = true; wAcc = 0; wInside = true; wPrev = mag; wPeak = Math.max(wPeak, mag); wFell = false; return; }
+    e.preventDefault();
+    if (wInside) {
+        const rising = wFell && mag > wPrev * 1.4 + 20;
+        wPeak = Math.max(wPeak, mag); if (mag < wPeak * 0.3) wFell = true; wPrev = mag;
+        if (!rising) return;                                   // still the reading gesture's coast: let it fade out
+        wInside = false; wUsed = false; wAcc = 0; wPeak = mag; wFell = false;   // fingers pushed again: a new gesture
+    }
     // a new gesture only after a real pause and a fresh push: a fading tail (momentum, even on a busy device) is the same gesture
     const fading = mag <= wPrev * 1.15 + 1 && gap < 1200;
     // a trackpad's momentum only ever fades; once it has faded, a rise again means the fingers pushed anew

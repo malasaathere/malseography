@@ -72,6 +72,10 @@
             `<p class="socials">${D.personal.socials.map(s => `<a href="${esc(s.url)}"${ext(s.url)}>${esc(s.name)}</a>`).join('')}</p>`
     };
     document.querySelectorAll('[data-fill]').forEach(el => { const f = fill[el.dataset.fill]; if (f) el.innerHTML = f(); });
+    // words long enough to scroll get a soft fade at their edges and a quiet veil behind them
+    const scrolly = () => document.querySelectorAll('.place-copy').forEach(b => b.classList.toggle('is-scrolly', b.scrollHeight > b.clientHeight + 60 && getComputedStyle(b).overflowY !== 'visible'));
+    document.addEventListener('toggle', () => requestAnimationFrame(scrolly), true);
+    window.addEventListener('resize', scrolly); setTimeout(scrolly, 300);
     // a longer list of interests reads as a compact list: opening one closes the one that was open
     document.querySelectorAll('[data-fill="interests"]').forEach(box => box.addEventListener('toggle', e => {
         if (e.target.open) box.querySelectorAll('details[open]').forEach(d => { if (d !== e.target) d.open = false; });
