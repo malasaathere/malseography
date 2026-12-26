@@ -141,6 +141,54 @@ const PORTFOLIO_DATA = {
                 "Secure Coding",
                 "Data Integrity & Protection"
             ]
+        },
+        {
+            "id": "devops",
+            "title": "DevOps",
+            "description": "Curious about what happens after the code is written: building, testing and shipping it smoothly, then keeping it running well.",
+            "icon": "server",
+            "focus": [
+                "Build & Release Pipelines",
+                "Automation",
+                "Deployment",
+                "Monitoring"
+            ]
+        },
+        {
+            "id": "photography",
+            "title": "Photography",
+            "description": "Portraits, events and quiet moments, found in natural light, and the patience it takes to catch them.",
+            "icon": "camera",
+            "focus": [
+                "Portraits",
+                "Events",
+                "Natural Light",
+                "Composition"
+            ]
+        },
+        {
+            "id": "videography",
+            "title": "Videography",
+            "description": "Telling stories in motion, from the first shot to the final cut, where rhythm and timing carry the feeling.",
+            "icon": "video",
+            "focus": [
+                "Filming",
+                "Editing",
+                "Storytelling",
+                "Motion"
+            ]
+        },
+        {
+            "id": "graphic",
+            "title": "Graphic Design",
+            "description": "Shaping ideas into clear, memorable visuals, where every colour, word and space has a reason to be there.",
+            "icon": "palette",
+            "focus": [
+                "Visual Identity",
+                "Layout",
+                "Typography",
+                "Colour"
+            ]
         }
     ],
     "tools": [

@@ -72,6 +72,10 @@
             `<p class="socials">${D.personal.socials.map(s => `<a href="${esc(s.url)}"${ext(s.url)}>${esc(s.name)}</a>`).join('')}</p>`
     };
     document.querySelectorAll('[data-fill]').forEach(el => { const f = fill[el.dataset.fill]; if (f) el.innerHTML = f(); });
+    // a longer list of interests reads as a compact list: opening one closes the one that was open
+    document.querySelectorAll('[data-fill="interests"]').forEach(box => box.addEventListener('toggle', e => {
+        if (e.target.open) box.querySelectorAll('details[open]').forEach(d => { if (d !== e.target) d.open = false; });
+    }, true));
 
     // phones: each place shows only its short line; the detail opens in a sheet, so the text never sits on him
     document.querySelectorAll('.place-copy').forEach(el => {
