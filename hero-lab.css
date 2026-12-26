@@ -511,3 +511,16 @@ html:not(.preloaded) body { overflow: hidden; }
 /* the opening words resolve out of scrambled letters once the world is open */
 .scr-ch { color: rgba(242, 212, 154, 0.85); }
 @media (prefers-reduced-motion: reduce) { .preload, .preload * { animation: none !important; transition: none !important; } }
+/* softer: a feathered opening, and only the loader and one quiet line */
+.preload { -webkit-mask-image: radial-gradient(circle at 50% 50%, transparent var(--iris, 0px), #000 calc(var(--iris, 0px) + var(--fe, 0px) + 0.5px));
+                   mask-image: radial-gradient(circle at 50% 50%, transparent var(--iris, 0px), #000 calc(var(--iris, 0px) + var(--fe, 0px) + 0.5px)); }
+.pl-ring { width: 84px; height: 84px; margin: -42px 0 0 -42px; }
+.pl-ring .tr0 { stroke: rgba(242, 212, 154, 0.12); }
+.pl-ring .tr1 { stroke: rgba(242, 212, 154, 0.9); stroke-width: 1; filter: drop-shadow(0 0 6px rgba(242, 212, 154, 0.55)); }
+.pl-ring span { font-size: 10px; color: rgba(232, 241, 238, 0.7); }
+.pl-note { position: absolute; left: 0; right: 0; top: calc(50% + 66px); margin: 0; text-align: center;
+    font: italic 400 16px 'Instrument Serif', serif; color: rgba(242, 212, 154, 0.8); animation: pl-in 1.2s cubic-bezier(.2, .7, .2, 1) 0.4s both; transition: opacity 0.6s ease; }
+.preload.is-bursting .pl-note { opacity: 0; }
+.preload.is-bursting .pl-ring { transition: transform 0.7s cubic-bezier(.6, 0, .3, 1), opacity 0.6s ease 0.1s; }
+.preload.is-bursting .pl-note { animation: pl-out 0.6s ease forwards; }
+@keyframes pl-out { to { opacity: 0; filter: blur(4px); } }
