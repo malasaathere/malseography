@@ -563,7 +563,7 @@ function initApp() {
             });
         };
         const loop = now => {
-            if (!running) return;
+            if (!running || stage.classList.contains("has-3d")) { running = false; return; }
             const dt = last ? Math.min(0.05, (now - last) / 1000) : 0;
             last = now;
             if (!hovering) t += dt;

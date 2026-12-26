@@ -1,0 +1,242 @@
+// Real 3D work rings around the floating character (Three.js).
+// Works come from PORTFOLIO_DATA.showcase.carousel in data.js: add an { "image", "label" } entry there to add a work.
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js';
+
+(function () {
+    const stage = document.getElementById('vortex-stage');
+    if (!stage || typeof PORTFOLIO_DATA === 'undefined') return;
+    const works = (PORTFOLIO_DATA.showcase?.carousel || []).filter(w => w.image);
+    if (!works.length) return;
+
+    const probe = document.createElement('canvas');
+    if (!(probe.getContext('webgl2') || probe.getContext('webgl'))) return;   // keep the flat fallback
+
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const mobile = window.innerWidth < 700;
+    const IMG_W = 1536, IMG_H = 864;            // the floating scene artwork
+    const FIG = { x: 0.495, y: 0.5 };           // tunnel axis: through his body
+    const FACE_Y = 0.28;
+
+    const renderer = new THREE.WebGLRenderer({ antialias: !mobile, alpha: true, powerPreference: 'high-performance' });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, mobile ? 1.5 : 2));
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    renderer.domElement.className = 'orbit-canvas';
+    renderer.domElement.setAttribute('aria-hidden', 'true');
+    stage.appendChild(renderer.domElement);
+
+    const scene = new THREE.Scene();
+    scene.fog = new THREE.Fog(0x16302a, 20, 40);
+    const camera = new THREE.PerspectiveCamera(40, 1, 0.1, 100);
+    camera.position.set(0, 0, 16);
+    const loader = new THREE.TextureLoader();
+
+    // the character as a plane at z = 0, aligned exactly with the background artwork
+    const figTex = loader.load(stage.querySelector('.orbit-figure').getAttribute('src'), () => render());
+    figTex.colorSpace = THREE.SRGBColorSpace;
+    const figure = new THREE.Mesh(new THREE.PlaneGeometry(1, 1),
+        new THREE.MeshBasicMaterial({ map: figTex, transparent: true, depthWrite: false, fog: false }));
+    figure.renderOrder = 1;
+    scene.add(figure);
+
+    // a panel bent along its ring, image readable from both sides, rounded corners
+    function panelMaterial(tex, aspect) {
+        const crop = { value: new THREE.Vector4(0, 0, 1, 1) };
+        const mat = new THREE.MeshBasicMaterial({ map: tex, side: THREE.FrontSide });
+        mat.onBeforeCompile = sh => {
+            sh.uniforms.uCrop = crop;
+            sh.uniforms.uAspect = { value: aspect };
+            sh.fragmentShader = 'uniform vec4 uCrop;\nuniform float uAspect;\n' + sh.fragmentShader.replace('#include <map_fragment>', `
+                vec2 raw = (vMapUv - uCrop.xy) / uCrop.zw;
+                vec2 q = (raw - 0.5) * vec2(uAspect, 1.0);
+                vec2 bx = vec2(uAspect, 1.0) * 0.5 - 0.07;
+                float d = length(max(abs(q) - bx, 0.0)) - 0.07;
+                if (d > 0.0) discard;
+                vec4 sampledDiffuseColor = texture2D(map, raw * uCrop.zw + uCrop.xy);
+                // cut-out photos sit on a deep forest backdrop instead of showing through
+                diffuseColor.rgb *= mix(vec3(0.06, 0.13, 0.11), sampledDiffuseColor.rgb, sampledDiffuseColor.a);
+                // light from the god rays above: warm top edge, soft teal on the shadow side
+                diffuseColor.rgb *= mix(vec3(0.84, 0.95, 0.93), vec3(1.04, 1.0, 0.95), smoothstep(0.0, 1.0, raw.y));
+                float rim = smoothstep(-0.018, 0.0, d) * (0.25 + 0.75 * raw.y);
+                diffuseColor.rgb = mix(diffuseColor.rgb, vec3(1.0, 0.86, 0.6), rim * 0.75);`);
+        };
+        mat.userData.crop = crop;
+        return mat;
+    }
+    function bentPlane(w, h, r) {
+        const g = new THREE.PlaneGeometry(w, h, 24, 1);
+        const p = g.attributes.position;
+        for (let i = 0; i < p.count; i++) {
+            const phi = p.getX(i) / r;
+            p.setX(i, r * Math.sin(phi));
+            p.setZ(i, r * Math.cos(phi) - r);
+        }
+        g.computeBoundingSphere();
+        return g;
+    }
+
+    const texCache = new Map();
+    function textureFor(src, aspect, mat) {
+        const apply = t => {
+            const ia = t.image.width / t.image.height;
+            const c = mat.userData.crop.value;
+            if (ia > aspect) { c.z = aspect / ia; c.w = 1; c.x = (1 - c.z) / 2; c.y = 0; }
+            else { c.z = 1; c.w = ia / aspect; c.x = 0; c.y = (1 - c.w) / 2; }
+            t.repeat.set(c.z, c.w); t.offset.set(c.x, c.y);
+            render();
+        };
+        if (!texCache.has(src)) {
+            const t = loader.load(src, () => texCache.get(src).waiting.forEach(f => f(t)));
+            t.colorSpace = THREE.SRGBColorSpace;
+            t.anisotropy = 4;
+            texCache.set(src, { t, waiting: [] });
+        }
+        const entry = texCache.get(src);
+        const t = entry.t.clone();
+        if (entry.t.image && entry.t.image.width) { t.image = entry.t.image; t.needsUpdate = true; apply(t); }
+        else entry.waiting.push(base => { t.image = base.image; t.needsUpdate = true; apply(t); });
+        return t;
+    }
+
+    // rings: radius, panel count, panel width/height, spin speed (rad/s)
+    const RINGS = mobile ? [
+        { r: 4.2, n: 9, y: -2.5, speed: 0.10 },
+        { r: 6.6, n: 11, y: 1.5, speed: -0.07 },
+        { r: 11.0, n: 12, y: 6.8, speed: 0.045 }
+    ] : [
+        { r: 4.6, n: 11, y: -2.5, speed: 0.10 },
+        { r: 7.4, n: 13, y: 1.5, speed: -0.07 },
+        { r: 12.8, n: 15, y: 6.8, speed: 0.045 }
+    ];
+    const tilt = new THREE.Group();
+    tilt.rotation.x = 0.98;
+    scene.add(tilt);
+    const spinners = [], panels = [];
+    let k = 0;
+    RINGS.forEach((ring, ri) => {
+        const spin = new THREE.Group();
+        spin.rotation.y = ri * 0.4;
+        tilt.add(spin);
+        spinners.push(spin);
+        // panels fill the ring with an even gap, like pieces of one cylinder
+        ring.w = (2 * Math.PI * ring.r / ring.n) * 0.93;
+        ring.h = ring.w * 0.62;
+        const geo = bentPlane(ring.w, ring.h, ring.r);
+        // the inner side gets its own copy with mirrored UVs, so pictures read correctly from both sides
+        const geoBack = geo.clone();
+        const uv = geoBack.attributes.uv;
+        for (let j = 0; j < uv.count; j++) uv.setX(j, 1 - uv.getX(j));
+        for (let i = 0; i < ring.n; i++) {
+            const work = works[(k += 3) % works.length];      // step through works so neighbours differ
+            const mat = panelMaterial(null, ring.w / ring.h);
+            mat.map = textureFor(work.image, ring.w / ring.h, mat);
+            const mesh = new THREE.Mesh(geo, mat);
+            const matBack = panelMaterial(null, ring.w / ring.h);
+            matBack.side = THREE.BackSide;
+            matBack.map = textureFor(work.image, ring.w / ring.h, matBack);
+            const back = new THREE.Mesh(geoBack, matBack);
+            back.userData.label = work.label || '';
+            mesh.add(back);
+            panels.push(back);
+            const a = (i / ring.n) * Math.PI * 2;
+            mesh.position.set(Math.sin(a) * ring.r, ring.y, Math.cos(a) * ring.r);
+            mesh.rotation.order = 'YXZ';
+            mesh.rotation.y = a;
+            mesh.rotation.x = 0.3;          // lean outward, so the rings open like a funnel
+            mesh.userData.label = work.label || '';
+            spin.add(mesh);
+            panels.push(mesh);
+        }
+    });
+
+    // keep the background, the character plane and the rings in register
+    let W = 0, H = 0;
+    function layout() {
+        const r = stage.getBoundingClientRect();
+        W = r.width; H = r.height;
+        renderer.setSize(W, H, false);
+        camera.aspect = W / H;
+        camera.updateProjectionMatrix();
+        const worldH = 2 * camera.position.z * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
+        const px = worldH / H;
+        const sc = Math.max(W / IMG_W, H / IMG_H);
+        const iw = IMG_W * sc * px, ih = IMG_H * sc * px;
+        figure.scale.set(iw, ih, 1);
+        tilt.position.set((FIG.x - 0.5) * iw, (0.5 - FIG.y) * ih, 0);
+        // keep the face clear: the front arc of the inner ring passes below his chest
+        const faceY = (0.5 - FACE_Y) * ih;
+        tilt.userData.faceY = faceY;
+        const s = mobile ? Math.min(1, W / H * 1.5) : Math.min(1.15, Math.max(0.8, (W / H) / 1.78));
+        tilt.scale.setScalar(s);
+    }
+
+    let spinT = 0, drag = 0, dragVel = 0, scrollSpin = 0, hoverSlow = 1, last = 0, running = false;
+    let tx = 0, ty = 0, px = 0, py = 0;
+    function render() {
+        spinners.forEach((s, i) => { s.rotation.y = i * 0.4 + (spinT + scrollSpin + drag) * RINGS[i].speed * 10; });
+        tilt.rotation.x = 0.98 + py * 0.05;
+        tilt.rotation.z = -px * 0.04;
+        renderer.render(scene, camera);
+    }
+    function frame(now) {
+        if (!running) return;
+        const dt = last ? Math.min(0.05, (now - last) / 1000) : 0;
+        last = now;
+        spinT += dt * 0.1 * hoverSlow;
+        drag += dragVel * dt; dragVel *= Math.pow(0.04, dt);
+        px += (tx - px) * Math.min(1, dt * 3); py += (ty - py) * Math.min(1, dt * 3);
+        render();
+        requestAnimationFrame(frame);
+    }
+
+    layout();
+    stage.classList.add('has-3d');
+    render();
+    window.addEventListener('resize', () => { layout(); render(); }, { passive: true });
+
+    // labels on hover, click to the project list
+    const tip = document.createElement('span');
+    tip.className = 'orbit-tip';
+    stage.appendChild(tip);
+    const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
+    function pick(e) {
+        const r = stage.getBoundingClientRect();
+        ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
+        ray.setFromCamera(ndc, camera);
+        const hit = ray.intersectObjects(panels, false)[0];
+        return { hit, x: e.clientX - r.left, y: e.clientY - r.top };
+    }
+
+    if (reduce) return;   // a still, readable arrangement for people who turn motion off
+
+    let down = null;
+    stage.addEventListener('pointermove', e => {
+        const r = stage.getBoundingClientRect();
+        tx = (e.clientX - r.left) / r.width - 0.5; ty = (e.clientY - r.top) / r.height - 0.5;
+        if (down) { const dx = e.clientX - down.x; dragVel = dx * 0.35; down.x = e.clientX; down.moved += Math.abs(dx); return; }
+        if (e.pointerType !== 'mouse') return;
+        const { hit, x, y } = pick(e);
+        hoverSlow = hit ? 0.25 : 1;
+        stage.style.cursor = hit ? 'pointer' : '';
+        tip.textContent = hit ? hit.object.userData.label : '';
+        tip.style.transform = 'translate(' + (x + 14) + 'px,' + (y + 14) + 'px)';
+        tip.classList.toggle('is-on', !!hit && !!hit.object.userData.label);
+    });
+    stage.addEventListener('pointerleave', () => { tx = ty = 0; hoverSlow = 1; tip.classList.remove('is-on'); });
+    stage.addEventListener('pointerdown', e => { down = { x: e.clientX, moved: 0 }; });
+    window.addEventListener('pointerup', e => {
+        if (down && down.moved < 6 && e.target === renderer.domElement) {
+            const { hit } = pick(e);
+            if (hit) document.getElementById('projects')?.scrollIntoView({ behavior: 'smooth' });
+        }
+        down = null;
+    });
+    window.addEventListener('scroll', () => {
+        const r = stage.getBoundingClientRect();
+        scrollSpin = (window.innerHeight - r.top) / (window.innerHeight + r.height) * 2.2;
+    }, { passive: true });
+
+    new IntersectionObserver(([e]) => {
+        if (e.isIntersecting && !running) { running = true; last = 0; requestAnimationFrame(frame); }
+        else if (!e.isIntersecting) running = false;
+    }).observe(stage);
+})();
