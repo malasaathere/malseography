@@ -1,0 +1,445 @@
+// Live 3D night-forest hero (sample).
+// A real-time WebGL world: thousands of lit moss, leaf and spore particles with depth of field,
+// drifting mist, a refractive glass malseography mark and a few glowing butterflies.
+import * as THREE from 'three';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+
+const host = document.getElementById('world');
+const stillImg = document.getElementById('world-still');
+const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+const mobile = Math.min(window.innerWidth, window.innerHeight) < 700 || /Mobi|Android/i.test(navigator.userAgent);
+
+const probe = document.createElement('canvas');
+if (!(probe.getContext('webgl2'))) {
+    document.documentElement.classList.add('no-webgl');
+    throw new Error('WebGL2 not available, showing the still image');
+}
+
+// ---------- renderer, scene, camera ----------
+const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, mobile ? 1.5 : 1.75));
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 0.95;
+host.appendChild(renderer.domElement);
+
+const BG = new THREE.Color(0x040b0c);
+const scene = new THREE.Scene();
+scene.background = BG;
+const pmrem = new THREE.PMREMGenerator(renderer);
+// a dark studio with a few soft light strips: the glass stays clear, and its edges catch the light
+const envScene = new THREE.Scene();
+envScene.background = new THREE.Color(0x020606);
+[[0, 6, -2, 10, 1.2, 0xbff3ff, 4], [-6, 1, 2, 1.0, 8, 0x9fe8d8, 3], [6, 2, 1, 1.0, 7, 0xffd9a0, 3.5], [0, -5, 3, 12, 0.8, 0x4fa7a0, 1.5]].forEach(([x, y, z, w, h, c, k]) => {
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: new THREE.Color(c).multiplyScalar(k), side: THREE.DoubleSide }));
+    m.position.set(x, y, z); m.lookAt(0, 0, 0); envScene.add(m);
+});
+const envTex = pmrem.fromScene(envScene, 0.02).texture;
+
+const camera = new THREE.PerspectiveCamera(mobile ? 58 : 42, 1, 0.1, 200);
+const CAM_BASE = new THREE.Vector3(0, 1.2, 15);
+const LOOK = new THREE.Vector3(0, -0.6, 0);
+
+// a tiny seeded random, so the forest is the same on every visit
+let seed = 7;
+const rnd = () => ((seed = (seed * 16807) % 2147483647) - 1) / 2147483646;
+const gauss = () => (rnd() + rnd() + rnd() - 1.5) / 1.5;
+
+// soft value noise for the terrain
+function noise2(x, z) {
+    const s = Math.sin(x * 0.31 + z * 0.17) * 0.6 + Math.sin(x * 0.11 - z * 0.23) * 0.9
+        + Math.sin(x * 0.53 + z * 0.41 + 1.3) * 0.35 + Math.cos(z * 0.07 + x * 0.05) * 1.2;
+    return s;
+}
+const ground = (x, z) => -5.2 + noise2(x, z) * 0.9 + Math.max(0, Math.abs(x) - 5) * 0.18 - Math.max(0, z - 4) * 0.1;
+
+// ---------- particles ----------
+const COUNT = mobile ? 26000 : 70000;
+const pos = new Float32Array(COUNT * 3);
+const col = new Float32Array(COUNT * 3);
+const size = new Float32Array(COUNT);
+const kind = new Float32Array(COUNT);    // 0 moss, 1 foliage, 2 spore, 3 dew glint
+const phase = new Float32Array(COUNT);
+
+const PAL = {
+    moss: [[0.16, 0.30, 0.13], [0.30, 0.45, 0.16], [0.44, 0.55, 0.20], [0.20, 0.38, 0.30], [0.55, 0.62, 0.26]],
+    leaf: [[0.10, 0.26, 0.20], [0.18, 0.40, 0.33], [0.36, 0.58, 0.50], [0.52, 0.70, 0.62], [0.30, 0.44, 0.18]],
+    gold: [[1.0, 0.82, 0.45], [0.95, 0.70, 0.32]],
+    dew: [[0.75, 0.92, 1.0], [0.62, 0.86, 0.90], [0.95, 1.0, 0.95]]
+};
+const pick = a => a[(rnd() * a.length) | 0];
+
+// clumps of foliage, like bushes and fern masses, around the clearing
+const clumps = [];
+for (let i = 0; i < 26; i++) {
+    const side = i % 2 ? 1 : -1;
+    const x = side * (4.5 + rnd() * 16);
+    const z = -26 + rnd() * 30;
+    clumps.push({ x, z, r: 1.2 + rnd() * 2.6, h: 2.0 + rnd() * 7.0 });
+}
+for (let i = 0; i < 8; i++) clumps.push({ x: gauss() * 6, z: -30 + rnd() * 12, r: 2 + rnd() * 3, h: 2 + rnd() * 4 });
+
+for (let i = 0; i < COUNT; i++) {
+    const r = rnd();
+    let x, y, z, c, s, k;
+    if (r < 0.52) {
+        // moss and low growth over rolling ground, denser near the clearing
+        // moss grows in patches with dark gaps between them
+        do { x = gauss() * 22; z = -34 + Math.pow(rnd(), 0.7) * 42; } while (noise2(x * 1.7 + 3.0, z * 1.7) < -0.2 + rnd() * 0.9);
+        y = ground(x, z) + Math.pow(rnd(), 3) * 1.4;
+        const lump = Math.max(0, noise2(x * 2.1, z * 2.1)) * 0.5;
+        y += lump;
+        c = pick(PAL.moss); s = 0.035 + rnd() * 0.06; k = 0;
+    } else if (r < 0.86) {
+        // foliage clumps
+        const cl = clumps[(rnd() * clumps.length) | 0];
+        const a = rnd() * Math.PI * 2, u = Math.pow(rnd(), 0.55);
+        x = cl.x + Math.cos(a) * cl.r * u; z = cl.z + Math.sin(a) * cl.r * u * 0.8;
+        y = ground(cl.x, cl.z) + Math.pow(rnd(), 0.8) * cl.h * (1.1 - u * 0.6);
+        c = pick(PAL.leaf); s = 0.04 + rnd() * 0.08; k = 1;
+    } else if (r < 0.925) {
+        // spores and dust drifting in the air
+        x = gauss() * 20; y = -4 + rnd() * 14; z = -30 + rnd() * 40;
+        c = rnd() < 0.3 ? pick(PAL.gold) : pick(PAL.dew); s = 0.015 + rnd() * 0.03; k = 2;
+    } else {
+        // dew glints sitting on the moss and leaves
+        x = gauss() * 16; z = -26 + rnd() * 32;
+        y = ground(x, z) + rnd() * 2.5;
+        c = pick(PAL.dew); s = 0.03 + rnd() * 0.05; k = 3;
+    }
+    // patches of light and shadow across the forest floor
+    const patch = Math.min(1, Math.max(0, (noise2(x * 0.9 - 5.0, z * 0.9 + 2.0) + 1.2) / 2.6));
+    const v = (0.45 + rnd() * 0.55) * (k < 2 ? 0.25 + 0.95 * patch * patch : 1);
+    pos.set([x, y, z], i * 3); col.set([c[0] * v, c[1] * v, c[2] * v], i * 3);
+    size[i] = s; kind[i] = k; phase[i] = rnd() * 6.283;
+}
+const pgeo = new THREE.BufferGeometry();
+pgeo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+pgeo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+pgeo.setAttribute('size', new THREE.BufferAttribute(size, 1));
+pgeo.setAttribute('kind', new THREE.BufferAttribute(kind, 1));
+pgeo.setAttribute('phase', new THREE.BufferAttribute(phase, 1));
+
+const U = {
+    uTime: { value: 0 },
+    uScale: { value: 1 },
+    uFocus: { value: 14 },
+    uMouse: { value: new THREE.Vector3(0, 0, 999) },
+    uPull: { value: 0 },
+    uBg: { value: BG },
+    uPool: { value: new THREE.Vector3(0.6, -4.4, -4.5) },
+    uBeam: { value: new THREE.Vector3(1.6, 0, -3) }
+};
+const pmat = new THREE.ShaderMaterial({
+    uniforms: U,
+    vertexShader: /* glsl */`
+        attribute vec3 color; attribute float size; attribute float kind; attribute float phase;
+        uniform float uTime, uScale, uFocus, uPull; uniform vec3 uMouse, uPool, uBeam;
+        varying vec3 vCol; varying float vBlur; varying float vKind; varying float vDepth; varying float vLit;
+        void main() {
+            vec3 p = position;
+            // gentle life: leaves sway, spores drift upward and wander
+            float t = uTime;
+            if (kind < 1.5) { p.x += sin(t * 0.7 + phase + p.y * 0.4) * 0.03 * (kind + 0.3); p.y += sin(t * 0.9 + phase) * 0.015; }
+            else if (kind < 2.5) {
+                p.y = mod(position.y + t * 0.12 + phase, 14.0) - 4.0;
+                p.x += sin(t * 0.3 + phase * 2.0) * 0.6; p.z += cos(t * 0.25 + phase) * 0.4;
+            }
+            // particles part around the cursor
+            vec3 d = p - uMouse;
+            float near = exp(-dot(d, d) / 5.5) * uPull;
+            p += normalize(d + vec3(0.0001)) * near * 1.6;
+
+            vec4 mv = modelViewMatrix * vec4(p, 1.0);
+            float depth = -mv.z;
+            // depth of field: out-of-focus particles grow into soft bokeh discs
+            float blur = clamp(abs(depth - uFocus) / (uFocus * 0.6), 0.0, 2.0);
+            vBlur = blur;
+            float s = size * (1.0 + blur * 1.6);
+            if (kind > 1.5) s *= 1.0 + 0.4 * sin(t * 2.0 + phase * 5.0);
+            gl_PointSize = min(s * uScale / depth, 48.0);
+            gl_Position = projectionMatrix * mv;
+
+            // light: a cool pool of light on the forest floor, a warm shaft from the canopy, and mist with distance
+            float pool = 1.3 / (1.0 + dot(p - uPool, p - uPool) * 0.22);
+            vec2 bd = vec2(p.x - (uBeam.x + p.y * 0.18), p.z - uBeam.z);
+            float beam = exp(-dot(bd, bd) / 7.0) * smoothstep(-6.0, 6.0, p.y);
+            float rim = 0.3 + 0.5 * smoothstep(-6.0, 3.0, p.y);
+            vec3 c = color * rim;
+            c += color * vec3(0.55, 0.95, 1.0) * pool * 0.9;
+            c += vec3(1.0, 0.78, 0.45) * beam * 0.4 * (0.4 + color.g);
+            if (kind > 2.5) c *= 1.2 + pool * 1.5; else if (kind > 1.5) c *= 0.7 + pool;
+            vLit = pool + beam;
+            vCol = c;
+            vKind = kind;
+            vDepth = depth;
+        }`,
+    fragmentShader: /* glsl */`
+        uniform vec3 uBg;
+        varying vec3 vCol; varying float vBlur; varying float vKind; varying float vDepth; varying float vLit;
+        void main() {
+            vec2 q = gl_PointCoord * 2.0 - 1.0;
+            float r2 = dot(q, q);
+            if (r2 > 1.0) discard;
+            // in focus: a tiny lit sphere; out of focus: a soft flat bokeh disc
+            vec3 n = vec3(q.x, -q.y, sqrt(1.0 - r2));
+            float diff = 0.55 + 0.45 * dot(n, normalize(vec3(-0.3, 0.7, 0.6)));
+            float spec = pow(max(dot(n, normalize(vec3(-0.25, 0.55, 0.8))), 0.0), 24.0);
+            float sharp = clamp(1.0 - vBlur, 0.0, 1.0);
+            vec3 c = vCol * mix(1.0, diff, sharp) + spec * sharp * (0.25 + vLit * 0.4);
+            float a = mix(0.35 / (1.0 + vBlur * 2.0), 1.0, sharp) * smoothstep(1.0, mix(0.55, 0.92, sharp), r2);
+            if (vKind > 1.5) a = max(a, 0.5 * smoothstep(1.0, 0.0, r2));
+            // mist swallows the far forest
+            float fog = 1.0 - exp(-pow(max(vDepth - 8.0, 0.0) * 0.045, 1.6));
+            c = mix(c, uBg * 1.6 + vec3(0.02, 0.05, 0.06), fog);
+            gl_FragColor = vec4(c, a);
+            #include <colorspace_fragment>
+        }`,
+    transparent: false,
+    alphaToCoverage: true,
+    depthWrite: true
+});
+const points = new THREE.Points(pgeo, pmat);
+points.frustumCulled = false;
+scene.add(points);
+
+// ---------- mist, light pool and god rays (soft billboards) ----------
+function fbmCanvas(sz, soft) {
+    const cv = document.createElement('canvas'); cv.width = cv.height = sz;
+    const g = cv.getContext('2d');
+    const img = g.createImageData(sz, sz);
+    const rr = (x, y) => { const v = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return v - Math.floor(v); };
+    const vn = (x, y) => {
+        const xi = Math.floor(x), yi = Math.floor(y), xf = x - xi, yf = y - yi;
+        const u = xf * xf * (3 - 2 * xf), w = yf * yf * (3 - 2 * yf);
+        const a = rr(xi, yi), b = rr(xi + 1, yi), c = rr(xi, yi + 1), d = rr(xi + 1, yi + 1);
+        return a + (b - a) * u + (c - a) * w + (a - b - c + d) * u * w;
+    };
+    for (let y = 0; y < sz; y++) for (let x = 0; x < sz; x++) {
+        let v = 0, amp = 0.5, f = 4 / sz;
+        for (let o = 0; o < 5; o++) { v += vn(x * f, y * f) * amp; amp *= 0.5; f *= 2; }
+        const dx = x / sz - 0.5, dy = y / sz - 0.5;
+        const fall = Math.max(0, 1 - Math.sqrt(dx * dx + dy * dy) * 2);
+        const a = Math.pow(v, soft) * Math.pow(fall, 1.4);
+        const i = (y * sz + x) * 4;
+        img.data[i] = img.data[i + 1] = img.data[i + 2] = 255; img.data[i + 3] = a * 255;
+    }
+    g.putImageData(img, 0, 0);
+    const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace;
+    return t;
+}
+const mistTex = fbmCanvas(mobile ? 128 : 192, 1.6);
+const mists = [];
+const mistDefs = [
+    { x: -4, y: -3.4, z: -6, w: 22, h: 7, c: 0x5f9aa0, o: 0.12 },
+    { x: 6, y: -3.8, z: -10, w: 26, h: 8, c: 0x4d8a8c, o: 0.1 },
+    { x: 0, y: -4.2, z: -3, w: 16, h: 5, c: 0xa7d9e0, o: 0.16 },
+    { x: -9, y: -2, z: -16, w: 30, h: 12, c: 0x3c6f70, o: 0.09 },
+    { x: 3, y: -4.6, z: 4, w: 18, h: 4, c: 0x8fc4c4, o: 0.1 }
+];
+mistDefs.forEach((m, i) => {
+    const mesh = new THREE.Mesh(new THREE.PlaneGeometry(m.w, m.h),
+        new THREE.MeshBasicMaterial({ map: mistTex, color: m.c, transparent: true, opacity: m.o, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false }));
+    mesh.position.set(m.x, m.y, m.z);
+    mesh.userData = { ...m, ph: i * 1.7 };
+    scene.add(mesh); mists.push(mesh);
+});
+function radial(stops) {
+    const cv = document.createElement('canvas'); cv.width = cv.height = 128;
+    const g = cv.getContext('2d'); const gr = g.createRadialGradient(64, 64, 0, 64, 64, 64);
+    stops.forEach(([o, c]) => gr.addColorStop(o, c)); g.fillStyle = gr; g.fillRect(0, 0, 128, 128);
+    const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; return t;
+}
+const pool = new THREE.Mesh(new THREE.PlaneGeometry(16, 16),
+    new THREE.MeshBasicMaterial({ map: radial([[0, 'rgba(190,240,255,0.55)'], [0.35, 'rgba(90,170,190,0.22)'], [1, 'rgba(0,0,0,0)']]), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false }));
+pool.rotation.x = -Math.PI / 2 + 0.25; pool.position.set(0.6, -4.6, -4.5);
+scene.add(pool);
+// light shafts from the canopy: long soft additive planes
+const shaftTex = (() => {
+    const cv = document.createElement('canvas'); cv.width = 64; cv.height = 256;
+    const g = cv.getContext('2d');
+    const gx = g.createLinearGradient(0, 0, 64, 0);
+    gx.addColorStop(0, 'rgba(255,255,255,0)'); gx.addColorStop(0.5, 'rgba(255,255,255,1)'); gx.addColorStop(1, 'rgba(255,255,255,0)');
+    g.fillStyle = gx; g.fillRect(0, 0, 64, 256);
+    g.globalCompositeOperation = 'destination-in';
+    const gy = g.createLinearGradient(0, 0, 0, 256);
+    gy.addColorStop(0, 'rgba(0,0,0,0.9)'); gy.addColorStop(0.7, 'rgba(0,0,0,0.35)'); gy.addColorStop(1, 'rgba(0,0,0,0)');
+    g.fillStyle = gy; g.fillRect(0, 0, 64, 256);
+    const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; return t;
+})();
+const shafts = [];
+[[1.2, 0.18, 3.2, 0.10], [2.6, 0.22, 1.8, 0.07], [-0.4, 0.14, 2.2, 0.06], [3.8, 0.26, 2.6, 0.05]].forEach(([x, tilt, w, o], i) => {
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(w, 22),
+        new THREE.MeshBasicMaterial({ map: shaftTex, color: 0xffd99a, transparent: false, opacity: o, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false }));
+    m.position.set(x, 5, -5 - i * 0.8); m.rotation.z = tilt;
+    m.userData = { o, ph: i * 2.3 };
+    scene.add(m); shafts.push(m);
+});
+
+// ---------- the glass malseography mark ----------
+// traced from assets/images/logo.png (2000 px artboard)
+const LOGO = [
+    [[513, 403], [1013, 692], [1161, 583], [1161, 1013], [911, 1154], [911, 1224], [1160, 1364], [1160, 1528], [771, 1302], [771, 1068], [1021, 927], [1021, 864], [513, 575]],
+    [[513, 691], [864, 899], [662, 1013], [662, 1536], [513, 1450]],
+    [[1271, 503], [1419, 395], [1419, 1450], [1271, 1535]]
+];
+const mark = new THREE.Group();
+const glass = new THREE.MeshPhysicalMaterial({
+    color: 0xeafcff, metalness: 0, roughness: 0.04, transmission: 1, thickness: 1.4, ior: 1.5,
+    iridescence: 0.45, iridescenceIOR: 1.25, iridescenceThicknessRange: [300, 640],
+    clearcoat: 1, clearcoatRoughness: 0.03, envMap: envTex, envMapIntensity: 1.6,
+    specularIntensity: 1, attenuationColor: new THREE.Color(0xcff5ec), attenuationDistance: 9
+});
+LOGO.forEach(poly => {
+    const sh = new THREE.Shape(poly.map(([x, y]) => new THREE.Vector2((x - 966) / 560, -(y - 965) / 560)));
+    const g = new THREE.ExtrudeGeometry(sh, { depth: 0.32, bevelEnabled: true, bevelThickness: 0.07, bevelSize: 0.05, bevelSegments: mobile ? 3 : 6, curveSegments: 1 });
+    g.translate(0, 0, -0.16);
+    mark.add(new THREE.Mesh(g, glass));
+});
+mark.position.set(0, 0.2, 0);
+scene.add(mark);
+// a soft light behind the glass so its edges read against the dark
+const halo = new THREE.Mesh(new THREE.PlaneGeometry(7, 7),
+    // additive but not "transparent", so the glass refracts it (three's transmission pass only sees opaque objects)
+    new THREE.MeshBasicMaterial({ map: radial([[0, 'rgba(190,245,235,0.75)'], [0.35, 'rgba(90,170,160,0.22)'], [1, 'rgba(0,0,0,0)']]), transparent: false, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false }));
+halo.position.set(0, 0.1, -1.6);
+scene.add(halo);
+const key = new THREE.DirectionalLight(0xffe2b0, 2.2); key.position.set(3, 8, 4); scene.add(key);
+const fill = new THREE.PointLight(0x8fe6ff, 30, 14, 2); fill.position.set(-2, -2, 3); scene.add(fill);
+
+// ---------- glowing butterflies ----------
+const wingTex = (() => {
+    const cv = document.createElement('canvas'); cv.width = cv.height = 128;
+    const g = cv.getContext('2d');
+    const gr = g.createRadialGradient(20, 64, 4, 40, 64, 100);
+    gr.addColorStop(0, 'rgba(255,248,215,1)'); gr.addColorStop(0.45, 'rgba(255,205,110,0.95)'); gr.addColorStop(1, 'rgba(255,170,60,0.0)');
+    g.fillStyle = gr;
+    g.beginPath(); g.moveTo(6, 64);
+    g.bezierCurveTo(30, 4, 120, -6, 118, 40); g.bezierCurveTo(116, 62, 70, 66, 40, 66);
+    g.bezierCurveTo(90, 74, 104, 112, 80, 122); g.bezierCurveTo(52, 130, 20, 96, 6, 64); g.fill();
+    g.globalCompositeOperation = 'destination-out';
+    g.strokeStyle = 'rgba(0,0,0,0.35)'; g.lineWidth = 2;
+    for (let i = 0; i < 5; i++) { g.beginPath(); g.moveTo(8, 64); g.quadraticCurveTo(50, 40 + i * 12, 110, 20 + i * 22); g.stroke(); }
+    const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; return t;
+})();
+const glowTex = radial([[0, 'rgba(255,225,160,0.9)'], [0.25, 'rgba(255,200,110,0.3)'], [1, 'rgba(0,0,0,0)']]);
+const flies = [];
+for (let i = 0; i < 3; i++) {
+    const b = new THREE.Group();
+    const wm = new THREE.MeshBasicMaterial({ map: wingTex, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, toneMapped: false, color: new THREE.Color(2.2, 1.9, 1.4) });
+    const wg = new THREE.PlaneGeometry(0.42, 0.42); wg.translate(0.21, 0, 0);
+    const L = new THREE.Mesh(wg, wm), R = new THREE.Mesh(wg, wm);
+    R.scale.x = -1;
+    const wings = new THREE.Group(); wings.add(L, R); wings.rotation.x = -1.1;
+    const gl = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false, color: new THREE.Color(1.6, 1.3, 0.9) }));
+    gl.scale.setScalar(0.9);
+    b.add(wings, gl);
+    b.userData = { L, R, ph: i * 2.1, r: 2.2 + i * 1.1, sp: 0.22 + i * 0.05, y: 0.4 + i * 0.8, sc: 0.9 - i * 0.15 };
+    b.scale.setScalar(b.userData.sc);
+    scene.add(b); flies.push(b);
+}
+
+// ---------- post: bloom for real glow, then tone mapping ----------
+const composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(1, 1, { samples: mobile ? 2 : 4, type: THREE.HalfFloatType }));
+composer.addPass(new RenderPass(scene, camera));
+const bloom = new UnrealBloomPass(new THREE.Vector2(1, 1), mobile ? 0.45 : 0.6, 0.55, 0.82);
+composer.addPass(bloom);
+composer.addPass(new OutputPass());
+
+// ---------- layout ----------
+function resize() {
+    const w = host.clientWidth, h = host.clientHeight;
+    renderer.setSize(w, h, false);
+    composer.setSize(w, h);
+    camera.aspect = w / h;
+    camera.fov = w / h < 0.8 ? 60 : 42;
+    camera.updateProjectionMatrix();
+    U.uScale.value = h * renderer.getPixelRatio() * 0.5 / Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
+    // portrait screens: come closer so the mark keeps its presence
+    CAM_BASE.z = w / h < 0.8 ? 10.5 : 15;
+    mark.scale.setScalar(w / h < 0.8 ? 0.95 : 1);
+}
+resize();
+window.addEventListener('resize', resize, { passive: true });
+
+// ---------- interaction ----------
+const mouse = new THREE.Vector2(0, 0), mouseT = new THREE.Vector2(0, 0);
+let pullT = 0;
+const ray = new THREE.Raycaster(), plane = new THREE.Plane(new THREE.Vector3(0, 0, 1), 0), hit = new THREE.Vector3();
+window.addEventListener('pointermove', e => {
+    mouseT.set(e.clientX / window.innerWidth * 2 - 1, -(e.clientY / window.innerHeight) * 2 + 1);
+    pullT = 1;
+}, { passive: true });
+document.addEventListener('pointerleave', () => { pullT = 0; });
+let scrollP = 0;
+const section = document.getElementById('hero');
+function onScroll() {
+    const r = section.getBoundingClientRect();
+    scrollP = Math.min(1, Math.max(0, -r.top / Math.max(1, r.height - window.innerHeight)));
+    document.documentElement.style.setProperty('--hero-p', scrollP.toFixed(3));
+}
+window.addEventListener('scroll', onScroll, { passive: true });
+onScroll();
+
+// ---------- loop ----------
+let t = 0, last = 0, visible = true, sp = 0;
+function update(dt) {
+    t += dt;
+    U.uTime.value = t;
+    mouse.lerp(mouseT, Math.min(1, dt * 4));
+    U.uPull.value += (pullT - U.uPull.value) * Math.min(1, dt * 2);
+    sp += (scrollP - sp) * Math.min(1, dt * 3);
+
+    // the camera drifts, and travels into the forest as you scroll
+    camera.position.set(
+        CAM_BASE.x + Math.sin(t * 0.13) * 0.6 + mouse.x * 0.7,
+        CAM_BASE.y + Math.sin(t * 0.17) * 0.25 + mouse.y * 0.35 - sp * 1.6,
+        CAM_BASE.z - sp * 12.5
+    );
+    camera.lookAt(LOOK.x + mouse.x * 0.3, LOOK.y - sp * 1.2, LOOK.z - sp * 6);
+    U.uFocus.value = camera.position.distanceTo(mark.position) * (1 - sp * 0.2);
+
+    ray.setFromCamera(mouse, camera);
+    plane.constant = -mark.position.z;
+    if (ray.ray.intersectPlane(plane, hit)) U.uMouse.value.copy(hit);
+
+    mark.rotation.y = Math.sin(t * 0.35) * 0.22 + mouse.x * 0.3;
+    mark.rotation.x = Math.sin(t * 0.27) * 0.08 - mouse.y * 0.15;
+    mark.position.y = 0.2 + Math.sin(t * 0.6) * 0.12;
+
+    mists.forEach(m => { m.position.x = m.userData.x + Math.sin(t * 0.05 + m.userData.ph) * 2.2; m.material.opacity = m.userData.o * (0.8 + 0.2 * Math.sin(t * 0.2 + m.userData.ph)); m.quaternion.copy(camera.quaternion); });
+    shafts.forEach(s => { s.material.opacity = s.userData.o * (0.7 + 0.3 * Math.sin(t * 0.3 + s.userData.ph)); });
+    halo.quaternion.copy(camera.quaternion);
+
+    flies.forEach(b => {
+        const u = b.userData, a = t * u.sp + u.ph;
+        b.position.set(Math.cos(a) * u.r * 1.3, u.y + Math.sin(a * 2.0) * 0.6, Math.sin(a) * u.r * 0.8 + 0.5);
+        const flap = Math.sin(t * 9 + u.ph * 3) * 0.9;
+        u.L.rotation.y = flap; u.R.rotation.y = -flap;
+        b.rotation.y = -a + Math.PI / 2;
+    });
+}
+function frame(now) {
+    if (!visible) return;
+    const dt = last ? Math.min(0.05, (now - last) / 1000) : 0.016;
+    last = now;
+    update(dt);
+    composer.render();
+    requestAnimationFrame(frame);
+}
+if (reduce) {
+    update(0.016); update(3);
+    composer.render();
+} else {
+    new IntersectionObserver(([e]) => {
+        visible = e.isIntersecting;
+        if (visible) { last = 0; requestAnimationFrame(frame); }
+    }).observe(host);
+}
+document.documentElement.classList.add('world-ready');
+if (stillImg) stillImg.setAttribute('aria-hidden', 'true');
+
+// debug hook for screenshots: window.__heroStep(seconds) advances the world without the clock
+window.__heroStep = s => { visible = false; for (let i = 0; i < Math.round(s * 30); i++) update(1 / 30); composer.render(); };
