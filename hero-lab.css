@@ -73,7 +73,7 @@ main { position: relative; z-index: 3; }
 .place-copy {
     position: absolute; left: clamp(20px, 6vw, 96px); top: 50%; width: min(420px, 38vw);
     transform: translateY(calc(-50% + (1 - var(--in, 1)) * 24px));
-    --in: clamp(0, calc((var(--t, 0) + 0.12) * 6), 1);
+    --in: clamp(0, calc((var(--t, 0) - 0.02) * 8), 1);
     --out: clamp(0, calc((0.82 - var(--t, 0)) * 8), 1);
     opacity: min(var(--in), var(--out));
     text-shadow: 0 2px 24px rgba(2, 10, 9, 0.75);
@@ -181,7 +181,7 @@ a:focus-visible, summary:focus-visible { outline: 1px solid #f2d49a; outline-off
 
 /* the work in focus on the orbit */
 .work-caption { position: absolute; right: clamp(56px, 7vw, 120px); bottom: clamp(36px, 9vh, 110px); width: 260px; text-align: left;
-    opacity: min(var(--in, 1), var(--out, 1)); --in: clamp(0, calc((var(--t, 0) + 0.12) * 6), 1); --out: clamp(0, calc((0.82 - var(--t, 0)) * 8), 1);
+    opacity: min(var(--in, 1), var(--out, 1)); --in: clamp(0, calc((var(--t, 0) - 0.02) * 8), 1); --out: clamp(0, calc((0.82 - var(--t, 0)) * 8), 1);
     text-shadow: 0 2px 18px rgba(2, 10, 9, 0.85); padding-left: 18px; border-left: 1px solid rgba(242, 212, 154, 0.5); }
 .work-caption p { margin: 0; }
 .wc-n { font-size: 11px; letter-spacing: 0.2em; color: var(--ink-3); margin-bottom: 10px !important; }
@@ -408,3 +408,6 @@ html.in-sub .sub > .sub-back { opacity: 1; transform: none; }
 html:not(.in-sub) .sub > .sub-back { transition-delay: 0s; transition-duration: 0.25s; }
 @media (max-width: 700px) { #sub > .sub-back { top: 76px; left: 16px; } }
 @media (prefers-reduced-motion: reduce) { .back-ar, .sub > .sub-back { transition: none; } }
+
+/* the crossing between places: a calm pass through dark mist and dust, not a bright flash */
+.flash { background: radial-gradient(ellipse at 50% 48%, rgba(120, 170, 160, 0.55) 0%, rgba(34, 78, 72, 0.9) 38%, rgba(8, 30, 28, 0.98) 72%, rgba(4, 16, 15, 1) 100%); }

@@ -418,7 +418,9 @@ PLACES.push(
 const places = [];
 const build = o => o.kind === 'lake' ? buildLake({ ...o, mobile }) : buildPlace({ ...o, mobile, reduce });
 places[0] = await build(PLACES[0]);
-(async () => { for (let i = 1; i < PLACES.length; i++) places[i] = await build(PLACES[i]); })();
+// each later place has a promise, so a move can wait for its place before it starts (never midway)
+const placeP = [Promise.resolve(places[0])];
+for (let i = 1; i < PLACES.length; i++) placeP[i] = placeP[i - 1].then(() => build(PLACES[i])).then(P => (places[i] = P));
 const renderPass = composer.passes[0];
 const flashEl = document.getElementById('flash');
 let orbitActive = null, capX = -1, capY = -1, capK = '';
@@ -472,6 +474,7 @@ function closeSub() {
 }
 function finishClose() {
     subEl.hidden = true; subKey = null;
+    settleSoon(60);
     subOpener?.focus?.({ preventScroll: true });
 }
 window.__sub = { open: openSub, back: () => (history.state?.sub ? history.back() : closeSub()) };
@@ -538,6 +541,137 @@ function onScroll() {
 window.addEventListener('scroll', onScroll, { passive: true });
 onScroll();
 
+// ---------- navigation: every move settles on a place ----------
+// Places are crossed by moves, never left half-way: one wheel or trackpad gesture, swipe or key press moves one place,
+// links and the side points glide (or, far away, dissolve) to a place's resting spot, and any free scroll that stops
+// (a scrollbar drag, a reload, a resize) is carried on to the nearest place.
+const REST = i => i === 0 ? 0 : 0.4;                       // where each place rests: its words fully in view
+const yFor = i => stages[i].offsetTop + REST(i) * stages[i].offsetHeight;
+const nearest = () => { let b = 0, bd = 1e9; stages.forEach((_, i) => { const d = Math.abs(G - (i + REST(i))); if (d < bd) { bd = d; b = i; } }); return b; };
+const nav = { anim: null, at: 0, veil: 0, snapGs: false, settleT: 0 };
+const easeIO = k => k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;
+const openUI = () => document.documentElement.classList.contains('gallery-open') || !!subKey;
+function setHash(i) { if (!subKey && location.hash !== '#' + stages[i].id) history.replaceState(history.state, '', '#' + stages[i].id); try { sessionStorage.setItem('mg-at', String(i)); } catch (e) {} }
+async function goTo(i, o = {}) {
+    i = Math.max(0, Math.min(stages.length - 1, i));
+    const from = nav.anim ? nav.anim.i : nav.pendingI ?? nearest();
+    nav.pendingI = i;
+    const far = Math.abs(i - from) > 1 && !o.glide;
+    if (i >= 1) await placeP[i - 1];                       // the next place is ready before the crossing starts
+    const dur = reduce || o.instant ? 0 : o.dur ?? (far ? 0.9 : (Math.min(i, from) === 0 ? 1.8 : 1.1));
+    if (nav.pendingI !== i) return;                       // a newer move was asked for while this one waited
+    nav.pendingI = null;
+    nav.anim = { i, from: scrollY, fromI: from, dir: Math.sign(i - from) || 1, t0: performance.now(), dur, far: far || reduce, jumped: false };
+    setHash(i);
+    requestAnimationFrame(navTick);
+}
+function navTick(now) {
+    const a = nav.anim; if (!a) return;
+    const k = a.dur ? Math.min(1, (now - a.t0) / (a.dur * 1000)) : 1;
+    if (a.far) {
+        // far away, or reduced motion: a short dissolve through the mist, a jump, and back out of it
+        nav.veil = reduce && !a.dur ? 0 : (k < 0.4 ? easeIO(k / 0.4) : 1 - easeIO((k - 0.4) / 0.6));
+        if ((k >= 0.4 || !a.dur) && !a.jumped) { a.jumped = true; window.scrollTo(0, yFor(a.i)); onScroll(); nav.snapGs = true; }
+    } else window.scrollTo(0, a.from + (yFor(a.i) - a.from) * easeIO(k));
+    if (k < 1) return requestAnimationFrame(navTick);
+    window.scrollTo(0, yFor(a.i)); onScroll();
+    nav.anim = null; nav.at = a.i; nav.veil = 0; nav.doneAt = now;
+    settleSoon(300);                                        // in case the page changed size under the move
+    if (reduce) renderStill?.();
+}
+const step = dir => goTo((nav.anim ? nav.anim.i : nav.pendingI ?? nearest()) + dir);
+function settleSoon(ms = 170) {
+    clearTimeout(nav.settleT);
+    nav.settleT = setTimeout(() => {
+        if (nav.anim || (subKey && !document.documentElement.classList.contains('in-sub'))) return settleSoon(ms);
+        if (openUI()) return;
+        const i = nearest();
+        if (Math.abs(scrollY - yFor(i)) > 2) goTo(i, { glide: true, dur: reduce ? 0 : 0.7 });
+    }, ms);
+}
+window.addEventListener('scroll', () => { if (!nav.anim) settleSoon(); }, { passive: true });
+window.addEventListener('resize', () => settleSoon(250));
+// a scroll inside the words (a long list, the phone sheet) stays there while it can still move
+function canScrollInside(el, dir) {
+    if (!(el instanceof Element)) return false;
+    for (; el && el !== document.body && el !== document.documentElement; el = el.parentElement) {
+        const cs = getComputedStyle(el);
+        if (/(auto|scroll)/.test(cs.overflowY) && el.scrollHeight > el.clientHeight + 1)
+            if (dir > 0 ? el.scrollTop + el.clientHeight < el.scrollHeight - 1 : el.scrollTop > 0) return true;
+    }
+    return false;
+}
+// wheel and trackpad: one gesture (its momentum included) is one move; turning the other way turns back at once
+let wAcc = 0, wLast = 0, wUsed = false, wPrev = 0;
+window.addEventListener('wheel', e => {
+    if (e.ctrlKey || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
+    if (subKey && !document.documentElement.classList.contains('in-sub')) { e.preventDefault(); return; }   // flying back out: wait for it
+    if (openUI()) return;
+    const dir = Math.sign(e.deltaY); if (!dir) return;
+    if (canScrollInside(e.target, dir)) return;
+    e.preventDefault();
+    const now = performance.now(), gap = now - wLast, mag = Math.abs(e.deltaY); wLast = now;
+    // a new gesture only after a real pause and a fresh push: a fading tail (momentum, even on a busy device) is the same gesture
+    const fading = mag <= wPrev * 1.15 + 1 && gap < 1200;
+    if (gap > 220 && !fading) { wUsed = false; wAcc = 0; }
+    wPrev = mag;
+    if (nav.anim && dir !== nav.anim.dir && !nav.anim.far) { wUsed = true; wAcc = 0; goTo(nav.anim.fromI); return; }
+    if (wUsed) return;
+    wAcc += e.deltaY * (e.deltaMode === 1 ? 40 : e.deltaMode === 2 ? 800 : 1);
+    if (Math.abs(wAcc) > 24) { wUsed = true; step(dir); }
+}, { passive: false });
+// touch: a vertical swipe is one move; sideways stays with the works' ring
+let tY = null, tX = 0;
+window.addEventListener('touchstart', e => { tY = openUI() || e.touches.length > 1 ? null : e.touches[0].clientY; tX = e.touches[0].clientX; }, { passive: true });
+window.addEventListener('touchmove', e => {
+    if (tY == null) return;
+    const dy = tY - e.touches[0].clientY, dx = tX - e.touches[0].clientX;
+    if (Math.abs(dy) > Math.abs(dx)) { if (canScrollInside(e.target, Math.sign(dy))) { tY = null; return; } e.preventDefault(); }
+}, { passive: false });
+window.addEventListener('touchend', e => {
+    if (tY == null) return;
+    const t = e.changedTouches[0], dy = tY - t.clientY, dx = tX - t.clientX; tY = null;
+    if (Math.abs(dy) > 40 && Math.abs(dy) > Math.abs(dx) * 1.2) {
+        const dir = Math.sign(dy);
+        if (nav.anim && dir !== nav.anim.dir && !nav.anim.far) goTo(nav.anim.fromI); else step(dir);
+    }
+});
+// keys
+window.addEventListener('keydown', e => {
+    if (openUI() || e.altKey || e.ctrlKey || e.metaKey || e.defaultPrevented) return;
+    const tg = e.target, field = tg.closest?.('input, textarea, select, [contenteditable]');
+    if (field) return;
+    let d = 0;
+    if (e.key === 'ArrowDown' || e.key === 'PageDown' || (e.key === ' ' && !e.shiftKey)) d = 1;
+    else if (e.key === 'ArrowUp' || e.key === 'PageUp' || (e.key === ' ' && e.shiftKey)) d = -1;
+    else if (e.key === 'Home') { e.preventDefault(); return goTo(0); }
+    else if (e.key === 'End') { e.preventDefault(); return goTo(stages.length - 1); }
+    if (!d) return;
+    if (e.key === ' ' && tg.closest?.('button, a, summary')) return;
+    if (canScrollInside(tg, d)) return;
+    e.preventDefault(); step(d);
+});
+// links to a place (side points, Work, Contact, the logo) go to its resting spot
+document.addEventListener('click', e => {
+    const a = e.target.closest?.('a[href^="#"]'); if (!a) return;
+    const id = a.getAttribute('href').slice(1), el = id && document.getElementById(id);
+    const st = el && (el.matches('[data-stage]') ? el : el.closest('[data-stage]')); if (!st) return;
+    e.preventDefault();
+    const i = stages.indexOf(st);
+    if (subKey) { window.__sub.back(); setTimeout(() => goTo(i), reduce ? 50 : 1600); } else goTo(i);
+});
+window.__nav = { goTo, nearest, yFor, state: nav, G: () => G };
+// arrive settled: a place named in the address, else where this visit last rested, else the start
+if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+{
+    const h = location.hash.slice(1), byHash = stages.findIndex(st => st.id === h);
+    let i = byHash >= 0 ? byHash : SUB_DEFS[h] ? stages.findIndex(st => st.id === 'projects') : -1;
+    if (i < 0) { try { i = +(sessionStorage.getItem('mg-at') || 0); } catch (e) { i = 0; } }
+    i = Math.max(0, Math.min(stages.length - 1, i || 0));
+    if (i === 0) { window.scrollTo(0, 0); onScroll(); }
+    else (async () => { await placeP[i - 1]; window.scrollTo(0, yFor(i)); onScroll(); nav.snapGs = true; nav.at = i; setHash(i); if (reduce) renderStill?.(); })();
+}
+
 // ---------- loop ----------
 const FLASH = 0.07;                 // half-width of the pass of light between places, in stages
 let t = 0, last = 0, visible = true, gs = 0;
@@ -547,7 +681,8 @@ function update(dt) {
     U.uTime.value = t;
     mouse.lerp(mouseT, Math.min(1, dt * 4));
     U.uPull.value += (pullT - U.uPull.value) * Math.min(1, dt * 2);
-    gs += (G - gs) * (reduce ? 1 : Math.min(1, dt * 3.2));
+    if (nav.snapGs) { gs = G; nav.snapGs = false; }
+    gs += (G - gs) * (reduce ? 1 : Math.min(1, dt * 12));   // moves are eased already: follow closely, so nothing lags into a crossing
 
     // the pass of light at each boundary between stages
     let flash = 0;
@@ -558,7 +693,7 @@ function update(dt) {
         flash = Math.max(flash, 1 - Math.abs(subP - 0.5) / 0.16);
         if (subTarget === 0 && subP === 0) finishClose();
     }
-    flash = reduce ? 0 : Math.max(0, flash);
+    flash = reduce ? nav.veil : Math.max(nav.veil, flash);
     if (flashEl) flashEl.style.opacity = Math.pow(flash, 1.4).toFixed(3);
 
     const idx = Math.min(stages.length - 1, Math.floor(gs));
