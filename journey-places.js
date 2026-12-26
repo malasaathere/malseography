@@ -75,16 +75,17 @@ export async function buildPlace(opts) {
     // beyond the painting's edge: no mirrored copies, the edge colour melts into the scene's own dark
     const pmat = new THREE.MeshBasicMaterial({ map: plateTex, toneMapped: false });
     const edgeCol = new THREE.Color(opts.bg || 0x06201c);
+    const uFeather = { value: 0 };     // 0 at rest; up to 1 while the camera arrives from further back, so the painting melts in as a soft oval, never a box
     pmat.onBeforeCompile = sh => {
-        sh.uniforms.uEdge = { value: edgeCol };
-        sh.fragmentShader = 'uniform vec3 uEdge;\n' + sh.fragmentShader.replace('#include <map_fragment>', `
+        sh.uniforms.uEdge = { value: edgeCol }; sh.uniforms.uFeather = uFeather;
+        sh.fragmentShader = 'uniform vec3 uEdge;\nuniform float uFeather;\n' + sh.fragmentShader.replace('#include <map_fragment>', `
             vec2 uvc = clamp(vMapUv, 0.0, 1.0);
             vec4 sampledDiffuseColor = texture2D(map, uvc);
             diffuseColor *= sampledDiffuseColor;
             // past the edge: a blurred continuation of the painting's own colours that slowly darkens, so no seam shows
             // sides and bottom: fade into the scene's dark before the painting's edge, so no stretched streaks show
             float side = max(max(-vMapUv.x, vMapUv.x - 1.0), -vMapUv.y);
-            float inEdge = 1.0 - smoothstep(0.0, 0.05, min(min(vMapUv.x, 1.0 - vMapUv.x), vMapUv.y));
+            float inEdge = 1.0 - smoothstep(0.0, 0.05 + 0.25 * uFeather, min(min(vMapUv.x, 1.0 - vMapUv.x), vMapUv.y));
             // the top: the sky, rays and treetops carry on upward, softly blurred, then sink into the dark slowly
             float top = max(vMapUv.y - 1.0, 0.0);
             vec3 soft = vec3(0.0);
@@ -92,7 +93,9 @@ export async function buildPlace(opts) {
             soft /= 7.0;
             diffuseColor.rgb = mix(diffuseColor.rgb, soft, smoothstep(0.0, 0.02, top));
             diffuseColor.rgb = mix(diffuseColor.rgb, uEdge, smoothstep(0.03, 0.22, top) * 0.8);
-            diffuseColor.rgb = mix(diffuseColor.rgb, uEdge, max(smoothstep(0.0, 0.012, side), pow(inEdge, 1.5) * 0.95));`);
+            diffuseColor.rgb = mix(diffuseColor.rgb, uEdge, max(smoothstep(0.0, 0.012, side), pow(inEdge, 1.5) * 0.95));
+            vec2 q = (vMapUv - 0.5) * vec2(2.0, 2.2);
+            diffuseColor.rgb = mix(diffuseColor.rgb, uEdge, uFeather * smoothstep(0.45, 1.25, length(q)));`);
     };
     const plate = new THREE.Mesh(geo, pmat);
     scene.add(plate);
@@ -223,6 +226,7 @@ export async function buildPlace(opts) {
     // on tall phone screens the camera slides over to keep him in view
     const focusX = figure ? Math.max(-Ww / 2 + 1.8, Math.min(Ww / 2 - 1.8, figure.position.x)) : 0;
     return {
+        feather: uFeather,
         focusX, noPhoneFrame: !!opts.noPhoneFrame, shiftX: opts.shiftX || 0,
         scene, plate, figure, mists, glints, gU, C, Hw, Ww, aspect, orbit,
         // fov that covers the screen with the painting from the rest pose

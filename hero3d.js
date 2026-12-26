@@ -743,6 +743,7 @@ function update(dt) {
         const push = SP ? 0 : ss(0, 0.5, subKey ? subP : 0);           // chapter five leans in before the flight
         const arrive = SP ? ss(0.5, 1, subP) : ss(0, FLASH * 2.2, lt), leave = SP ? 0 : ss(1 - FLASH * 1.2, 1, lt);
         camera.fov = P.fovFor(camera.aspect);
+        if (P.feather) P.feather.value = reduce ? 0 : Math.pow(1 - arrive, 0.8);
         const sway = Math.sin(lt * Math.PI);
         // wide screens: some places slide him right, to leave the words their own clear side
         const fx = camera.aspect < 1 ? P.focusX * Math.min(1, (1 - camera.aspect) * 2) : (P.shiftX || 0) * P.Ww * Math.min(1, (camera.aspect - 1) * 2);
@@ -753,7 +754,7 @@ function update(dt) {
         camera.position.set(
             fx + sway * 0.7 + mouse.x * 0.35 + Math.sin(t * 0.15) * 0.08,
             fy + 0.12 * (1 - lt) + mouse.y * 0.18 + Math.sin(t * 0.21) * 0.05,
-            BASE_D + back + 1.0 - lt * (2.0 - tall * 1.2) + (1 - arrive) * 1.4 - leave * 3.5 - push * 4.5
+            BASE_D + back + 1.0 - lt * (2.0 - tall * 1.2) + (1 - arrive) * 1.0 - leave * 3.5 - push * 4.5
         );
         camera.lookAt(fx + sway * 0.25, fy, 0);
         camera.updateProjectionMatrix();
