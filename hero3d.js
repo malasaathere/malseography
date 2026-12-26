@@ -1,6 +1,8 @@
 // Live 3D night-forest hero (sample).
 // A real-time WebGL world: thousands of lit moss, leaf and spore particles with depth of field,
 // drifting mist, a refractive glass malseography mark and a few glowing butterflies.
+// Assets: none downloaded. The moss, grass and fern shapes are generated in this file, so there
+// are no third-party models or licences to credit. Three.js is MIT-licensed.
 import * as THREE from 'three';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
@@ -56,7 +58,7 @@ function noise2(x, z) {
 const ground = (x, z) => -5.2 + noise2(x, z) * 0.9 + Math.max(0, Math.abs(x) - 5) * 0.18 - Math.max(0, z - 4) * 0.1;
 
 // ---------- particles ----------
-const COUNT = mobile ? 26000 : 70000;
+const COUNT = mobile ? 34000 : 95000;
 const pos = new Float32Array(COUNT * 3);
 const col = new Float32Array(COUNT * 3);
 const size = new Float32Array(COUNT);
@@ -67,51 +69,93 @@ const PAL = {
     moss: [[0.16, 0.30, 0.13], [0.30, 0.45, 0.16], [0.44, 0.55, 0.20], [0.20, 0.38, 0.30], [0.55, 0.62, 0.26]],
     leaf: [[0.10, 0.26, 0.20], [0.18, 0.40, 0.33], [0.36, 0.58, 0.50], [0.52, 0.70, 0.62], [0.30, 0.44, 0.18]],
     gold: [[1.0, 0.82, 0.45], [0.95, 0.70, 0.32]],
+    fern: [[0.30, 0.55, 0.32], [0.42, 0.66, 0.36], [0.55, 0.74, 0.40], [0.26, 0.50, 0.42], [0.62, 0.78, 0.48]],
     dew: [[0.75, 0.92, 1.0], [0.62, 0.86, 0.90], [0.95, 1.0, 0.95]]
 };
 const pick = a => a[(rnd() * a.length) | 0];
 
-// clumps of foliage, like bushes and fern masses, around the clearing
-const clumps = [];
-for (let i = 0; i < 26; i++) {
-    const side = i % 2 ? 1 : -1;
-    const x = side * (4.5 + rnd() * 16);
-    const z = -26 + rnd() * 30;
-    clumps.push({ x, z, r: 1.2 + rnd() * 2.6, h: 2.0 + rnd() * 7.0 });
+// ---- plant shapes, built in code: moss cushions, grass tufts and fern fronds ----
+// a stable hash, so each blade and frond keeps its own shape for every particle that samples it
+const hash = (a, b) => { const v = Math.sin(a * 12.9898 + b * 78.233) * 43758.5453; return v - Math.floor(v); };
+const clearing = (x, z) => Math.hypot((x - 0.6) / 4.5, (z + 4.5) / 3.2);   // the open, lit glade under the mark
+
+// moss cushions: soft domes, packed in patches, leaving dark gaps between them
+const cushions = [];
+for (let tries = 0; cushions.length < (mobile ? 520 : 1100) && tries < 20000; tries++) {
+    const x = gauss() * 20, z = -32 + Math.pow(rnd(), 0.75) * 40;
+    if (noise2(x * 1.3 + 3.0, z * 1.3) < -0.6 + rnd() * 0.8) continue;
+    const R = 0.22 + Math.pow(rnd(), 2) * (clearing(x, z) < 1 ? 0.5 : 1.0);
+    cushions.push({ x, z, y: ground(x, z), R, hr: 0.45 + rnd() * 0.45 });
 }
-for (let i = 0; i < 8; i++) clumps.push({ x: gauss() * 6, z: -30 + rnd() * 12, r: 2 + rnd() * 3, h: 2 + rnd() * 4 });
+// grass tufts: thin arching blades, mostly around the glade and between the cushions
+const tufts = [];
+for (let i = 0; i < (mobile ? 70 : 140); i++) {
+    const x = gauss() * 16, z = -28 + Math.pow(rnd(), 0.8) * 34;
+    tufts.push({ x, z, y: ground(x, z), h: 0.8 + rnd() * 1.3, n: 6 + ((rnd() * 10) | 0), id: i });
+}
+// ferns: crowns of arching fronds framing the glade and filling the sides
+const ferns = [];
+for (let i = 0; i < (mobile ? 10 : 16); i++) {
+    const side = i % 2 ? 1 : -1;
+    const x = i < 10 ? side * (2.6 + rnd() * 4.5) : side * (6 + rnd() * 9);
+    const z = i < 10 ? -9 + rnd() * 9 : -20 + rnd() * 14;
+    ferns.push({ x, z, y: ground(x, z), L: 2.4 + rnd() * 1.8, n: 7 + ((rnd() * 3) | 0), rot: rnd() * 6.28, id: i });
+}
 
 for (let i = 0; i < COUNT; i++) {
     const r = rnd();
-    let x, y, z, c, s, k;
-    if (r < 0.52) {
-        // moss and low growth over rolling ground, denser near the clearing
-        // moss grows in patches with dark gaps between them
-        do { x = gauss() * 22; z = -34 + Math.pow(rnd(), 0.7) * 42; } while (noise2(x * 1.7 + 3.0, z * 1.7) < -0.2 + rnd() * 0.9);
-        y = ground(x, z) + Math.pow(rnd(), 3) * 1.4;
-        const lump = Math.max(0, noise2(x * 2.1, z * 2.1)) * 0.5;
-        y += lump;
-        c = pick(PAL.moss); s = 0.035 + rnd() * 0.06; k = 0;
-    } else if (r < 0.86) {
-        // foliage clumps
-        const cl = clumps[(rnd() * clumps.length) | 0];
-        const a = rnd() * Math.PI * 2, u = Math.pow(rnd(), 0.55);
-        x = cl.x + Math.cos(a) * cl.r * u; z = cl.z + Math.sin(a) * cl.r * u * 0.8;
-        y = ground(cl.x, cl.z) + Math.pow(rnd(), 0.8) * cl.h * (1.1 - u * 0.6);
-        c = pick(PAL.leaf); s = 0.04 + rnd() * 0.08; k = 1;
-    } else if (r < 0.925) {
+    let x, y, z, c, s, k, lit = 1;
+    if (r < 0.42) {
+        // moss: points on the skin of a cushion, lighter on top, in shade low on the sides
+        const m = cushions[(rnd() * cushions.length) | 0];
+        const az = rnd() * 6.283, up = Math.sqrt(rnd());
+        const ring = Math.sqrt(1 - up * up), d = 0.92 + rnd() * 0.08;
+        x = m.x + Math.cos(az) * ring * m.R * d; z = m.z + Math.sin(az) * ring * m.R * d;
+        y = m.y + up * m.R * m.hr * d;
+        c = pick(PAL.moss); s = 0.022 + rnd() * 0.03; k = 0; lit = 0.35 + 0.75 * up;
+    } else if (r < 0.6) {
+        // grass: along a blade that rises and arches over
+        const tf = tufts[(rnd() * tufts.length) | 0];
+        const b = (rnd() * tf.n) | 0;
+        const ang = hash(tf.id, b) * 6.283, lean = 0.25 + hash(b, tf.id) * 0.7, hb = tf.h * (0.55 + hash(tf.id + 7, b) * 0.6);
+        const bx = tf.x + Math.cos(ang * 1.7) * 0.14, bz = tf.z + Math.sin(ang * 1.7) * 0.14;
+        const t = Math.pow(rnd(), 0.8);
+        x = bx + Math.cos(ang) * lean * hb * t * t; z = bz + Math.sin(ang) * lean * hb * t * t;
+        y = tf.y + hb * (t - 0.35 * lean * t * t);
+        c = pick(PAL.leaf); s = (0.026 - t * 0.016) + rnd() * 0.008; k = 1; lit = 0.45 + 0.7 * t;
+    } else if (r < 0.93) {
+        // ferns: a rachis arching out of the crown, with leaflets that shrink toward the tip
+        const f = ferns[(rnd() * ferns.length) | 0];
+        const fr = (rnd() * f.n) | 0;
+        const az = f.rot + fr / f.n * 6.283 + (hash(f.id, fr) - 0.5) * 0.5;
+        const L = f.L * (0.75 + hash(fr, f.id) * 0.4), rise = 0.75 + hash(f.id + 3, fr) * 0.4;
+        const u = Math.pow(rnd(), 0.85);
+        const dx = Math.cos(az), dz = Math.sin(az);
+        const rx = f.x + dx * L * u, rz = f.z + dz * L * u, ry = f.y + L * (rise * u - 0.95 * u * u);
+        if (rnd() < 0.14) { x = rx; y = ry; z = rz; s = 0.02 + rnd() * 0.01; lit = 0.6; }
+        else {
+            const side = rnd() < 0.5 ? -1 : 1, v = rnd();
+            const pl = 0.3 * L * Math.pow(1 - u, 0.7) * Math.min(1, u * 5);
+            const px = -dz * side, pz = dx * side;
+            x = rx + (px * 0.9 + dx * 0.35) * pl * v; z = rz + (pz * 0.9 + dz * 0.35) * pl * v;
+            y = ry - 0.25 * pl * v * v;
+            s = 0.024 + rnd() * 0.02; lit = 0.55 + 0.55 * (1 - v) * (1 - u * 0.5);
+        }
+        c = pick(PAL.fern); k = 1; lit = 0.5 + lit * 0.7;
+    } else if (r < 0.975) {
         // spores and dust drifting in the air
         x = gauss() * 20; y = -4 + rnd() * 14; z = -30 + rnd() * 40;
-        c = rnd() < 0.3 ? pick(PAL.gold) : pick(PAL.dew); s = 0.015 + rnd() * 0.03; k = 2;
+        c = rnd() < 0.3 ? pick(PAL.gold) : pick(PAL.dew); s = 0.014 + rnd() * 0.026; k = 2;
     } else {
-        // dew glints sitting on the moss and leaves
-        x = gauss() * 16; z = -26 + rnd() * 32;
-        y = ground(x, z) + rnd() * 2.5;
-        c = pick(PAL.dew); s = 0.03 + rnd() * 0.05; k = 3;
+        // dew glints sitting on the moss
+        const m = cushions[(rnd() * cushions.length) | 0];
+        const az = rnd() * 6.283, up = 0.4 + rnd() * 0.6, ring = Math.sqrt(1 - up * up);
+        x = m.x + Math.cos(az) * ring * m.R; z = m.z + Math.sin(az) * ring * m.R; y = m.y + up * m.R * m.hr + 0.02;
+        c = pick(PAL.dew).map(v => v * 0.7); s = 0.015 + rnd() * 0.022; k = 3;
     }
     // patches of light and shadow across the forest floor
     const patch = Math.min(1, Math.max(0, (noise2(x * 0.9 - 5.0, z * 0.9 + 2.0) + 1.2) / 2.6));
-    const v = (0.45 + rnd() * 0.55) * (k < 2 ? 0.25 + 0.95 * patch * patch : 1);
+    const v = (0.55 + rnd() * 0.45) * (k === 0 ? (0.3 + 0.9 * patch * patch) * lit : k === 1 ? (0.6 + 0.5 * patch) * lit : 1);
     pos.set([x, y, z], i * 3); col.set([c[0] * v, c[1] * v, c[2] * v], i * 3);
     size[i] = s; kind[i] = k; phase[i] = rnd() * 6.283;
 }
@@ -230,15 +274,13 @@ function fbmCanvas(sz, soft) {
     const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace;
     return t;
 }
-const mistTex = fbmCanvas(mobile ? 128 : 192, 1.6);
+const mistTex = fbmCanvas(mobile ? 128 : 192, 0.9);
 const mists = [];
-const mistDefs = [
-    { x: -4, y: -3.4, z: -6, w: 22, h: 7, c: 0x5f9aa0, o: 0.12 },
-    { x: 6, y: -3.8, z: -10, w: 26, h: 8, c: 0x4d8a8c, o: 0.1 },
-    { x: 0, y: -4.2, z: -3, w: 16, h: 5, c: 0xa7d9e0, o: 0.16 },
-    { x: -9, y: -2, z: -16, w: 30, h: 12, c: 0x3c6f70, o: 0.09 },
-    { x: 3, y: -4.6, z: 4, w: 18, h: 4, c: 0x8fc4c4, o: 0.1 }
-];
+const mistDefs = [];
+for (let i = 0; i < (mobile ? 7 : 12); i++) {
+    mistDefs.push({ x: (rnd() - 0.5) * 18, y: -4.6 + rnd() * 2.2, z: 5 - i * 3.2, w: 18 + rnd() * 16, h: 4 + rnd() * 5,
+        c: [0x6fa9ad, 0x4f8d8f, 0x9fd3d6, 0x3e7476][i % 4], o: 0.045 + rnd() * 0.04 });
+}
 mistDefs.forEach((m, i) => {
     const mesh = new THREE.Mesh(new THREE.PlaneGeometry(m.w, m.h),
         new THREE.MeshBasicMaterial({ map: mistTex, color: m.c, transparent: true, opacity: m.o, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false }));
