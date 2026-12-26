@@ -261,15 +261,65 @@
         </section>
 
         <!-- 5. PROJECT SHOWCASE SECTION (ALL WORKS / CASE STUDIES) -->
-        <section class="projects-section" id="projects">
+        <section class="projects-section showcase" id="projects">
             <div class="container">
-                <div class="section-header-center">
-                    <h2 class="section-title font-syne text-center">SELECTED WORK</h2>
-                    <p class="section-desc text-center">Explore my work through four creative disciplines.</p>
+                <!-- A. Fanned carousel -->
+                <div class="sc-head">
+                    <span class="sc-kicker" id="sc-kicker"></span>
+                    <h2 class="sc-title" id="sc-title"></h2>
+                    <p class="sc-intro" id="sc-intro"></p>
+                    <a href="#work-grid" class="pill-btn pill-btn-light sc-more">
+                        <span>See all projects</span>
+                        <i data-lucide="arrow-down-right"></i>
+                    </a>
+                </div>
+            </div>
+
+            <div class="fan" id="fan" aria-label="Project images">
+                <div class="fan-track" id="fan-track"></div>
+            </div>
+
+            <div class="container">
+                <ol class="fan-steps" id="fan-steps"></ol>
+
+                <!-- B. Banner -->
+                <div class="proj-banner">
+                    <img class="proj-banner-img" id="proj-banner-img" src="" alt="" loading="lazy">
+                    <div class="proj-banner-text">
+                        <span class="sc-kicker">Selected work</span>
+                        <h2 class="proj-banner-title">Projects</h2>
+                    </div>
+                    <p class="proj-banner-aside" id="proj-banner-aside"></p>
                 </div>
 
-                <!-- Category-based portfolio links (Populated by app.js) -->
-                <div class="projects-grid" id="projects-container"></div>
+                <div class="proj-lead">
+                    <div>
+                        <span class="sc-kicker">Selected work</span>
+                        <h3 class="proj-lead-title" id="proj-lead-title"></h3>
+                    </div>
+                    <div>
+                        <p class="proj-lead-text" id="proj-lead-text"></p>
+                        <a href="#contact" class="pill-btn pill-btn-accent">
+                            <span>Let's work together</span>
+                            <i data-lucide="arrow-right"></i>
+                        </a>
+                    </div>
+                </div>
+
+                <!-- C. Two-column project cards (Populated by app.js) -->
+                <div class="work-grid" id="projects-container"></div>
+
+                <!-- D. Latest projects list -->
+                <div class="latest">
+                    <div class="latest-head">
+                        <div>
+                            <span class="sc-kicker">Recent work</span>
+                            <h3 class="latest-title">Latest projects &amp; collaborations</h3>
+                        </div>
+                        <p class="latest-intro" id="latest-intro"></p>
+                    </div>
+                    <ul class="latest-list" id="latest-list"></ul>
+                </div>
             </div>
         </section>
 

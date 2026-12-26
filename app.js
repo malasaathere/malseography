@@ -289,19 +289,19 @@ function initApp() {
         if (!projectsContainer) return;
         const list = PORTFOLIO_DATA.portfolioCategories || [];
         projectsContainer.innerHTML = list.map(p => `
-            <article class="project-card category-card">
-                <div class="project-image-box"><img src="${p.image}" alt="${p.title}" class="project-image" loading="lazy"
-                    style="object-position:${p.imagePositionX ?? 50}% ${p.imagePositionY ?? 50}%;--image-scale:${p.imageZoom ?? 1}"></div>
-                <div class="project-info">
-                    <div class="project-meta">${p.tags.map(t => `<span class="project-tag">${t}</span>`).join('')}</div>
-                    <h3 class="project-card-title font-syne">${p.title}</h3>
-                    <p class="project-card-desc">${p.description}</p>
+            <article class="work-card">
+                <div class="work-card-media"><img src="${p.image}" alt="${p.title}" loading="lazy"
+                    style="object-position:${p.imagePositionX ?? 50}% ${p.imagePositionY ?? 50}%"></div>
+                <h3 class="work-card-title">${p.title}</h3>
+                <p class="work-card-desc">${p.description}</p>
+                <div class="work-card-foot">
                     ${p.link
-                        ? `<a class="portfolio-link-btn font-syne" href="${p.link}" target="_blank" rel="noopener noreferrer">${p.linkLabel}<span aria-hidden="true">↗</span></a>`
-                        : `<span class="portfolio-link-btn is-disabled font-syne">${p.linkLabel}</span>`}
+                        ? `<a class="work-view" href="${p.link}" target="_blank" rel="noopener noreferrer">View<span class="work-view-dot"><i data-lucide="arrow-up-right"></i></span></a>`
+                        : `<span class="work-view is-disabled">Coming soon</span>`}
+                    <span class="work-card-tags">${p.tags.slice(0, 2).join(' · ')}</span>
                 </div>
             </article>`).join('');
-        gsap.fromTo(".project-card", { opacity: 0, y: 30 }, { opacity: 1, y: 0, duration: 0.6, stagger: 0.1, ease: "power2.out" });
+        if (window.lucide) window.lucide.createIcons();
     }
     renderProjects();
 
@@ -328,6 +328,83 @@ function initApp() {
     if (modalClose) modalClose.addEventListener("click", closeModal);
     if (modal) modal.addEventListener("click", e => { if (e.target === modal) closeModal(); });
     document.addEventListener("keydown", e => { if (e.key === "Escape" && modal?.classList.contains("active")) closeModal(); });
+
+    // --- 6.2 PROJECT SHOWCASE (carousel, banner, latest list) ---
+    (function initShowcase() {
+        const sc = PORTFOLIO_DATA.showcase;
+        if (!sc) return;
+        const setText = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v || ""; };
+        setText("sc-kicker", sc.kicker); setText("sc-title", sc.title); setText("sc-intro", sc.intro);
+        setText("proj-banner-aside", sc.bannerAside); setText("proj-lead-title", sc.leadTitle);
+        setText("proj-lead-text", sc.leadText); setText("latest-intro", sc.latestIntro);
+        const banner = document.getElementById("proj-banner-img");
+        if (banner && sc.bannerImage) banner.src = sc.bannerImage;
+
+        const steps = document.getElementById("fan-steps");
+        if (steps) steps.innerHTML = (sc.steps || []).map((t, i) =>
+            `<li><span class="fan-step-num">#${String(i + 1).padStart(2, "0")}</span>${t}</li>`).join("");
+
+        const latest = document.getElementById("latest-list");
+        if (latest) latest.innerHTML = (sc.latest || []).map(p => {
+            const inner = `
+                <span class="latest-cat">${p.category}</span>
+                <span class="latest-name">${p.title}</span>
+                <span class="latest-desc">${p.description}</span>
+                ${p.year ? `<span class="latest-year">${p.year}</span>` : ""}
+                ${p.url ? `<span class="latest-arrow" aria-hidden="true"><i data-lucide="arrow-up-right"></i></span>` : ""}`;
+            return p.url
+                ? `<li><a class="latest-item" href="${p.url}" target="_blank" rel="noopener noreferrer">${inner}</a></li>`
+                : `<li><div class="latest-item">${inner}</div></li>`;
+        }).join("");
+        if (window.lucide) window.lucide.createIcons();
+
+        // Curved, endlessly drifting carousel. Cards bend away from the centre like a curved screen.
+        const fan = document.getElementById("fan");
+        const track = document.getElementById("fan-track");
+        const items = sc.carousel || [];
+        if (!fan || !track || !items.length) return;
+        const loop = items.concat(items, items);
+        track.innerHTML = loop.map((it, i) => `
+            <figure class="fan-card"${i >= items.length && i < items.length * 2 ? "" : ' aria-hidden="true"'}>
+                <img src="${it.image}" alt="${i >= items.length && i < items.length * 2 ? it.label : ""}" loading="lazy">
+            </figure>`).join("");
+        const cards = Array.from(track.children);
+        const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        let offset = 0, vel = reduce ? 0 : 0.35, dragging = false, lastX = 0, setW = 0, visible = true;
+
+        const measure = () => {
+            const first = cards[0], gap = parseFloat(getComputedStyle(track).columnGap) || 0;
+            setW = (first.offsetWidth + gap) * items.length;
+            if (!offset) offset = setW;
+        };
+        const layout = () => {
+            if (offset < setW * 0.5) offset += setW;
+            if (offset > setW * 1.5) offset -= setW;
+            track.style.transform = `translate3d(${-offset}px,0,0)`;
+            const mid = fan.clientWidth / 2, fr = fan.getBoundingClientRect().left;
+            cards.forEach(c => {
+                const r = c.getBoundingClientRect();
+                const d = Math.max(-1.4, Math.min(1.4, (r.left - fr + r.width / 2 - mid) / mid));
+                c.style.transform = `rotateY(${d * -28}deg) translateZ(${Math.abs(d) * -90}px) scale(${1 - Math.abs(d) * 0.08})`;
+                c.style.opacity = String(1 - Math.max(0, Math.abs(d) - 0.9) * 1.6);
+            });
+        };
+        const tick = () => {
+            if (visible && !dragging) offset += vel;
+            if (visible) layout();
+            requestAnimationFrame(tick);
+        };
+        fan.addEventListener("pointerdown", e => { dragging = true; lastX = e.clientX; fan.setPointerCapture(e.pointerId); fan.classList.add("is-dragging"); });
+        fan.addEventListener("pointermove", e => { if (!dragging) return; offset -= e.clientX - lastX; lastX = e.clientX; });
+        const stop = () => { dragging = false; fan.classList.remove("is-dragging"); };
+        fan.addEventListener("pointerup", stop); fan.addEventListener("pointercancel", stop);
+        fan.addEventListener("mouseenter", () => { if (!reduce) vel = 0.1; });
+        fan.addEventListener("mouseleave", () => { if (!reduce) vel = 0.35; });
+        if ("IntersectionObserver" in window) new IntersectionObserver(([e]) => { visible = e.isIntersecting; }).observe(fan);
+        window.addEventListener("resize", () => { offset = 0; measure(); });
+        const start = () => { measure(); layout(); requestAnimationFrame(tick); };
+        if (document.readyState === "complete") start(); else window.addEventListener("load", start);
+    })();
 
     // --- 6.5 CODE & REPOSITORIES ---
     const reposContainer = document.getElementById("repos-container");
