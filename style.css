@@ -4908,3 +4908,9 @@ body {
     .scene-interests .scene-copy { top: 26%; width: min(40%, 52rem); }
     .scene-interests .scene-copy .section-title { font-size: clamp(4.4rem, 5vw, 7.2rem) !important; white-space: nowrap; }
 }
+.scene-experience .scene-img { object-position: 40% 50%; }
+@media (min-width: 701px) {
+    .scene-experience .scene-copy { top: 40%; width: min(40%, 52rem); }
+    .scene-experience .scene-copy .section-title { font-size: clamp(4.4rem, 5.2vw, 7.6rem) !important; }
+}
+@media (max-width: 700px) { .scene-experience .scene-img { object-position: 18% 50%; } }
