@@ -11,6 +11,9 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { buildPlace, BASE_D } from './journey-places.js';
 import { bindOrbitInput } from './works-orbit.js';
 import { buildLake } from './lake-place.js';
+// the way in: the code has arrived; the first world's pictures fill the rest of the line as they load
+window.__plSet?.(0.22);
+THREE.DefaultLoadingManager.onProgress = (url, loaded, total) => window.__plSet?.(0.22 + 0.7 * loaded / Math.max(total, 8));
 
 const host = document.getElementById('world-gl');
 const stillImg = document.getElementById('world-still');
@@ -618,6 +621,7 @@ function canScrollInside(el, dir) {
 let wAcc = 0, wLast = 0, wUsed = false, wPrev = 0, wPeak = 0, wFell = false, wRise = 0, wLow = 0;
 window.addEventListener('wheel', e => {
     if (e.ctrlKey) return;
+    if (document.getElementById('preload') && !document.documentElement.classList.contains('preloaded')) { e.preventDefault(); return; }   // still at the door
     if (Math.abs(e.deltaX) > Math.abs(e.deltaY)) { if (!openUI()) e.preventDefault(); return; }   // sideways: no half-scroll of the page
     if (subKey && !document.documentElement.classList.contains('in-sub')) { e.preventDefault(); return; }   // flying back out: wait for it
     if (openUI()) return;
@@ -841,6 +845,7 @@ if (reduce) {
     }).observe(host);
 }
 document.documentElement.classList.add('world-ready');
+window.__plDone?.();
 if (stillImg) stillImg.setAttribute('aria-hidden', 'true');
 
 // debug hook for screenshots: advance the world without the clock
