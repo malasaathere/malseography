@@ -16,35 +16,56 @@
     </script>
 </head>
 <body>
+    <a class="skip" href="#world">Skip to the world</a>
     <header class="lab-nav">
-        <a class="lab-brand" href="index.html" aria-label="Malseography home">
+        <a class="lab-brand" href="#forest" aria-label="Malseography, back to the start">
             <img src="assets/images/logo.png" alt="" width="28" height="28">
             <span>Malseography</span>
         </a>
-        <nav class="lab-links" aria-label="Main">
-            <a href="index.html#works">Work</a>
+        <nav class="lab-links" aria-label="Places">
+            <a href="#forest">Forest</a>
             <span class="lab-rule" aria-hidden="true"></span>
-            <a href="index.html#about">About</a>
+            <a href="#world">The world</a>
             <span class="lab-rule" aria-hidden="true"></span>
             <a href="index.html#contact">Contact</a>
         </nav>
     </header>
 
-    <section class="lab-hero" id="hero">
-        <div class="lab-stage">
-            <div class="world" id="world" aria-hidden="true"></div>
-            <img class="world-still" id="world-still" src="assets/images/scene-hero.webp" alt="">
-            <div class="lab-copy">
-                <p class="lab-name">Maleesha Rajasooriya</p>
-                <h1 class="lab-title">Obsessed with the <em>process.</em></h1>
+    <div class="world" id="world-canvas" aria-hidden="true">
+        <div id="world-gl"></div>
+        <img class="world-still" id="world-still" src="assets/images/scene-hero.webp" alt="">
+        <div class="flash" id="flash"></div>
+    </div>
+
+    <main>
+        <section class="stage stage-forest" id="forest" data-stage>
+            <div class="stage-copy">
+                <div class="lab-copy">
+                    <p class="lab-name">Maleesha Rajasooriya</p>
+                    <h1 class="lab-title">Obsessed with the <em>process.</em></h1>
+                </div>
+                <p class="lab-role">Design, motion and visual storytelling,<br>backed by secure, well-built software.</p>
+                <div class="lab-scroll" aria-hidden="true"><span>Scroll to enter</span><i></i></div>
             </div>
-            <p class="lab-role">Design, motion and visual storytelling,<br>backed by secure, well-built software.</p>
-            <div class="lab-scroll" aria-hidden="true"><span>Scroll</span><i></i></div>
-        </div>
-    </section>
+        </section>
+
+        <section class="stage stage-place" id="world" data-stage aria-labelledby="world-title">
+            <div class="stage-copy">
+                <div class="place-copy">
+                    <p class="place-kicker">Step into Maleesha's universe</p>
+                    <h2 class="place-title" id="world-title">Where ideas <em>take flight.</em></h2>
+                    <p class="place-text">Design, motion and visual storytelling, backed by secure, well-built software. <em>Destined for the progress.</em></p>
+                    <details class="place-more">
+                        <summary>More about this world</summary>
+                        <p>Every place on this journey is a chapter of my work: the stories behind it, the skills it took, and the projects that came out of it. Keep scrolling to walk through them.</p>
+                    </details>
+                </div>
+            </div>
+        </section>
+    </main>
 
     <section class="lab-after">
-        <p>This is a sample of the new live hero. The rest of the site continues below it.</p>
+        <p>The rest of the journey is on its way: Story, Expertise, Interests, Experience, Projects, Recent work and Contact.</p>
         <a href="index.html">Open the current site</a>
     </section>
 

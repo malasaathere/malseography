@@ -8,8 +8,9 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { buildPlace, BASE_D } from './journey-places.js';
 
-const host = document.getElementById('world');
+const host = document.getElementById('world-gl');
 const stillImg = document.getElementById('world-still');
 const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 const mobile = Math.min(window.innerWidth, window.innerHeight) < 700 || /Mobi|Android/i.test(navigator.userAgent);
@@ -390,21 +391,31 @@ const bloom = new UnrealBloomPass(new THREE.Vector2(1, 1), mobile ? 0.45 : 0.6, 
 composer.addPass(bloom);
 composer.addPass(new OutputPass());
 
+// ---------- the places after the forest ----------
+const PLACES = [
+    { id: 'world', plate: 'assets/journey/hero-plate.webp', depth: 'assets/journey/hero-depth.png', figure: 'assets/journey/hero-figure.webp',
+      size: [1672, 941], figBox: [740, 530, 930, 890], feet: [850, 884], rimDir: [-0.014, -0.004], depthScale: 0.3, bg: 0x08231f }
+];
+const places = await Promise.all(PLACES.map(p => buildPlace({ ...p, mobile })));
+const renderPass = composer.passes[0];
+const flashEl = document.getElementById('flash');
+const stages = [...document.querySelectorAll('[data-stage]')];
+
 // ---------- layout ----------
+let VW = 1, VH = 1;
 function resize() {
     const w = host.clientWidth, h = host.clientHeight;
+    VW = w; VH = h;
     renderer.setSize(w, h, false);
     composer.setSize(w, h);
     camera.aspect = w / h;
-    camera.fov = w / h < 0.8 ? 60 : 42;
-    camera.updateProjectionMatrix();
-    U.uScale.value = h * renderer.getPixelRatio() * 0.5 / Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
     // portrait screens: come closer so the mark keeps its presence
     CAM_BASE.z = w / h < 0.8 ? 10.5 : 15;
     mark.scale.setScalar(w / h < 0.8 ? 0.95 : 1);
 }
+const scaleFor = fov => VH * renderer.getPixelRatio() * 0.5 / Math.tan(THREE.MathUtils.degToRad(fov / 2));
 resize();
-window.addEventListener('resize', resize, { passive: true });
+window.addEventListener('resize', () => { resize(); onScroll(); if (reduce) renderStill(); }, { passive: true });
 
 // ---------- interaction ----------
 const mouse = new THREE.Vector2(0, 0), mouseT = new THREE.Vector2(0, 0);
@@ -415,53 +426,96 @@ window.addEventListener('pointermove', e => {
     pullT = 1;
 }, { passive: true });
 document.addEventListener('pointerleave', () => { pullT = 0; });
-let scrollP = 0;
-const section = document.getElementById('hero');
+
+// G is the journey position: stage index plus how far through that stage the page has scrolled
+let G = 0;
 function onScroll() {
-    const r = section.getBoundingClientRect();
-    scrollP = Math.min(1, Math.max(0, -r.top / Math.max(1, r.height - window.innerHeight)));
-    document.documentElement.style.setProperty('--hero-p', scrollP.toFixed(3));
+    let g = 0;
+    stages.forEach((el, i) => {
+        const r = el.getBoundingClientRect();
+        const local = Math.min(1, Math.max(0, -r.top / r.height));
+        el.style.setProperty('--t', local.toFixed(3));
+        if (r.top <= 1) g = i + local;
+    });
+    G = g;
+    document.documentElement.style.setProperty('--hero-p', Math.min(1, G * 1.6).toFixed(3));
 }
 window.addEventListener('scroll', onScroll, { passive: true });
 onScroll();
 
 // ---------- loop ----------
-let t = 0, last = 0, visible = true, sp = 0;
+const FLASH = 0.07;                 // half-width of the pass of light between places, in stages
+let t = 0, last = 0, visible = true, gs = 0;
+const ss = (a, b, v) => { const x = Math.min(1, Math.max(0, (v - a) / (b - a))); return x * x * (3 - 2 * x); };
 function update(dt) {
     t += dt;
     U.uTime.value = t;
     mouse.lerp(mouseT, Math.min(1, dt * 4));
     U.uPull.value += (pullT - U.uPull.value) * Math.min(1, dt * 2);
-    sp += (scrollP - sp) * Math.min(1, dt * 3);
+    gs += (G - gs) * (reduce ? 1 : Math.min(1, dt * 3.2));
 
-    // the camera drifts, and travels into the forest as you scroll
-    camera.position.set(
-        CAM_BASE.x + Math.sin(t * 0.13) * 0.6 + mouse.x * 0.7,
-        CAM_BASE.y + Math.sin(t * 0.17) * 0.25 + mouse.y * 0.35 - sp * 1.6,
-        CAM_BASE.z - sp * 12.5
-    );
-    camera.lookAt(LOOK.x + mouse.x * 0.3, LOOK.y - sp * 1.2, LOOK.z - sp * 6);
-    U.uFocus.value = camera.position.distanceTo(mark.position) * (1 - sp * 0.2);
+    // the pass of light at each boundary between stages
+    let flash = 0;
+    for (let k = 1; k < stages.length; k++) flash = Math.max(flash, 1 - Math.abs(gs - k) / FLASH);
+    flash = reduce ? 0 : Math.max(0, flash);
+    if (flashEl) flashEl.style.opacity = Math.pow(flash, 1.4).toFixed(3);
 
-    ray.setFromCamera(mouse, camera);
-    plane.constant = -mark.position.z;
-    if (ray.ray.intersectPlane(plane, hit)) U.uMouse.value.copy(hit);
+    const idx = Math.min(stages.length - 1, Math.floor(gs));
+    if (idx === 0) {
+        // the forest: drift, then travel in and straight through the glass mark
+        renderer.toneMapping = THREE.ACESFilmicToneMapping;
+        renderPass.scene = scene;
+        const sp = gs;
+        const e = ss(0.45, 1.0, sp);
+        camera.fov = camera.aspect < 0.8 ? 60 : 42;
+        camera.position.set(
+            (CAM_BASE.x + Math.sin(t * 0.13) * 0.6 + mouse.x * 0.7) * (1 - e),
+            CAM_BASE.y + Math.sin(t * 0.17) * 0.25 * (1 - e) + mouse.y * 0.35 * (1 - e) - ss(0, 0.5, sp) * 1.2 + (mark.position.y + 1.2) * e,
+            CAM_BASE.z - Math.pow(sp, 1.35) * (CAM_BASE.z + 2.5)
+        );
+        camera.lookAt((LOOK.x + mouse.x * 0.3) * (1 - e), LOOK.y * (1 - e) + mark.position.y * e, -30 * e + LOOK.z * (1 - e));
+        camera.updateProjectionMatrix();
+        U.uScale.value = scaleFor(camera.fov);
+        U.uFocus.value = Math.max(2, camera.position.distanceTo(mark.position));
 
-    mark.rotation.y = Math.sin(t * 0.35) * 0.22 + mouse.x * 0.3;
-    mark.rotation.x = Math.sin(t * 0.27) * 0.08 - mouse.y * 0.15;
-    mark.position.y = 0.2 + Math.sin(t * 0.6) * 0.12;
+        ray.setFromCamera(mouse, camera);
+        plane.constant = -mark.position.z;
+        if (ray.ray.intersectPlane(plane, hit)) U.uMouse.value.copy(hit);
 
-    mists.forEach(m => { m.position.x = m.userData.x + Math.sin(t * 0.05 + m.userData.ph) * 2.2; m.material.opacity = m.userData.o * (0.8 + 0.2 * Math.sin(t * 0.2 + m.userData.ph)); m.quaternion.copy(camera.quaternion); });
-    shafts.forEach(s => { s.material.opacity = s.userData.o * (0.7 + 0.3 * Math.sin(t * 0.3 + s.userData.ph)); });
-    halo.quaternion.copy(camera.quaternion);
+        mark.rotation.y = (Math.sin(t * 0.35) * 0.22 + mouse.x * 0.3) * (1 - e);
+        mark.rotation.x = (Math.sin(t * 0.27) * 0.08 - mouse.y * 0.15) * (1 - e);
+        mark.position.y = 0.2 + Math.sin(t * 0.6) * 0.12 * (1 - e);
 
-    flies.forEach(b => {
-        const u = b.userData, a = t * u.sp + u.ph;
-        b.position.set(Math.cos(a) * u.r * 1.3, u.y + Math.sin(a * 2.0) * 0.6, Math.sin(a) * u.r * 0.8 + 0.5);
-        const flap = Math.sin(t * 9 + u.ph * 3) * 0.9;
-        u.L.rotation.y = flap; u.R.rotation.y = -flap;
-        b.rotation.y = -a + Math.PI / 2;
-    });
+        mists.forEach(m => { m.position.x = m.userData.x + Math.sin(t * 0.05 + m.userData.ph) * 2.2; m.material.opacity = m.userData.o * (0.8 + 0.2 * Math.sin(t * 0.2 + m.userData.ph)); m.quaternion.copy(camera.quaternion); });
+        shafts.forEach(s => { s.material.opacity = s.userData.o * (0.7 + 0.3 * Math.sin(t * 0.3 + s.userData.ph)); });
+        halo.quaternion.copy(camera.quaternion);
+        flies.forEach(b => {
+            const u = b.userData, a = t * u.sp + u.ph;
+            b.position.set(Math.cos(a) * u.r * 1.3, u.y + Math.sin(a * 2.0) * 0.6, Math.sin(a) * u.r * 0.8 + 0.5);
+            const flap = Math.sin(t * 9 + u.ph * 3) * 0.9;
+            u.L.rotation.y = flap; u.R.rotation.y = -flap;
+            b.rotation.y = -a + Math.PI / 2;
+        });
+    } else {
+        // a place: arrive out of the light, drift slowly through the layered painting, then on into the next
+        const P = places[idx - 1];
+        renderer.toneMapping = THREE.NoToneMapping;
+        renderPass.scene = P.scene;
+        const lt = gs - idx;
+        const arrive = ss(0, FLASH * 2.2, lt), leave = ss(1 - FLASH * 1.2, 1, lt);
+        camera.fov = P.fovFor(camera.aspect);
+        const sway = Math.sin(lt * Math.PI);
+        camera.position.set(
+            sway * 0.7 + mouse.x * 0.35 + Math.sin(t * 0.15) * 0.08,
+            0.12 * (1 - lt) + mouse.y * 0.18 + Math.sin(t * 0.21) * 0.05,
+            BASE_D + 1.0 - lt * 2.0 + (1 - arrive) * 1.4 - leave * 3.5
+        );
+        camera.lookAt(sway * 0.25, 0, 0);
+        camera.updateProjectionMatrix();
+        P.gU.uScale.value = scaleFor(camera.fov);
+        P.gU.uFocus.value = BASE_D - 0.6;
+        P.update(t);
+    }
 }
 function frame(now) {
     if (!visible) return;
@@ -471,9 +525,17 @@ function frame(now) {
     composer.render();
     requestAnimationFrame(frame);
 }
-if (reduce) {
-    update(0.016); update(3);
+// reduced motion: no flight and no flashes; each stage is shown still, at its rest pose
+function renderStill() {
+    const i = Math.min(stages.length - 1, Math.round(G - 0.2));
+    G = i === 0 ? 0 : i + 0.5;
+    gs = G; update(0.016);
     composer.render();
+}
+if (reduce) {
+    update(3); renderStill();
+    let raf = 0;
+    window.addEventListener('scroll', () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(() => { onScroll(); renderStill(); }); }, { passive: true });
 } else {
     new IntersectionObserver(([e]) => {
         visible = e.isIntersecting;
@@ -483,5 +545,5 @@ if (reduce) {
 document.documentElement.classList.add('world-ready');
 if (stillImg) stillImg.setAttribute('aria-hidden', 'true');
 
-// debug hook for screenshots: window.__heroStep(seconds) advances the world without the clock
-window.__heroStep = s => { visible = false; for (let i = 0; i < Math.round(s * 30); i++) update(1 / 30); composer.render(); };
+// debug hook for screenshots: advance the world without the clock
+window.__heroStep = s => { visible = false; onScroll(); for (let i = 0; i < Math.round(s * 30); i++) update(1 / 30); gs = G; update(1 / 30); composer.render(); };

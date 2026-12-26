@@ -18,17 +18,26 @@ a { color: inherit; text-decoration: none; }
 .lab-links a:hover, .lab-links a:focus-visible { opacity: 1; }
 .lab-rule { width: 28px; height: 1px; background: rgba(232, 241, 238, 0.35); }
 
-.lab-hero { position: relative; height: 240vh; }
-.lab-stage { position: sticky; top: 0; height: 100vh; height: 100svh; overflow: hidden; }
-.world { position: absolute; inset: 0; }
+.world { position: fixed; inset: 0; z-index: 0; }
+#world-gl { position: absolute; inset: 0; }
 .world canvas { display: block; width: 100%; height: 100%; }
+.world::after { content: ''; position: absolute; inset: auto 0 0 0; height: 40%; pointer-events: none; background: linear-gradient(to top, rgba(4, 11, 12, 0.6), transparent); }
+.flash { position: absolute; inset: 0; opacity: 0; pointer-events: none; z-index: 2;
+    background: radial-gradient(circle at 50% 45%, rgba(240, 255, 250, 1) 0%, rgba(160, 230, 215, 0.95) 35%, rgba(40, 110, 100, 0.9) 75%, rgba(6, 30, 28, 0.95) 100%); }
+main { position: relative; z-index: 3; }
+.stage { position: relative; }
+.stage-forest { height: 300vh; }
+.stage-place { height: 280vh; }
+.stage-copy { position: sticky; top: 0; height: 100vh; height: 100svh; overflow: hidden; }
+.skip { position: absolute; left: 16px; top: -60px; z-index: 20; padding: 10px 14px; background: #0b1f1c; color: #f2d49a; }
+.skip:focus { top: 16px; }
 .world-still { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; pointer-events: none; }
 .no-webgl .world-still { opacity: 1; }
 
 .lab-copy {
     position: absolute; left: clamp(20px, 4vw, 56px); bottom: clamp(28px, 7vh, 72px); z-index: 5;
-    opacity: calc(1 - var(--hero-p, 0) * 3);
-    transform: translateY(calc(var(--hero-p, 0) * -40px));
+    opacity: calc(1 - var(--t, 0) * 4);
+    transform: translateY(calc(var(--t, 0) * -40px));
 }
 .lab-name { margin: 0 0 10px; font-size: 12px; letter-spacing: 0.3em; text-transform: uppercase; color: rgba(232, 241, 238, 0.6); }
 .lab-title { margin: 0; font-family: 'Instrument Serif', serif; font-weight: 400; font-size: clamp(34px, 4.4vw, 64px); line-height: 1; letter-spacing: -0.01em; }
@@ -36,13 +45,13 @@ a { color: inherit; text-decoration: none; }
 .lab-role {
     position: absolute; right: clamp(20px, 4vw, 56px); bottom: clamp(28px, 7vh, 72px); z-index: 5; margin: 0;
     max-width: 300px; text-align: right; font-size: 13px; line-height: 1.6; color: rgba(232, 241, 238, 0.62);
-    opacity: calc(1 - var(--hero-p, 0) * 3);
+    opacity: calc(1 - var(--t, 0) * 4);
 }
 .lab-scroll {
     position: absolute; left: 50%; bottom: 26px; z-index: 5; transform: translateX(-50%);
     display: flex; flex-direction: column; align-items: center; gap: 10px;
     font-size: 10px; letter-spacing: 0.4em; text-transform: uppercase; color: rgba(232, 241, 238, 0.5);
-    opacity: calc(1 - var(--hero-p, 0) * 4);
+    opacity: calc(1 - var(--t, 0) * 6);
 }
 .lab-scroll i { width: 1px; height: 38px; background: linear-gradient(rgba(232, 241, 238, 0.6), transparent); animation: lab-drip 2.4s ease-in-out infinite; transform-origin: top; }
 @keyframes lab-drip { 0% { transform: scaleY(0); } 50% { transform: scaleY(1); } 100% { transform: scaleY(1); opacity: 0; } }
@@ -57,6 +66,29 @@ a { color: inherit; text-decoration: none; }
 }
 @media (prefers-reduced-motion: reduce) {
     .lab-scroll i { animation: none; }
-    .lab-hero { height: 100vh; }
 }
-.lab-stage::after { content: ''; position: absolute; inset: auto 0 0 0; height: 38%; z-index: 4; pointer-events: none; background: linear-gradient(to top, rgba(4, 11, 12, 0.72), transparent); }
+
+/* text that lives in the world: short first, more when you ask for it */
+.place-copy {
+    position: absolute; left: clamp(20px, 6vw, 96px); top: 50%; width: min(420px, 38vw);
+    transform: translateY(calc(-50% + (1 - var(--in, 1)) * 24px));
+    --in: clamp(0, calc((var(--t, 0) - 0.08) * 8), 1);
+    --out: clamp(0, calc((0.78 - var(--t, 0)) * 8), 1);
+    opacity: min(var(--in), var(--out));
+    text-shadow: 0 2px 24px rgba(2, 10, 9, 0.75);
+}
+.place-kicker { margin: 0 0 14px; font-family: 'Instrument Serif', serif; font-style: italic; font-size: 20px; color: #f2d49a; }
+.place-title { margin: 0 0 18px; font-family: 'Instrument Serif', serif; font-weight: 400; font-size: clamp(38px, 4.6vw, 72px); line-height: 0.98; }
+.place-title em { color: #f2d49a; }
+.place-text { margin: 0 0 22px; font-size: 15px; line-height: 1.7; color: rgba(232, 241, 238, 0.78); }
+.place-text em { font-family: 'Instrument Serif', serif; font-size: 18px; color: #f2d49a; }
+.place-more summary { cursor: pointer; list-style: none; display: inline-flex; align-items: center; gap: 12px; font-size: 12px; letter-spacing: 0.24em; text-transform: uppercase; color: rgba(232, 241, 238, 0.8); }
+.place-more summary::-webkit-details-marker { display: none; }
+.place-more summary::before { content: ''; width: 28px; height: 1px; background: #f2d49a; transition: width 0.3s ease; }
+.place-more[open] summary::before, .place-more summary:hover::before { width: 44px; }
+.place-more p { margin: 14px 0 0; font-size: 14px; line-height: 1.7; color: rgba(232, 241, 238, 0.72); }
+.lab-after { position: relative; z-index: 3; background: #040b0c; }
+@media (max-width: 700px) {
+    .place-copy { left: 20px; right: 20px; width: auto; top: 96px; transform: none; }
+    .place-title { font-size: 40px; }
+}
