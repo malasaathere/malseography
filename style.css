@@ -4971,3 +4971,9 @@ body {
     .orbit-stage { aspect-ratio: 4 / 5; width: calc(100% - 3.2rem); border-radius: 2rem; }
     .orbit-panel span { font-size: 1rem; }
 }
+.scene-recent .scene-img { object-position: 60% 50%; }
+@media (min-width: 701px) {
+    .scene-recent .scene-copy { top: 30%; width: min(44%, 56rem); }
+    .scene-recent .scene-copy .section-title { font-size: clamp(4.2rem, 4.8vw, 7rem) !important; }
+}
+@media (max-width: 700px) { .scene-recent .scene-img { object-position: 78% 50%; } }

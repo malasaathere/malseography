@@ -383,10 +383,18 @@
         <!-- 6. CODE & REPOSITORIES SECTION -->
         <section class="repos-section" id="repos">
             <div class="container">
-                <div class="section-header-center">
-                    <h2 class="section-title font-syne text-center">Recent projects &amp; <em>repositories</em></h2>
-                    <p class="section-desc text-center">Recent development work, practical systems, and deployment experience.</p>
-                </div>
+                <figure class="scene scene-copy-left scene-recent">
+                    <img class="scene-img" src="assets/images/scene-recent.webp"
+                        srcset="assets/images/scene-recent-800.webp 800w, assets/images/scene-recent.webp 1672w"
+                        sizes="(max-width: 700px) 100vw, 1400px" width="1672" height="941"
+                        alt="Maleesha's character on a flowered hilltop at night, looking over a valley where a glowing river of light rises into the stars"
+                        loading="lazy" decoding="async">
+                    <figcaption class="scene-copy section-header-center">
+                        <span class="scene-kicker">Chapter six</span>
+                        <h2 class="section-title font-syne">Recent projects &amp; <em>repositories</em></h2>
+                        <p class="section-desc">Recent development work, practical systems, and deployment experience.</p>
+                    </figcaption>
+                </figure>
 
                 <!-- Dynamic Repos List (Populated by app.js) -->
                 <div class="repos-grid" id="repos-container"></div>
