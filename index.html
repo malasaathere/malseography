@@ -414,10 +414,12 @@
         <section class="contact-section" id="contact">
             <div class="container">
                 <div class="contact-content-wrapper">
-                    <figure class="contact-figure" aria-hidden="true">
-                        <img src="assets/images/contact-photographer-moon.webp" alt="" loading="lazy">
-                    </figure>
+                    <picture class="contact-sky" aria-hidden="true">
+                        <source media="(max-width: 700px)" srcset="assets/images/scene-contact-900.webp">
+                        <img src="assets/images/scene-contact.webp" alt="" width="1672" height="941" loading="lazy" decoding="async">
+                    </picture>
                     <div class="contact-header">
+                        <span class="scene-kicker">The last chapter</span>
                         <h2 class="contact-title font-syne">Let's shape something <em>new</em>.</h2>
                         <p class="contact-subtitle">
                             Available for select freelance engagements, creative collaborations, and technical
@@ -428,7 +430,7 @@
                     <!-- Copy Email Block -->
                     <div class="email-banner" id="email-click-box">
                         <div class="email-details">
-                            <span class="email-label">DIRECT EMAILS</span>
+                            <span class="email-label">Direct emails</span>
                             <div class="email-row" role="button" tabindex="0" data-email-copy="email-addr" aria-label="Copy personal email address">
                                 <span class="email-kind">Personal</span>
                                 <span class="email-address" id="email-addr">smrajasooriya@gmail.com</span>
@@ -446,11 +448,12 @@
 
                     <!-- Social Links -->
                     <div class="social-links-container">
-                        <span class="social-title font-syne">FIND ME ON:</span>
+                        <span class="social-title font-syne">Find me on</span>
                         <div class="social-grid" id="social-links-grid">
                             <!-- Dynamic Social Links (Populated by app.js) -->
                         </div>
                     </div>
+                    <div class="contact-reveal" aria-hidden="true"></div>
                 </div>
             </div>
         </section>
