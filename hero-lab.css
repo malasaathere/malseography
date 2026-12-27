@@ -708,3 +708,15 @@ html:not(.preloaded) body { overflow: hidden; }
 .flash::before { content: ''; position: absolute; inset: -10%; opacity: 0.55; mix-blend-mode: soft-light; pointer-events: none;
     background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='320' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.012 0.02' numOctaves='3' seed='7' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.75 0 0 0 0 0.9 0 0 0 0 0.86 0 0 0 1.4 -0.35'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E") center / cover;
     filter: blur(6px); }
+/* contact on every desktop and landscape screen: all the words centred in the dark sky above his head (Maleesa's marked area),
+   kept small enough to end well above his hair (landscape phones keep their own layout) */
+@media (min-width: 701px) and (min-height: 520px) {
+    #contact .place-copy { left: 50%; right: auto; top: max(84px, calc(27vh - 110px)); bottom: auto; width: min(820px, 64vw); text-align: center;
+        max-height: none; overflow: visible; transform: translate(-50%, calc((1 - var(--in, 1)) * 24px)); }
+    #contact .place-kicker { margin-bottom: 8px; }
+    #contact .place-title { font-size: clamp(36px, min(3.6vw, 6.4vh), 64px); line-height: 1.02; margin-bottom: 10px; white-space: nowrap; }
+    #contact .place-title br { display: none; }
+    #contact .place-text { margin: 0 auto 14px; max-width: none; }
+    #contact .mail { display: inline-block; margin: 0 12px 6px; font-size: clamp(17px, min(1.45vw, 2.6vh), 24px); }
+    #contact .socials { justify-content: center; margin-top: 10px; }
+}
