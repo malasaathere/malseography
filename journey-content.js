@@ -12,6 +12,16 @@
     const ext = url => /^https?:/.test(url) ? ' target="_blank" rel="noopener"' : '';
     const pad = n => String(n).padStart(2, '0');
 
+    // ---------- the works published from the studio (works-data.js) take the place of the ones in data.js ----------
+    const pub = window.PUBLISHED_WORKS;
+    if (pub) {
+        D.galleries = pub.galleries.map(g => ({ ...g, items: g.items.map(w => w || {}) }));   // an empty tile keeps its place
+        D.showcase = { ...D.showcase, carousel: pub.orbit.map(id => {
+            const g = D.galleries.find(x => x.items.some(w => w.id === id)), w = g?.items.find(x => x.id === id);
+            return w ? { id, image: w.cover?.file || w.image, label: w.title, type: w.orbitType || g.title, year: w.year || '', gallery: g.id, caseStudy: w.caseStudy } : null;
+        }).filter(Boolean) };
+    }
+
     // ---------- the galleries: one per kind of work, plus the case studies ----------
     const cats = Object.fromEntries((D.portfolioCategories || []).map(c => [c.id, c]));
     const galleries = (D.galleries || []).map(g => ({ ...g, cat: cats[g.id] || {} }));
@@ -26,7 +36,7 @@
     // a category's works for its own scene: every work with a picture, then labelled placeholders up to a full ring
     const worksOf = (id, min, empty) => {
         const g = byId[id] || { items: [] };
-        const w = g.items.filter(i => i.title && i.image).map(i => ({ image: i.image, label: i.title, type: i.type || g.title, year: i.year || '', gallery: id, caseStudy: i.caseStudy, video: i.video }));
+        const w = g.items.filter(i => i.title && (i.image || i.cover || i.thumb)).map(i => ({ id: i.id, image: (id === 'photography' ? i.thumb : i.cover)?.file || i.image, label: i.title, type: i.type || g.title, year: i.year || '', gallery: id, caseStudy: i.caseStudy, video: i.video }));
         while (w.length < min) w.push({ image: '', label: empty, type: 'Placeholder', year: '', gallery: id, placeholder: true });
         return w;
     };
@@ -131,7 +141,7 @@
         const w = window.JOURNEY_WORKS[key]?.[i]; if (!w) return;
         const g = byId[w.gallery] || galleries[0];
         if (w.placeholder) { fromOrbit = null; return openGallery(g.id); }
-        let k = g.items.findIndex(it => it.image === w.image || it.title === w.label);
+        let k = g.items.filter(x => x.title).findIndex(it => w.id ? it.id === w.id : it.image === w.image || it.title === w.label);
         const from = window.__orbit?.rectOf(key, i);
         openGallery(g.id, k >= 0 ? k : null);
         const img = dlg.querySelector('.v-media img');
@@ -168,13 +178,14 @@
     document.body.appendChild(dlg);
     let cur = null, view = null, opener = null;
 
-    const tile = (it, i) => {
-        if (!it.title) return '';
+    const tile = it => {
+        if (!it.title) return placeholder();
         const meta = [it.type, it.year].filter(Boolean).join(' · ');
-        const media = it.image
-            ? `<img src="${esc(it.image)}" alt="" loading="lazy">`
+        const still = it.thumb?.file || it.image;
+        const media = still
+            ? `<img src="${esc(still)}" alt="" loading="lazy">`
             : `<span class="tile-blank"><em>${esc(it.title)}</em><small>Image to come</small></span>`;
-        return `<li><button type="button" class="tile" data-i="${i}">${media}${it.video ? '<span class="tile-play" aria-hidden="true"></span>' : ''}
+        return `<li><button type="button" class="tile" data-i="${cur.items.filter(x => x.title).indexOf(it)}">${media}${it.video ? '<span class="tile-play" aria-hidden="true"></span>' : ''}
             <span class="tile-cap"><span class="tile-t">${esc(it.title)}</span>${meta ? `<span class="tile-m">${esc(meta)}</span>` : ''}</span></button></li>`;
     };
     const placeholder = () => `<li class="ph" aria-label="Placeholder for a future work"><span class="ph-in"><i aria-hidden="true"></i><em>A new piece lands here</em><small>Placeholder</small></span></li>`;
@@ -185,8 +196,7 @@
         : `<button type="button" class="g-close" aria-label="Close the gallery">Close</button>`;
     function renderGrid() {
         const g = cur, c = g.cat;
-        const real = g.items.filter(i => i.title);
-        const empty = Math.max(0, (g.slots || real.length) - real.length);
+        const empty = Math.max(0, (g.slots || 0) - g.items.length);
         const tabs = galleries.map(x => `<button type="button" class="gtab${x.id === g.id ? ' is-on' : ''}" data-gallery="${esc(x.id)}"${x.id === g.id ? ' aria-current="true"' : ''}>${esc(x.title)}</button>`).join('');
         dlg.innerHTML = `<div class="g-shell">
             <header class="g-head">
@@ -199,7 +209,7 @@
                 ${c.description ? `<p class="g-text">${esc(c.description)}</p>` : ''}
                 ${c.link ? `<p><a class="place-link" href="${esc(c.link)}"${ext(c.link)}>${esc(c.linkLabel || 'See more')}</a></p>` : ''}
             </div>
-            <ul class="g-grid${g.id === 'photography' ? ' is-tall' : ''}">${g.items.map(tile).join('')}${Array.from({ length: empty }, placeholder).join('')}</ul>
+            <ul class="g-grid${g.id === 'photography' ? ' is-tall' : ''}">${g.items.map(x => tile(x)).join('')}${Array.from({ length: empty }, placeholder).join('')}</ul>
         </div>`;
         view = null;
     }
@@ -217,7 +227,8 @@
             if (e) return `<iframe src="${esc(e)}" title="${esc(it.title)}" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen></iframe>`;
             return `<video src="${esc(it.video)}" ${it.poster || it.image ? `poster="${esc(it.poster || it.image)}"` : ''} controls playsinline preload="metadata"></video>`;
         }
-        if (it.image) return `<img src="${esc(it.image)}" alt="${esc(it.title)}">`;
+        const still = it.image || it.thumb?.file || it.cover?.file;
+        if (still) return `<img src="${esc(still)}" alt="${esc(it.title)}">`;
         return `<span class="tile-blank is-big"><em>${esc(it.title)}</em><small>Image to come</small></span>`;
     }
     function renderView(i) {

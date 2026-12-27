@@ -466,6 +466,8 @@ const PORTFOLIO_DATA = {
     },
     /*
      * GALLERIES: one per category, opened from the Projects place.
+     * The works on the site now come from works-data.js, which the Works studio (/studio/) writes when you publish.
+     * This list and "carousel" above are only used if that file is missing.
      * Each work: { "title", "type", "year", "image", "video", "poster", "description", "url", "caseStudy" }
      *   image  - a still (webp/jpg) shown on the tile and in the large view
      *   video  - an .mp4/.webm file, or a YouTube/Vimeo/Drive embed link; plays in the large view
