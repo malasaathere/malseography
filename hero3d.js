@@ -1030,7 +1030,9 @@ function frame(now) {
     composer.render();
     // phones that can't keep up draw at a slightly lower sharpness instead of stuttering (checked every 3 seconds;
     // it only ever steps down, so the picture never pulses)
-    if (mobile && t > 4) { perfN++; perfT += dt;
+    // (measured only while resting: a change of sharpness mid-flight would show as a jump)
+    if (nav.anim || subKey) { perfN = 0; perfT = 0; }
+    else if (mobile && t > 4) { perfN++; perfT += dt;
         if (perfN >= 90) { const pr = renderer.getPixelRatio();
             if (perfT / perfN > 0.026 && pr > 1.25) { renderer.setPixelRatio(Math.max(1.25, pr - 0.25)); resize(); }
             perfN = 0; perfT = 0; } }

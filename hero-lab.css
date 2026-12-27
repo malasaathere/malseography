@@ -690,3 +690,11 @@ html:not(.preloaded) body { overflow: hidden; }
     .lab-scroll span { display: inline; font-size: 9.5px; letter-spacing: 0.36em; }
     .lab-scroll i { height: 30px; }
 }
+
+/* phones: chapter changes as calm as on desktop. A chapter's words (and the soft shade behind them) fade out in place
+   before the page carries them away, so nothing wipes or slides across the screen; the shade is never on the forest. */
+@media (max-width: 700px) {
+    main .place-copy { --out: clamp(0, calc((0.6 - var(--t, 0)) * 7), 1); }
+    main .stage .stage-copy::after { opacity: min(clamp(0, calc((var(--t, 0) - 0.02) * 8), 1), clamp(0, calc((0.6 - var(--t, 0)) * 7), 1)); }
+    main #forest .stage-copy::after { content: none !important; display: none !important; }
+}
