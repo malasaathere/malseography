@@ -938,8 +938,8 @@ function update(dt) {
         const sway = Math.sin(lt * Math.PI) * 0.5;
         // wide screens: some places slide him right, to leave the words their own clear side
         const fx = camera.aspect < 1 ? P.focusX * Math.min(1, (1 - camera.aspect) * 2) : (P.shiftX || 0) * P.Ww * Math.min(1, (camera.aspect - 1) * 2);
-        // phones: step back a little and frame him higher, clear of the short text along the bottom
-        const tall = camera.aspect < 0.8 && !P.noPhoneFrame ? 1 : 0;
+        // phones: the picture fills the whole tall screen, as on a wide one (Maleesa, Dec 27), with no solid band under it
+        const tall = 0;
         // inside a category's scene: a little further back and higher, so his head keeps clear air above it
         const fy = -0.95 * tall + (SP ? 0.35 : 0), back = 2.0 * tall + (SP ? 1.3 : 0);
         camera.position.set(
