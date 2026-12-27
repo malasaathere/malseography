@@ -411,14 +411,6 @@ const shafts = [];
 const backTex = new THREE.TextureLoader().load('assets/journey/forest-back.webp'); backTex.colorSpace = THREE.SRGBColorSpace;
 const back = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: backTex, depthWrite: false, toneMapped: false, fog: false }));
 back.position.set(0, -5.2, -40); back.renderOrder = -10; scene.add(back);
-// the near trees (the big trunk at the left, the branch overhead, the trunks at the right) on their own layer, much closer:
-// they slide past and out of the way as we go in, opening the misty forest behind them
-const nearTex = new THREE.TextureLoader().load('assets/journey/forest-near.webp'); nearTex.colorSpace = THREE.SRGBColorSpace;
-const nearL = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: nearTex, transparent: true, depthWrite: false, toneMapped: false, fog: false }));
-nearL.position.set(0, 0, -12); scene.add(nearL);
-// each layer sized from the resting camera, so together they make the one picture there, and part with depth as the camera moves
-function fitLayer(m, margin) { const d = CAM_BASE.z - m.position.z, hh = 2 * d * Math.tan(camera.fov * Math.PI / 360) * margin, k = Math.max(hh, hh * camera.aspect / 1.7778);
-    m.scale.set(k * 1.7778, k, 1); m.position.y = CAM_BASE.y - (CAM_BASE.y - LOOK.y) / CAM_BASE.z * d; }
 // low mist lying in bands between the trees and over the glade
 for (let i = 0; i < (mobile ? 4 : 7); i++) {
     const mesh = new THREE.Mesh(new THREE.PlaneGeometry(30 + rnd() * 20, 3 + rnd() * 2.5),
@@ -895,7 +887,8 @@ function update(dt) {
         mists.forEach(m => { m.position.x = m.userData.x + Math.sin(t * 0.05 + m.userData.ph) * 2.2; m.material.opacity = m.userData.o * (0.8 + 0.2 * Math.sin(t * 0.2 + m.userData.ph)); m.quaternion.copy(camera.quaternion); });
         shafts.forEach(s => { s.material.opacity = s.userData.o * (0.7 + 0.3 * Math.sin(t * 0.3 + s.userData.ph)); });
         halo.quaternion.copy(camera.quaternion);
-        fitLayer(back, 1.16); fitLayer(nearL, 1.1);
+        { const d = camera.position.z - back.position.z, hh = 2 * d * Math.tan(camera.fov * Math.PI / 360) * 1.14, k = Math.max(hh, hh * camera.aspect / 1.7778);
+          back.scale.set(k * 1.7778, k, 1); back.position.x = camera.position.x * 0.6; back.position.y = camera.position.y - (camera.position.y + 0.6) / 15 * d * 0.9; }
         updateFireflies(t);
         flies.forEach(b => {
             const u = b.userData, a = t * u.sp + u.ph;
@@ -994,4 +987,3 @@ if (stillImg) stillImg.setAttribute('aria-hidden', 'true');
 // debug hook for screenshots: advance the world without the clock
 window.__places = places;
 window.__heroStep = s => { visible = false; onScroll(); for (let i = 0; i < Math.round(s * 30); i++) update(1 / 30); gs = G; update(1 / 30); composer.render(); };
-window.__heroG = v => { visible = false; G = gs = v; update(1 / 30); composer.render(); };
