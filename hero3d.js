@@ -64,7 +64,7 @@ function noise2(x, z) {
 const ground = (x, z) => -5.2 + noise2(x, z) * 0.9 + Math.max(0, Math.abs(x) - 5) * 0.18 - Math.max(0, z - 4) * 0.1;
 
 // ---------- particles ----------
-const COUNT = mobile ? 34000 : 95000;
+const BASE_N = mobile ? 34000 : 95000, COUNT = BASE_N + (mobile ? 13000 : 34000);
 const pos = new Float32Array(COUNT * 3);
 const col = new Float32Array(COUNT * 3);
 const size = new Float32Array(COUNT);
@@ -108,7 +108,81 @@ for (let i = 0; i < (mobile ? 10 : 16); i++) {
     ferns.push({ x, z, y: ground(x, z), L: 2.4 + rnd() * 1.8, n: 7 + ((rnd() * 3) | 0), rot: rnd() * 6.28, id: i });
 }
 
+// ---- the forest's frame: tall old trees at the sides, branches and hanging strands overhead, a canopy with a gap for the light,
+//      and glowing flowers around the glade (all built here, as points, like the rest of the forest) ----
+const trees = [];
+for (let k = 0; k < (mobile ? 4 : 6); k++) for (const side of [-1, 1]) {
+    const x = side * (5.8 + k * 2.1 + rnd() * 1.4), z = -2.5 - k * 3.6 - rnd() * 2.5;
+    trees.push({ x, z, y: ground(x, z) - 0.3, R: 0.42 + rnd() * 0.38 - k * 0.03, top: 15 + rnd() * 4, lean: -side * (0.5 + rnd() * 0.9), side, id: 40 + trees.length });
+}
+// a trunk's centre at height fraction u: leaning in towards the glade as it rises
+const trunkAt = (tr, u) => [tr.x + tr.lean * u * u, tr.y + (tr.top - tr.y) * u, tr.z + Math.sin(tr.id + u * 2) * 0.3 * u];
+const branches = [];
+trees.forEach((tr, ti) => { const n = 2 + (ti % 2);
+    for (let b = 0; b < n; b++) { const u = 0.45 + b * 0.16 + rnd() * 0.08, o = trunkAt(tr, u);
+        branches.push({ o, dx: -tr.side * (2.2 + rnd() * 3.2), dy: 0.6 + rnd() * 1.4, dz: (rnd() - 0.5) * 2.5, droop: 0.8 + rnd() * 1.2, id: ti * 7 + b }); } });
+// strands of leaves hanging from the branches, each ending in a small glowing bead
+const strands = [];
+branches.forEach(br => { for (let s = 0; s < 2; s++) { const u = 0.3 + rnd() * 0.7;
+    const x = br.o[0] + br.dx * u, y = br.o[1] + br.dy * u - br.droop * u * u, z = br.o[2] + br.dz * u;
+    strands.push({ x, y, z, L: 0.8 + rnd() * 2.0, id: strands.length }); } });
+const canopy = [];
+for (let i = 0; i < (mobile ? 60 : 120); i++) {
+    let x = gauss() * 15; if (x > -1.2 && x < 4.4) x += x < 1.6 ? -3.6 : 3.6;      // a gap where the light comes down
+    canopy.push({ x, y: 6.2 + rnd() * 3.5 + Math.abs(x) * 0.1, z: -4 - rnd() * 18, R: 0.8 + rnd() * 1.6 });
+}
+const flowers = [];
+for (let tries = 0; flowers.length < (mobile ? 50 : 110) && tries < 4000; tries++) {
+    const x = gauss() * 9 + 0.6, z = -4.5 + gauss() * 7, c = clearing(x, z);
+    if (c < 0.9 || c > 2.6) continue;
+    flowers.push({ x, z, y: ground(x, z) + 0.15 + rnd() * 0.35, R: 0.07 + rnd() * 0.07, n: 5 + ((rnd() * 2) | 0), rot: rnd() * 6.28, gold: rnd() < 0.25 });
+}
+{ const inPool = o => ((o.x - 0.4) / 3.5) ** 2 + ((o.z + 3.2) / 2.1) ** 2 < 1;
+  for (const a of [cushions, tufts]) for (let j = a.length - 1; j >= 0; j--) if (inPool(a[j])) a.splice(j, 1); }
+const PALX = { bark: [[0.09, 0.11, 0.09], [0.13, 0.14, 0.11], [0.07, 0.10, 0.10], [0.16, 0.20, 0.13]], petal: [[0.92, 1.0, 0.96], [0.80, 0.96, 0.90], [0.96, 0.98, 1.0]] };
+function extra(i) {
+    const r = rnd();
+    let x, y, z, c, s, k = 1, lit = 1;
+    if (r < 0.2) {
+        // moss: points on the trunk's skin, flaring into roots at its foot, with moss low down on the side towards the glade
+        const tr = trees[(rnd() * trees.length) | 0], u = Math.pow(rnd(), 2.0) * 0.22, a = rnd() * 6.283;
+        const [cx0, cy0, cz0] = trunkAt(tr, u), flare = 1 + 1.6 * Math.pow(1 - Math.min(1, u * 9), 2) * (0.6 + 0.4 * Math.sin(a * 5 + tr.id));
+        const rr = tr.R * (1 - u * 0.45) * flare * (0.94 + 0.12 * Math.sin(a * 9 + u * 40 + tr.id)) * 1.04;   // just on the bark's skin
+        x = cx0 + Math.cos(a) * rr; z = cz0 + Math.sin(a) * rr; y = cy0;
+        const towards = Math.max(0, -Math.cos(a) * tr.side);
+        c = pick(PAL.moss); s = 0.03 + rnd() * 0.03; k = 0; lit = 0.3 + 0.8 * towards;
+    } else if (r < 0.52) {
+        // branches: arcs reaching in over the glade, leaves clustered along their outer half
+        const br = branches[(rnd() * branches.length) | 0], u = rnd();
+        const bx = br.o[0] + br.dx * u, by = br.o[1] + br.dy * u - br.droop * u * u, bz = br.o[2] + br.dz * u;
+        if (u < 0.35 || rnd() < 0.25) { x = bx + gauss() * 0.06; y = by + gauss() * 0.06; z = bz + gauss() * 0.06; c = pick(PALX.bark); s = 0.03 + rnd() * 0.02; k = 0; lit = 0.5; }
+        else { const sp = 0.5 + u * 0.6; x = bx + gauss() * sp; y = by + gauss() * sp * 0.5 - 0.15; z = bz + gauss() * sp; c = pick(PAL.leaf); s = 0.03 + rnd() * 0.03; lit = 0.5 + 0.5 * rnd(); }
+    } else if (r < 0.66) {
+        // hanging strands, swaying, a bead of light at each tip
+        const st = strands[(rnd() * strands.length) | 0], u = Math.pow(rnd(), 0.8);
+        x = st.x + Math.sin(u * 3 + st.id) * 0.12 * u + gauss() * 0.13; y = st.y - st.L * u + gauss() * 0.05; z = st.z + gauss() * 0.13;
+        if (u > 0.97) { c = rnd() < 0.5 ? pick(PAL.gold) : pick(PAL.dew); s = 0.04 + rnd() * 0.03; k = 3; }
+        else { c = pick(PAL.leaf); s = 0.022 + rnd() * 0.02; lit = 0.55 + 0.4 * u; }
+    } else if (r < 0.88) {
+        // the canopy: dark leaf masses overhead, edged with light where the sky shows through
+        const cp = canopy[(rnd() * canopy.length) | 0], az = rnd() * 6.283, up = rnd() * 2 - 1, rr = cp.R * Math.cbrt(rnd());
+        x = cp.x + Math.cos(az) * Math.sqrt(1 - up * up) * rr; y = cp.y + up * rr * 0.55; z = cp.z + Math.sin(az) * Math.sqrt(1 - up * up) * rr;
+        c = rnd() < 0.5 ? pick(PAL.fern) : pick(PAL.leaf); s = 0.04 + rnd() * 0.045; lit = 0.45 + 0.6 * Math.max(0, -up) + (rr > cp.R * 0.75 ? 0.45 : 0);
+    } else {
+        // glowing flowers: little rings of pale petals around a warm heart
+        const f = flowers[(rnd() * flowers.length) | 0];
+        if (rnd() < 0.2) { x = f.x + gauss() * 0.02; y = f.y + 0.01; z = f.z + gauss() * 0.02; c = pick(PAL.gold); s = 0.03; }
+        else { const p = (rnd() * f.n) | 0, a = f.rot + p / f.n * 6.283, d = f.R * (0.35 + 0.65 * rnd());
+            x = f.x + Math.cos(a) * d; y = f.y + Math.sin(d * 8) * 0.01; z = f.z + Math.sin(a) * d * 0.8; c = f.gold ? [1.0, 0.86, 0.6] : pick(PALX.petal); s = 0.026 + rnd() * 0.014; }
+        k = 3; c = c.map(v => v * 0.85);
+    }
+    const v = (0.6 + rnd() * 0.4) * (k === 3 ? 1 : lit);
+    pos.set([x, y, z], i * 3); col.set([c[0] * v, c[1] * v, c[2] * v], i * 3);
+    size[i] = s; kind[i] = k; phase[i] = rnd() * 6.283;
+}
+
 for (let i = 0; i < COUNT; i++) {
+    if (i >= BASE_N) { extra(i); continue; }
     const r = rnd();
     let x, y, z, c, s, k, lit = 1;
     if (r < 0.42) {
@@ -165,6 +239,9 @@ for (let i = 0; i < COUNT; i++) {
     pos.set([x, y, z], i * 3); col.set([c[0] * v, c[1] * v, c[2] * v], i * 3);
     size[i] = s; kind[i] = k; phase[i] = rnd() * 6.283;
 }
+// the pool stays open water: nothing low grows in it
+for (let i = 0; i < COUNT; i++) { const x = pos[i * 3], y = pos[i * 3 + 1], z = pos[i * 3 + 2];
+    if (kind[i] !== 2 && ((x - 0.4) / 3.4) ** 2 + ((z + 3.2) / 2.0) ** 2 < 1 && y < ground(x, z) + 0.9) pos[i * 3 + 1] = -80; }
 const pgeo = new THREE.BufferGeometry();
 pgeo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
 pgeo.setAttribute('color', new THREE.BufferAttribute(col, 3));
@@ -329,6 +406,83 @@ const shafts = [];
     m.userData = { o, ph: i * 2.3 };
     scene.add(m); shafts.push(m);
 });
+
+// far hills behind the trees, fading into the mist in layers, as in the lake at dusk
+function ridgeTex(seedR, rough) {
+    const cv = document.createElement('canvas'); cv.width = 1024; cv.height = 256; const g = cv.getContext('2d');
+    const hgt = x => 0.45 + 0.18 * Math.sin(x * 2.1 + seedR) + 0.1 * Math.sin(x * 5.3 + seedR * 2) + rough * 0.04 * Math.sin(x * 23 + seedR) + rough * 0.02 * Math.sin(x * 61);
+    g.beginPath(); g.moveTo(0, 256);
+    for (let i = 0; i <= 256; i++) { const x = i / 256; g.lineTo(x * 1024, 256 - hgt(x * 6.28) * 200 * (0.6 + 0.4 * Math.sin(x * 3.14))); }
+    g.lineTo(1024, 256); g.closePath();
+    const gr = g.createLinearGradient(0, 40, 0, 256); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(1, 'rgba(255,255,255,0.15)');
+    g.fillStyle = gr; g.fill();
+    const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; return t;
+}
+const hills = [];
+[[-58, -1.5, 150, 26, 0x123634, 0.75, 1.3, 0.2], [-44, -3.4, 120, 18, 0x0c2826, 0.85, 4.1, 0.4]].forEach(([z, y, w, h, c, o, sd, ro]) => {
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: ridgeTex(sd, ro), color: c, transparent: true, opacity: o, depthWrite: false, fog: false }));
+    m.position.set(0, y, z); m.renderOrder = -2; scene.add(m); hills.push(m);
+});
+// the old trees themselves: solid, furrowed trunks leaning in over the glade, lost in mist with distance
+scene.fog = new THREE.FogExp2(0x0b2321, 0.032);
+const barkMat = new THREE.MeshStandardMaterial({ color: 0x223028, emissive: 0x040c0a, roughness: 0.9, metalness: 0, fog: true });
+trees.forEach(tr => {
+    const pts = []; for (let j = 0; j <= 12; j++) pts.push(new THREE.Vector3(...trunkAt(tr, j / 12)));
+    const curve = new THREE.CatmullRomCurve3(pts), TS = 40, RS = 14;
+    const geo = new THREE.TubeGeometry(curve, TS, tr.R, RS, false), P = geo.attributes.position, c0 = new THREE.Vector3(), v = new THREE.Vector3();
+    for (let a = 0; a <= TS; a++) { const u = a / TS; curve.getPointAt(u, c0);
+        for (let b = 0; b <= RS; b++) { const idx = a * (RS + 1) + b, ang = b / RS * 6.283; v.fromBufferAttribute(P, idx).sub(c0);
+            const flare = 1 + 1.6 * Math.pow(1 - Math.min(1, u * 9), 2) * (0.6 + 0.4 * Math.sin(ang * 5 + tr.id));
+            const k = (1 - u * 0.45) * flare * (0.94 + 0.12 * Math.sin(ang * 9 + u * 40 + tr.id));
+            v.multiplyScalar(k).add(c0); P.setXYZ(idx, v.x, v.y, v.z); } }
+    geo.computeVertexNormals();
+    scene.add(new THREE.Mesh(geo, barkMat));
+});
+// a soft sky glow low behind the far hills
+const skyGlow = new THREE.Mesh(new THREE.PlaneGeometry(160, 50), new THREE.MeshBasicMaterial({ map: radial([[0, 'rgba(70,150,140,0.5)'], [0.4, 'rgba(30,90,90,0.2)'], [1, 'rgba(0,0,0,0)']]), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false }));
+skyGlow.position.set(2, 2, -66); skyGlow.renderOrder = -3; scene.add(skyGlow);
+// low mist lying in bands between the trees and over the glade
+for (let i = 0; i < (mobile ? 4 : 7); i++) {
+    const mesh = new THREE.Mesh(new THREE.PlaneGeometry(30 + rnd() * 20, 3 + rnd() * 2.5),
+        new THREE.MeshBasicMaterial({ map: mistTex, color: [0x8fc8c6, 0x6fa9ad, 0xa8dcd8][i % 3], transparent: true, opacity: 0.07 + rnd() * 0.05, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false }));
+    const m = { x: (rnd() - 0.5) * 10, y: -4.9 + rnd() * 1.2, z: -6 - i * 5, o: mesh.material.opacity };
+    mesh.position.set(m.x, m.y, m.z); mesh.userData = { ...m, ph: 9 + i * 2.3 }; scene.add(mesh); mists.push(mesh);
+}
+// more light from the canopy gap: wider, softer shafts
+[[0.4, 0.2, 5.5, 0.07], [3.0, 0.24, 4.2, 0.06], [-2.4, 0.12, 3.0, 0.035], [5.2, 0.3, 3.4, 0.035]].forEach(([x, tilt, w, o], i) => {
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(w, 26),
+        new THREE.MeshBasicMaterial({ map: shaftTex, color: i % 2 ? 0xbfe8dc : 0xffe0a8, transparent: false, opacity: o, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false }));
+    m.position.set(x, 6, -8 - i * 1.5); m.rotation.z = tilt;
+    m.userData = { o, ph: 5 + i * 1.9 };
+    scene.add(m); shafts.push(m);
+});
+// a still pool in the glade, holding the blue light and a soft reflection of the mark's glow
+const water = new THREE.Mesh(new THREE.CircleGeometry(1, 64), new THREE.MeshBasicMaterial({ map: (() => {
+    const cv = document.createElement('canvas'); cv.width = cv.height = 256; const g = cv.getContext('2d');
+    const gr = g.createRadialGradient(128, 128, 0, 128, 128, 128);
+    gr.addColorStop(0, 'rgba(150,215,225,0.5)'); gr.addColorStop(0.55, 'rgba(70,140,155,0.28)'); gr.addColorStop(0.85, 'rgba(30,80,90,0.1)'); gr.addColorStop(1, 'rgba(0,0,0,0)');
+    g.fillStyle = gr; g.fillRect(0, 0, 256, 256);
+    g.globalCompositeOperation = 'lighter'; g.strokeStyle = 'rgba(210,245,250,0.12)';
+    for (let i = 0; i < 14; i++) { g.lineWidth = 1 + (i % 3); g.beginPath(); g.ellipse(128, 128, 30 + i * 7, 30 + i * 7, 0, 0, 6.283); g.stroke(); }
+    const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; return t; })(), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false }));
+water.rotation.x = -Math.PI / 2; water.scale.set(3.6, 2.2, 1); water.position.set(0.4, -4.75, -3.2); scene.add(water);
+const reflect = new THREE.Mesh(new THREE.PlaneGeometry(1.6, 4.5), new THREE.MeshBasicMaterial({ map: radial([[0, 'rgba(255,255,255,0.9)'], [0.4, 'rgba(255,255,255,0.3)'], [1, 'rgba(0,0,0,0)']]), color: 0x9fe6ea, transparent: true, opacity: 0.2, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false }));
+reflect.rotation.x = -Math.PI / 2; reflect.rotation.z = Math.PI; reflect.position.set(0.2, -4.72, -2.0); scene.add(reflect);
+// fireflies: soft warm lights wandering low between the ferns, each slowly breathing on and off
+const FF = mobile ? 50 : 110, ffPos = new Float32Array(FF * 3), ffCol = new Float32Array(FF * 3), ffD = [];
+for (let i = 0; i < FF; i++) { const x = gauss() * 12, z = -14 + rnd() * 20;
+    ffD.push({ x, z, y: ground(x, z) + 0.4 + rnd() * 2.6, ph: rnd() * 6.28, sp: 0.2 + rnd() * 0.4, r: 0.3 + rnd() * 0.9, b: 0.4 + rnd() * 0.8, warm: rnd() < 0.75 }); }
+const ffGeo = new THREE.BufferGeometry(); ffGeo.setAttribute('position', new THREE.BufferAttribute(ffPos, 3)); ffGeo.setAttribute('color', new THREE.BufferAttribute(ffCol, 3));
+const fireflies = new THREE.Points(ffGeo, new THREE.PointsMaterial({ map: glowTexFF(), size: mobile ? 1.0 : 0.85, sizeAttenuation: true, vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false }));
+fireflies.frustumCulled = false; scene.add(fireflies); setTimeout(() => updateFireflies(0));
+function glowTexFF() { return radial([[0, 'rgba(255,255,255,1)'], [0.12, 'rgba(255,255,255,0.7)'], [0.4, 'rgba(255,255,255,0.12)'], [1, 'rgba(0,0,0,0)']]); }
+function updateFireflies(t) {
+    for (let i = 0; i < FF; i++) { const f = ffD[i], a = t * f.sp + f.ph;
+        ffPos[i * 3] = f.x + Math.sin(a) * f.r * 1.6; ffPos[i * 3 + 1] = f.y + Math.sin(a * 1.7) * 0.35; ffPos[i * 3 + 2] = f.z + Math.cos(a * 0.8) * f.r;
+        const on = Math.pow(0.5 + 0.5 * Math.sin(t * (0.6 + f.sp) + f.ph * 3), 3) * f.b;
+        ffCol[i * 3] = (f.warm ? 1.6 : 0.9) * on; ffCol[i * 3 + 1] = (f.warm ? 1.25 : 1.5) * on; ffCol[i * 3 + 2] = (f.warm ? 0.55 : 1.3) * on; }
+    ffGeo.attributes.position.needsUpdate = true; ffGeo.attributes.color.needsUpdate = true;
+}
 
 // ---------- the glass malseography mark ----------
 // traced from assets/images/logo.png (2000 px artboard)
@@ -763,6 +917,7 @@ function update(dt) {
         mists.forEach(m => { m.position.x = m.userData.x + Math.sin(t * 0.05 + m.userData.ph) * 2.2; m.material.opacity = m.userData.o * (0.8 + 0.2 * Math.sin(t * 0.2 + m.userData.ph)); m.quaternion.copy(camera.quaternion); });
         shafts.forEach(s => { s.material.opacity = s.userData.o * (0.7 + 0.3 * Math.sin(t * 0.3 + s.userData.ph)); });
         halo.quaternion.copy(camera.quaternion);
+        updateFireflies(t);
         flies.forEach(b => {
             const u = b.userData, a = t * u.sp + u.ph;
             b.position.set(Math.cos(a) * u.r * 1.3, u.y + Math.sin(a * 2.0) * 0.6, Math.sin(a) * u.r * 0.8 + 0.5);
