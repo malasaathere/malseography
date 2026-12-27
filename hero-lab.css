@@ -739,3 +739,58 @@ html:not(.preloaded) body { overflow: hidden; }
     #expertise .stage-copy::after { background: linear-gradient(to bottom, rgba(3, 12, 11, 0) 0%, rgba(3, 12, 11, 0.55) 30%, rgba(3, 12, 11, 0.7) 100%) !important; }
     #expertise .stage-copy:has(.is-expanded)::after { background: linear-gradient(to bottom, rgba(3, 12, 11, 0.45) 0%, rgba(3, 12, 11, 0.7) 30%, rgba(3, 12, 11, 0.76) 100%) !important; }
 }
+
+/* portrait phones, chapter five (Maleesa, Dec 27): everything centred; the four kinds of work as words, not boxes.
+   Each is a small gold number over a serif name with a short gold line under it, so it reads as a choice to tap
+   (a full 56px thumb target) without a frame; a tap lights its line and name. */
+@media (max-width: 700px) and (orientation: portrait) {
+    #projects .place-copy, #projects .place-copy:not(.is-open) { left: 18px; right: 18px; text-align: center; }
+    #projects .place-text { margin-left: auto; margin-right: auto; max-width: 32ch; }
+    #projects .doors { display: grid !important; grid-template-columns: 1fr 1fr; gap: 4px 10px; margin: 14px 0 0 !important; padding: 0 !important; overflow: visible; }
+    #projects .doors::before, #projects .doors li::after { display: none !important; }
+    #projects .doors li { border: 0 !important; }
+    #projects .door { display: flex !important; flex-direction: column; align-items: center; justify-content: center; gap: 3px; width: 100%; min-height: 56px;
+        padding: 6px 4px !important; background: none !important; border: 0 !important; border-radius: 0; text-shadow: 0 1px 14px rgba(2, 10, 9, 0.9); }
+    #projects .door-n { display: block !important; font: 500 9.5px 'Inter Tight', sans-serif; letter-spacing: 0.24em; color: rgba(242, 212, 154, 0.7); }
+    #projects .door-t { font-family: 'Instrument Serif', serif !important; font-size: 21px !important; letter-spacing: 0 !important; line-height: 1.05; color: #eef5f3 !important; }
+    #projects .door-t::after { content: ''; display: block; width: 18px; height: 1px; margin: 7px auto 0; background: rgba(242, 212, 154, 0.55); transition: width 0.35s ease, background 0.35s ease; }
+    #projects .door:active .door-t, #projects .door:focus-visible .door-t { color: #f2d49a !important; }
+    #projects .door:active .door-t::after, #projects .door:focus-visible .door-t::after { width: 42px; background: #f2d49a; }
+}
+/* portrait phones, chapter five: under the work in front, only a quiet row of points: which one it is, and that more wait */
+@media (max-width: 700px) and (orientation: portrait) {
+    #projects .work-caption { display: block !important; left: 0 !important; right: 0 !important; width: auto !important; top: calc(var(--wc-y-projects, 50vh) + 12px) !important; bottom: auto !important;
+        padding: 0; border: 0; text-align: center; pointer-events: none; }
+    #projects .work-caption > :not(.wc-ticks) { display: none !important; }
+    #projects .wc-ticks { display: flex !important; justify-content: center; gap: 7px; list-style: none; margin: 0; padding: 0; }
+    #projects .wc-ticks li { width: 4px; height: 4px; border-radius: 50%; background: rgba(232, 241, 238, 0.28); transition: background 0.4s ease, transform 0.4s ease; }
+    #projects .wc-ticks li.is-on { background: #f2d49a; transform: scale(1.5); box-shadow: 0 0 8px rgba(242, 212, 154, 0.6); }
+}
+
+/* portrait phones, the whole screen (Maleesa, Dec 27): every chapter's words centred. Where the sky above him is calm
+   (Interests, Experience, Recent) the title block sits up there and the drop-downs or list stay low, near the ground,
+   leaving his head and shoulders clear between them; opening a drop-down lets the lower part grow up into the space.
+   Story and Expertise keep their words low (the hanging photos and the bright doorway fill their sky), centred too. */
+@media (max-width: 700px) and (orientation: portrait) {
+    main .stage:not(#world):not(#projects) .place-copy { text-align: center; }
+    main .stage .place-more summary { justify-content: center; }
+    main .stage .place-more summary::before { display: none; }
+    main .stage .place-more summary::after { content: ''; display: block; width: 14px; height: 1px; margin-left: 10px; background: rgba(242, 212, 154, 0.5); order: -1; margin-right: 10px; margin-left: 0; }
+    main .stage .place-more .more-body, main .stage .place-more p { margin-left: auto; margin-right: auto; }
+    main .stage .place-list { padding: 0; }
+    main .stage .place-list li { justify-content: center; text-align: center; }
+    :is(#interests, #experience, #recent) .place-copy, :is(#interests, #experience, #recent) .place-copy.is-expanded {
+        top: calc(58px + env(safe-area-inset-top)) !important; display: flex; flex-direction: column; }
+    :is(#interests, #experience, #recent) .place-copy > * { flex: none; }
+    :is(#interests, #experience, #recent) .place-copy > .sheet-toggle + * { margin-top: auto; }
+    :is(#interests, #experience, #recent) .place-copy .place-title { font-size: clamp(30px, 8.6vw, 38px); }
+    /* a soft shade at the top for the title and at the bottom for the list; his middle stays in the clear */
+    :is(#interests, #experience, #recent) .stage-copy::after { height: 100% !important;
+        background: linear-gradient(to bottom, rgba(3, 12, 11, 0.5) 0%, rgba(3, 12, 11, 0.12) 30%, rgba(3, 12, 11, 0) 44%, rgba(3, 12, 11, 0.12) 58%, rgba(3, 12, 11, 0.62) 100%) !important; }
+    :is(#interests, #experience, #recent) .stage-copy:has(.is-expanded)::after {
+        background: linear-gradient(to bottom, rgba(3, 12, 11, 0.55) 0%, rgba(3, 12, 11, 0.62) 40%, rgba(3, 12, 11, 0.7) 100%) !important; }
+    /* contact: all centred in the dark sky above his hair */
+    #contact .place-copy { left: 18px; right: 18px; text-align: center; }
+    #contact .place-text { margin-left: auto; margin-right: auto; }
+    #contact .socials { justify-content: center; }
+}

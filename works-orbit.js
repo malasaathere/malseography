@@ -307,7 +307,7 @@ export function createOrbit({ scene, center, size, works, mobile, ar = 1.5, key 
         // on a phone, a work scene's front panel sits low on his coat: clear of his face above and the scene's words below
         // and on a short phone chapter five's front panel rises and shrinks a little, clear of the chapter's words
         if (aspect < 0.8) { const short = key === 'projects';   // the picture fills the phone now, so chapter five's panel always rides above the words
-            return { x: 0.0, y: key !== 'projects' ? -0.06 : short ? 0.06 : ar < 1 ? -0.12 : -0.2, w: (ar < 1 ? 0.95 : 1.16) * k * (short ? 0.86 : key !== 'projects' ? 0.8 : 1) }; }
+            return { x: 0.0, y: key !== 'projects' ? -0.06 : short ? 0.06 : ar < 1 ? -0.12 : -0.2, w: (ar < 1 ? 0.95 : 1.16) * k * (short ? 0.76 : key !== 'projects' ? 0.8 : 1) }; }
         const w = (aspect > 1.5 ? 0.42 : 0.5) * k;
         return { x: 0.85 - w / 2, y: 0.08, w };
     }
@@ -444,6 +444,17 @@ export function createOrbit({ scene, center, size, works, mobile, ar = 1.5, key 
                 p.cu.uBias.value = THREE.MathUtils.lerp((1 - front) * 2.2 * (1 - 0.7 * m) + dim * 0.6, 0, f);
                 p.cu.uSheen.value = 0.2 + th * 0.35 + (mouse?.x || 0) * 0.15 * f;
                 p.shared.uAlpha.value = 1;
+                // portrait phones: one clear work in front; its two neighbours wait quietly at the sides, a hint that there
+                // are more; the rest melt into the mist, and nothing is ever cut by the edge of the screen
+                if (S.aspect < 0.8 && f < 1) {
+                    const ad = Math.abs(d);
+                    fwd2.copy(p.g.position).project(camera);
+                    const edge = ss(0.98, 0.72, Math.abs(fwd2.x)) * ss(0.95, 0.7, fwd2.y) * ss(-0.4, -0.08, fwd2.y);   // and never behind the words below
+                    const near = ad < 1.5 ? 0.62 : 0.62 * ss(2.4, 1.5, ad);
+                    p.shared.uAlpha.value = THREE.MathUtils.lerp(near * edge, 1, f);
+                    p.spill.material.opacity *= near * edge;
+                    p.cu.uMist.value = Math.min(1, p.cu.uMist.value + 0.25 * (1 - f));
+                }
                 // behind him, in front of him, or in focus
                 const behind = (curve ? ringPos.z < C.z - 0.05 : Math.cos(th) < -0.05) && f < 0.5;
                 p.g.children.forEach(m => { m.renderOrder = f > 0.5 ? 7 : behind ? 1 : 4; });

@@ -45,7 +45,7 @@ const PORTFOLIO_DATA = {
     "about": {
         "subtitle": "Obsessed with the process. Destined for the progress.",
         "lead": "Bridging modern digital design aesthetics with dynamic cinematic motion and secure system architecture.",
-        "intro": "I am a multidisciplinary professional currently studying in the Department of Industrial Management at the University of Kelaniya. My philosophy is rooted in precision, analytical problem-solving, and clean digital execution. I navigate the digital space through three distinct lenses:",
+        "intro": "I am a multidisciplinary professional currently studying in the Department of Industrial Management at the University of Kelaniya. My philosophy is rooted in precision, analytical problem-solving, and clean digital execution. I navigate the digital space through four distinct lenses:",
         "lenses": [
             {
                 "title": "The Designer & Visual Storyteller",
@@ -58,6 +58,10 @@ const PORTFOLIO_DATA = {
             {
                 "title": "The Cybersecurity Enthusiast",
                 "description": "Beyond the visual and functional surface, I am deeply invested in the underlying mechanics of digital security. I continuously explore network protocols, data integrity, and secure backend architectures to ensure that the systems I build and conceptualize are as resilient as they are beautiful."
+            },
+            {
+                "title": "The DevOps Explorer",
+                "description": "I am curious about what happens after the code is written. With TaskNova, I worked on containerization and deployment so the application runs consistently across every environment. I keep learning how to build, test and release software smoothly, and how to keep it running well."
             }
         ]
     },

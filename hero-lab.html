@@ -1,6 +1,12 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+    <script>   // a phone that kept an old copy of this page loads the newest one once (the build number is set at deploy)
+        (function () { var B = '__BUILD__'; if (B.charAt(0) === '_') return;
+            fetch('version.txt?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.ok ? r.text() : ''; }).then(function (v) {
+                v = (v || '').trim(); if (v && v !== B && sessionStorage.getItem('mcu-reload') !== v) { sessionStorage.setItem('mcu-reload', v); location.reload(); }
+            }).catch(function () {}); })();
+    </script>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>MALSEOGRAPHY | Live forest hero (sample)</title>
