@@ -16,8 +16,8 @@
     </script>
 </head>
 <body>
-    <!-- the way in: dusk over still water, a tall doorway of light that fills with soft glints as the journey loads,
-         its light streaking across the wet ground towards us; he stands before it, and at the end we walk through -->
+    <!-- the way in: a dark lake at dusk, painted in layers with real depth (reeds near, him, the light, the hills far off);
+         a doorway of light rises out of the water as the journey loads, and at the end we go through it -->
     <div class="preload" id="preload" role="progressbar" aria-label="Loading the journey" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
         <canvas class="pl-dust" id="pl-dust" aria-hidden="true"></canvas>
         <div class="pl-foot" aria-hidden="true"><span id="pl-pct">0%</span><p class="pl-note">The journey is starting</p></div>
@@ -28,14 +28,17 @@
         const cv = document.getElementById('pl-dust'), cx = cv.getContext('2d');
         const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
         let target = 0.04, shown = 0, done = false, t0 = performance.now(), W = 0, H = 0, dpr = Math.min(2, devicePixelRatio || 1);
-        // the scene's measures: the horizon, and the doorway standing on it
-        let HZ = 0, DX = 0, DW = 0, DH = 0, DT = 0, BG = null;
-        const size = () => { W = innerWidth; H = innerHeight; cv.width = W * dpr; cv.height = H * dpr;
-            HZ = H * (W < 700 ? 0.6 : 0.62); DH = Math.min(H * 0.5, W * 1.05); DW = Math.min(DH * 0.46, W * 0.42); DX = W / 2 - DW / 2; DT = HZ - DH; BG = null; };
+        const size = () => { W = innerWidth; H = innerHeight; cv.width = W * dpr; cv.height = H * dpr; };
         size(); addEventListener('resize', size);
         window.__plSet = v => { target = Math.max(target, Math.min(0.97, v)); };
         window.__plDone = () => { target = 1; done = true; };
-        // a soft light: a gaussian sprite, so nothing has an edge; tinted copies for colour
+        // the painting, in layers, all in one 2560 x 1440 frame; d is how near each layer is
+        const IW = 2560, IH = 1440, WL = 1012;   // WL: where the water meets the light
+        const img = src => { const i = new Image(); i.decoding = 'async'; i.src = 'assets/preload/' + src; return i; };
+        const L = { world: { i: img('world.webp'), x: 0, y: 0, d: 0 }, light: { i: img('light.webp'), x: 895, y: -23, d: 0.12 },
+                    him: { i: img('him.webp'), x: 832, y: 617, d: 0.4 }, reedL: { i: img('reedL.webp'), x: 0, y: 780, d: 1.1 }, reedR: { i: img('reedR.webp'), x: 1960, y: 820, d: 1.1 } };
+        const ok = o => o.i.complete && o.i.naturalWidth > 0;
+        // a soft light: a gaussian sprite, so nothing has an edge
         const SP = document.createElement('canvas'); SP.width = SP.height = 64;
         { const g = SP.getContext('2d'), gr = g.createRadialGradient(32, 32, 0, 32, 32, 32);
           for (let i = 0; i <= 10; i++) { const r = i / 10; gr.addColorStop(r, 'rgba(255,255,255,' + (Math.exp(-r * r * 4.5) * (1 - r)).toFixed(3) + ')'); }
@@ -43,45 +46,20 @@
         const tint = {};
         const sprite = col => tint[col] || (tint[col] = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d');
             g.drawImage(SP, 0, 0); g.globalCompositeOperation = 'source-in'; g.fillStyle = 'rgb(' + col + ')'; g.fillRect(0, 0, 64, 64); return c; })());
-        // glint colours: mostly pale mint-white, some gold; each bright one carries a faint rainbow fringe (a red and a blue ghost either side)
-        const COL = ['236, 250, 244', '200, 238, 226', '255, 236, 196', '150, 214, 196'], RED = '255, 120, 150', BLU = '120, 170, 255';
-        const rnd = Math.random, small = innerWidth < 700;
-        const N = reduce ? 0 : small ? 1300 : 3000, G = [];
-        for (let i = 0; i < N; i++) {
-            // denser and brighter towards the doorway's middle, thinning to a sparkling edge
-            let u = rnd(); u = 0.5 + (u - 0.5) * (0.55 + 0.45 * rnd()) * (rnd() < 0.15 ? 1.12 : 1);
-            const v = rnd(), mid = 1 - Math.min(1, Math.abs(u - 0.5) * 2);
-            G.push({ u, v, s: 0.5 + rnd() * rnd() * 2.4, b: 0.35 + 0.65 * mid * rnd() + 0.2 * rnd(), c: rnd() < 0.62 ? 0 : rnd() < 0.5 ? 1 : rnd() < 0.6 ? 2 : 3,
-                th: v * 0.62 + rnd() * 0.34, o: rnd() * 6.28, w: 0.6 + rnd() * 1.8, rb: rnd() < 0.25 });
-        }
-        // a few large, out-of-focus lights very near us on the wet ground, like water drops on a lens
-        const B = []; for (let i = 0; i < (reduce ? 0 : small ? 16 : 34); i++) B.push({ x: rnd(), y: 0.72 + rnd() * 0.3, r: 18 + rnd() * 46, c: [RED, BLU, '242, 212, 154', '150, 214, 196', '236, 250, 244'][(rnd() * 5) | 0], o: rnd() * 6.28, th: rnd() * 0.8 });
-        const motes = []; for (let i = 0; i < (reduce ? 0 : 50); i++) motes.push({ x: rnd(), y: rnd() * 0.6, z: 0.3 + rnd() * 0.9, w: rnd() * 6.28, v: 0.002 + rnd() * 0.006 });
-        // him, small, seen from behind, as a dark figure against the light
-        const fig = new Image(); let FIG = null; fig.src = 'assets/journey/hero-figure.webp';
-        fig.onload = () => { const c = document.createElement('canvas'), h = 342; c.width = fig.width; c.height = h; const g = c.getContext('2d');
-            g.drawImage(fig, 0, 0, fig.width, h, 0, 0, fig.width, h); g.globalCompositeOperation = 'source-in';
-            const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#0b1715'); gr.addColorStop(1, '#050c0b'); g.fillStyle = gr; g.fillRect(0, 0, fig.width, h); FIG = c; };
-        // the dusk: drawn once per size
-        function sky() {
-            const c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d');
-            let gr = g.createLinearGradient(0, 0, 0, HZ);
-            gr.addColorStop(0, '#030d0c'); gr.addColorStop(0.55, '#082321'); gr.addColorStop(0.86, '#12403a'); gr.addColorStop(1, '#3d6a5c');
-            g.fillStyle = gr; g.fillRect(0, 0, W, HZ + 1);
-            // a low warm glow along the far shore, behind the doorway
-            gr = g.createRadialGradient(W / 2, HZ, 0, W / 2, HZ, W * 0.6); gr.addColorStop(0, 'rgba(242, 200, 140, 0.42)'); gr.addColorStop(0.35, 'rgba(200, 170, 120, 0.12)'); gr.addColorStop(1, 'rgba(0,0,0,0)');
-            g.fillStyle = gr; g.fillRect(0, 0, W, HZ + 1);
-            // dark distant land, a soft line on the horizon
-            g.fillStyle = 'rgba(3, 14, 13, 0.85)'; g.beginPath(); g.moveTo(0, HZ); g.bezierCurveTo(W * 0.18, HZ - H * 0.018, W * 0.3, HZ - H * 0.008, W * 0.42, HZ); g.lineTo(0, HZ); g.fill();
-            g.beginPath(); g.moveTo(W * 0.62, HZ); g.bezierCurveTo(W * 0.74, HZ - H * 0.03, W * 0.9, HZ - H * 0.022, W, HZ - H * 0.012); g.lineTo(W, HZ); g.fill();
-            // wet ground: the sky's glow lies on it, darkening towards us
-            gr = g.createLinearGradient(0, HZ, 0, H); gr.addColorStop(0, '#2c5249'); gr.addColorStop(0.05, '#14332e'); gr.addColorStop(0.4, '#071a17'); gr.addColorStop(1, '#020807');
-            g.fillStyle = gr; g.fillRect(0, HZ, W, H - HZ);
-            gr = g.createRadialGradient(W / 2, HZ, 0, W / 2, HZ, W * 0.5); gr.addColorStop(0, 'rgba(242, 210, 160, 0.22)'); gr.addColorStop(1, 'rgba(0,0,0,0)');
-            g.save(); g.translate(0, HZ); g.scale(1, 0.25); g.fillStyle = gr; g.fillRect(0, 0, W, H * 4); g.restore();
-            BG = c;
-        }
-        let phase = 'load', bt = 0, last = t0;
+        // him before the light comes: the same figure, dimmed into the dusk
+        let HIMD = null;
+        const dim = () => { const i = L.him.i, c = document.createElement('canvas'); c.width = i.naturalWidth; c.height = i.naturalHeight; const g = c.getContext('2d');
+            g.drawImage(i, 0, 0); g.globalCompositeOperation = 'source-atop'; g.fillStyle = 'rgba(6, 22, 20, 0.78)'; g.fillRect(0, 0, c.width, c.height); HIMD = c; };
+        // the doorway's light, revealed from the water outwards (drawn into its own canvas each frame)
+        const LC = document.createElement('canvas'), lg = LC.getContext('2d');
+        // soft glints lifting through the light, and a few gold motes drifting over the lake
+        const rnd = Math.random, small = innerWidth < 700, COL = ['236, 250, 244', '200, 238, 226', '255, 236, 196', '255, 170, 200', '170, 200, 255'];
+        const G = []; for (let i = 0; i < (reduce ? 0 : small ? 160 : 320); i++) { const u = (rnd() + rnd() + rnd()) / 3;
+            G.push({ x: 1090 + u * 380, y: rnd() * WL, v: 14 + rnd() * 60, s: 1.2 + rnd() * rnd() * 4, c: rnd() < 0.6 ? 0 : (rnd() * 5) | 0, o: rnd() * 6.28, th: rnd() * 0.9 }); }
+        const M = []; for (let i = 0; i < (reduce ? 0 : 40); i++) M.push({ x: rnd() * IW, y: 300 + rnd() * 900, s: 2 + rnd() * 5, o: rnd() * 6.28, v: 4 + rnd() * 10 });
+        let px = 0, py = 0, mx = 0, my = 0;
+        addEventListener('pointermove', e => { mx = e.clientX / W - 0.5; my = e.clientY / H - 0.5; }, { passive: true });
+        let phase = 'load', bt = 0, last = t0, fadeIn = 0;
         const ease = k => k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2, cl = k => Math.max(0, Math.min(1, k));
         function frame(now) {
             const dt = Math.min(0.05, (now - last) / 1000); last = now;
@@ -89,67 +67,89 @@
             shown += (target - shown) * Math.min(1, dt * (done ? 5 : 2.4));
             const sh = window.__plP != null ? window.__plP : shown;   // __plP: hold the filling at one point, for checking it
             const p = Math.round(sh * 100); pct.textContent = p + '%'; el.setAttribute('aria-valuenow', p);
-            if (phase === 'load' && done && shown > 0.995 && now - t0 > 1500) {
+            if (phase === 'load' && done && shown > 0.995 && now - t0 > 1800) {
                 if (reduce) return leave();
                 phase = 'enter'; bt = 0; el.classList.add('is-bursting');
             }
             if (phase === 'enter') bt = window.__plT != null ? window.__plT : bt + dt;   // __plT: hold the walk-through at one moment
-            // walking in: the view pushes into the doorway's heart until its light is all there is
-            const walk = phase === 'enter' ? Math.pow(ease(cl(bt / 2.2)), 1.6) : 0;
-            const zx = W / 2, zy = HZ - DH * 0.42, Z = 1 + walk * 16;
-            if (!BG) sky();
+            const tw = now / 1000, fill = cl(sh * 1.05);
+            const walk = phase === 'enter' ? Math.pow(ease(cl(bt / 2.3)), 1.7) : 0;
+            // the frame: the painting covers the screen, kept centred between him and the light on narrow screens
+            const s = Math.max(W / IW, H / IH), fx = W / H < 1.2 ? 0.45 : 0.5;
+            const ox = Math.min(0, Math.max(W - IW * s, W / 2 - fx * IW * s)), oy = Math.min(0, Math.max(H - IH * s, H / 2 - 0.5 * IH * s));
+            // the camera: breathing very slightly, leaning with the pointer, and at the end flying into the light
+            px += (mx - px) * Math.min(1, dt * 2); py += (my - py) * Math.min(1, dt * 2);
+            const fX = ox + 1290 * s, fY = oy + 700 * s, breathe = reduce ? 0 : Math.sin(tw * 0.35) * 0.006;
+            const Z = 1.02 + breathe + walk * 15;
             cx.setTransform(dpr, 0, 0, dpr, 0, 0); cx.globalAlpha = 1; cx.globalCompositeOperation = 'source-over';
-            cx.fillStyle = '#020807'; cx.fillRect(0, 0, W, H);
-            cx.setTransform(dpr * Z, 0, 0, dpr * Z, dpr * zx * (1 - Z), dpr * zy * (1 - Z));
-            cx.drawImage(BG, 0, 0);
-            const fill = cl(sh * 1.04), tw = now / 1000;
-            cx.globalCompositeOperation = 'lighter';
-            // the doorway's own light, growing as it fills: a soft column, brightest at its middle
-            const glow = 0.15 + fill * 0.75;
-            cx.globalAlpha = glow * 0.5; cx.drawImage(sprite('200, 238, 226'), DX - DW * 0.9, DT - DH * 0.25, DW * 2.8, DH * 1.5);
-            cx.globalAlpha = glow * 0.35; cx.drawImage(sprite('242, 212, 154'), DX - DW * 1.6, HZ - DH * 0.35, DW * 4.2, DH * 0.6);
-            const lit = DT + DH * (1 - Math.min(1, fill * 1.08)), fz = DH * 0.12;
-            const gr = cx.createLinearGradient(DX, 0, DX + DW, 0);
-            gr.addColorStop(0, 'rgba(160, 220, 205, 0)'); gr.addColorStop(0.12, 'rgba(170, 225, 210, 0.16)'); gr.addColorStop(0.5, 'rgba(230, 248, 240, 0.32)'); gr.addColorStop(0.88, 'rgba(170, 225, 210, 0.16)'); gr.addColorStop(1, 'rgba(160, 220, 205, 0)');
-            cx.fillStyle = gr;   // the column of light rises with the loading, its top edge melting into the dusk
-            for (let k = 0; k < 12; k++) { const y0 = lit + fz * k / 12; if (y0 >= HZ) break; cx.globalAlpha = (0.4 + fill * 0.6) * (k + 0.5) / 12; cx.fillRect(DX, y0, DW, Math.min(fz / 12, HZ - y0)); }
-            if (lit + fz < HZ) { cx.globalAlpha = 0.4 + fill * 0.6; cx.fillRect(DX, lit + fz, DW, HZ - lit - fz); }
-            // its reflection on the wet ground: a long soft stripe stretching towards us
-            cx.globalAlpha = fill * 0.5; cx.drawImage(sprite('200, 238, 226'), W / 2 - DW * 1.1, HZ - (H - HZ) * 0.25, DW * 2.2, (H - HZ) * 1.6);
-            cx.globalAlpha = fill * 0.35; cx.drawImage(sprite('236, 250, 244'), W / 2 - DW * 0.55, HZ - (H - HZ) * 0.1, DW * 1.1, (H - HZ) * 0.9);
-            // the glints, and each one's streak on the water
-            for (const q of G) {
-                const a0 = cl((fill - q.th) / 0.12); if (a0 <= 0) continue;
-                const tws = 0.55 + 0.45 * Math.sin(tw * q.w * 2.2 + q.o), a = a0 * q.b * tws;
-                const x = DX + q.u * DW, y = DT + (1 - q.v) * DH, s = q.s * (W < 700 ? 1.6 : 2.2);
-                cx.globalAlpha = Math.min(1, a); cx.drawImage(sprite(COL[q.c]), x - s, y - s, s * 2, s * 2);
-                if (q.rb && a > 0.35) { cx.globalAlpha = a * 0.35; cx.drawImage(sprite(RED), x - s * 1.6 - 1.2, y - s * 1.6, s * 3.2, s * 3.2); cx.drawImage(sprite(BLU), x - s * 1.6 + 1.2, y - s * 1.6, s * 3.2, s * 3.2); }
-                // mirrored below the horizon, spreading and lengthening as it comes nearer
-                const d = (HZ - y) / DH, ry = HZ + (HZ - y) * 1.15 * (1 + d * 0.9), near = (ry - HZ) / (H - HZ + 1);
-                if (ry > H + 40) continue;
-                const rx = W / 2 + (x - W / 2) * (1 + near * 2.2), len = s * (2 + near * 26), wid = s * (1 + near * 2.4);
-                cx.globalAlpha = Math.min(1, a * (0.32 - near * 0.12)); cx.drawImage(sprite(COL[q.c]), rx - wid, ry - len, wid * 2, len * 2);
-                if (q.rb && near > 0.35) { cx.globalAlpha = a * 0.12; cx.drawImage(sprite(q.o > 3.14 ? RED : BLU), rx - wid * 1.4, ry - len, wid * 2.8, len * 2); }
+            cx.fillStyle = '#04110f'; cx.fillRect(0, 0, W, H);
+            const ready = ok(L.world);
+            if (ready) fadeIn = Math.min(1, fadeIn + dt * 1.2);
+            const put = (o, alpha, src, comp) => {   // a layer, zoomed by its nearness and shifted by its parallax
+                const z = 1 + (Z - 1) * (1 + o.d * 0.9), sx = -(px * 14 + Math.sin(tw * 0.21) * 4) * o.d, sy = -(py * 8) * o.d;
+                cx.setTransform(dpr * z * s, 0, 0, dpr * z * s, dpr * (fX + (ox - fX) * z + sx), dpr * (fY + (oy - fY) * z + sy));
+                cx.globalAlpha = alpha * fadeIn; cx.globalCompositeOperation = comp || 'source-over';
+                cx.drawImage(src || o.i, o.x, o.y);
+            };
+            if (ready) {
+                put(L.world, 1);
+                // the light rises out of the water: revealed upwards and in its reflection downwards from the waterline
+                if (ok(L.light) && fill > 0.01) {
+                    const li = L.light.i; if (LC.width !== li.naturalWidth) { LC.width = li.naturalWidth; LC.height = li.naturalHeight; }
+                    lg.globalCompositeOperation = 'source-over'; lg.clearRect(0, 0, LC.width, LC.height); lg.drawImage(li, 0, 0);
+                    const wl = WL - L.light.y, up = wl * Math.min(1, fill * 1.12), dn = (LC.height - wl) * Math.min(1, fill * 1.3);
+                    const gr = lg.createLinearGradient(0, wl - up - 160, 0, wl + dn + 120);
+                    const t = v => cl((v - (wl - up - 160)) / (up + dn + 280));
+                    gr.addColorStop(0, 'rgba(0,0,0,0)'); gr.addColorStop(t(wl - up + 40), 'rgba(0,0,0,1)'); gr.addColorStop(t(wl + dn - 60), 'rgba(0,0,0,1)'); gr.addColorStop(1, 'rgba(0,0,0,0)');
+                    lg.globalCompositeOperation = 'destination-in'; lg.fillStyle = gr; lg.fillRect(0, 0, LC.width, LC.height);
+                    put(L.light, (0.35 + 0.65 * fill) * (0.94 + 0.06 * Math.sin(tw * 1.7)), LC);
+                    // a soft glow where it stands on the water, swelling with it
+                    const o = L.light, z = 1 + (Z - 1) * (1 + o.d * 0.9);
+                    cx.setTransform(dpr, 0, 0, dpr, 0, 0); cx.globalCompositeOperation = 'lighter';
+                    const gx = fX + (ox + 1290 * s - fX) * z, gy = fY + (oy + WL * s - fY) * z, gs = (180 + fill * 260) * s * z;
+                    cx.globalAlpha = fill * 0.28 * fadeIn; cx.drawImage(sprite('210, 240, 225'), gx - gs * 2, gy - gs * 0.6, gs * 4, gs * 1.2);
+                }
+                // glints lifting through the light
+                cx.globalCompositeOperation = 'lighter';
+                for (const q of G) { const a = cl((fill - q.th) / 0.15); if (a <= 0) continue;
+                    q.y -= q.v * dt; if (q.y < WL - (WL) * Math.min(1, fill * 1.12)) q.y = WL - rnd() * 40;
+                    const o = L.light, z = 1 + (Z - 1) * (1 + o.d * 0.9), sxp = -(px * 14 + Math.sin(tw * 0.21) * 4) * o.d;
+                    const gx = fX + (ox + q.x * s - fX) * z + sxp, gy = fY + (oy + q.y * s - fY) * z, r = q.s * Math.max(0.6, s * 1.4) * Math.min(z, 6);
+                    cx.setTransform(dpr, 0, 0, dpr, 0, 0); cx.globalAlpha = a * (0.45 + 0.45 * Math.sin(tw * 3 + q.o)) * fadeIn;
+                    cx.drawImage(sprite(COL[q.c]), gx - r, gy - r, r * 2, r * 2); }
+                for (const m of M) { m.x += m.v * dt; if (m.x > IW) m.x = 0;
+                    const gx = ox + m.x * s, gy = oy + (m.y + Math.sin(tw * 0.5 + m.o) * 20) * s, r = m.s * s * 1.6 * (1 + walk * 6);
+                    cx.setTransform(dpr, 0, 0, dpr, 0, 0); cx.globalAlpha = (0.1 + 0.15 * Math.sin(tw * 1.3 + m.o)) * (0.4 + fill * 0.6) * fadeIn * (1 - walk);
+                    cx.drawImage(sprite('242, 212, 154'), gx - r, gy - r, r * 2, r * 2); }
+                cx.globalCompositeOperation = 'source-over';
+                // him, standing in the shallows: dim at first, lit by the doorway as it fills; a soft reflection and slow ripples at his feet
+                if (ok(L.him)) { if (!HIMD) dim();
+                    const fade = 1 - cl(walk * 2.2), o = L.him, z = 1 + (Z - 1) * (1 + o.d * 0.9), sxp = -(px * 14 + Math.sin(tw * 0.21) * 4) * o.d;
+                    const fx0 = fX + (ox + 928 * s - fX) * z + sxp, fy0 = fY + (oy + 1010 * s - fY) * z;
+                    cx.setTransform(dpr, 0, 0, dpr, 0, 0); cx.strokeStyle = 'rgba(220, 240, 230, 1)'; cx.lineWidth = Math.max(0.6, s * 1.4 * z);
+                    for (let k = 0; k < 3; k++) { const ph = ((tw * 0.25 + k / 3) % 1), rr = (30 + ph * 150) * s * z;
+                        cx.globalAlpha = (1 - ph) * 0.14 * (0.3 + fill * 0.7) * fade * fadeIn; cx.beginPath(); cx.ellipse(fx0, fy0, rr, rr * 0.16, 0, 0, 6.283); cx.stroke(); }
+                    put(o, fade, HIMD);
+                    put(o, fade * Math.pow(fill, 1.3));
+                    // his reflection: the figure mirrored on the water, faint and soft
+                    const zz = z, tx = dpr * (fX + (ox - fX) * zz + sxp), ty = dpr * (fY + (oy - fY) * zz);
+                    cx.setTransform(dpr * zz * s, 0, 0, -dpr * zz * s * 0.8, tx, ty + dpr * zz * s * (1010 + 1010 * 0.8));
+                    cx.globalAlpha = 0.12 * fade * fadeIn; cx.drawImage(HIMD, o.x, o.y);
+                    cx.globalAlpha = 0.08 * fade * fill * fadeIn; cx.drawImage(o.i, o.x, o.y);
+                }
+                // the reeds and flowers, nearest of all
+                if (ok(L.reedL)) put(L.reedL, 1 - cl(walk * 4));
+                if (ok(L.reedR)) put(L.reedR, 1 - cl(walk * 4));
             }
-            // drops of light near us, gently swelling
-            for (const b of B) { const a = cl((fill - b.th) / 0.25) * (0.05 + 0.04 * Math.sin(tw * 0.8 + b.o)); if (a <= 0) continue;
-                const bx = W / 2 + (b.x - 0.5) * W * 1.1, by = b.y * H, r = b.r * (W < 700 ? 0.7 : 1); cx.globalAlpha = a; cx.drawImage(sprite(b.c), bx - r, by - r, r * 2, r * 2); }
-            for (const m of motes) { m.y -= m.v * dt; if (m.y < -0.02) m.y = 0.6;
-                cx.globalAlpha = 0.12 + 0.18 * Math.sin(tw * 1.4 + m.w); cx.drawImage(sprite('242, 212, 154'), m.x * W - m.z * 2, m.y * H - m.z * 2, m.z * 4, m.z * 4); }
-            cx.globalCompositeOperation = 'source-over';
-            // him, before the doorway, with his dim reflection; he fades as we pass him
-            if (FIG) { const fh = DH * 0.17, fw = fh * FIG.width / FIG.height, fx = W / 2 - fw / 2 + DW * 0.04, fy = HZ + DH * 0.045;
-                cx.globalAlpha = 0.92 * (1 - cl(walk * 3)); cx.drawImage(FIG, fx, fy - fh, fw, fh);
-                cx.globalAlpha *= 0.35; cx.save(); cx.translate(0, fy * 2); cx.scale(1, -1); cx.drawImage(FIG, fx, fy - fh, fw, fh * 0.9); cx.restore(); }
             // inside the doorway: its light fills everything, then thins to the forest
             if (walk > 0) { cx.setTransform(dpr, 0, 0, dpr, 0, 0); cx.globalCompositeOperation = 'lighter';
-                cx.globalAlpha = cl((walk - 0.35) / 0.5) * 0.9; cx.drawImage(sprite('200, 238, 226'), -W * 0.4, -H * 0.4, W * 1.8, H * 1.8);
+                cx.globalAlpha = cl((walk - 0.3) / 0.5) * 0.9; cx.drawImage(sprite('200, 238, 226'), -W * 0.4, -H * 0.4, W * 1.8, H * 1.8);
                 cx.globalCompositeOperation = 'source-over'; }
             cx.globalAlpha = 1;
             if (phase === 'enter') {
-                el.style.opacity = (1 - cl((bt - 1.7) / 0.9)).toFixed(3);
-                if (bt > 1.5 && !document.documentElement.classList.contains('preloaded')) document.documentElement.classList.add('preloaded');
-                if (bt > 2.65 && window.__plT == null) return leave();
+                el.style.opacity = (1 - cl((bt - 1.8) / 0.9)).toFixed(3);
+                if (bt > 1.6 && !document.documentElement.classList.contains('preloaded')) document.documentElement.classList.add('preloaded');
+                if (bt > 2.75 && window.__plT == null) return leave();
             }
             requestAnimationFrame(frame);
         }
