@@ -235,6 +235,8 @@
         view = null;
     }
 
+    // the parts of a work's story, with headings that suit a photograph (the studio shows the same ones)
+    const STORY = [['problem', 'The problem', 'The moment'], ['requirements', 'What it needed', 'The light'], ['approach', 'How I approached it', 'The frame'], ['outcome', 'What came out of it', 'The result']];
     const embed = url => {
         let m;
         if ((m = url.match(/(?:youtube\.com\/watch\?v=|youtu\.be\/)([\w-]{6,})/))) return `https://www.youtube-nocookie.com/embed/${m[1]}`;
@@ -259,12 +261,10 @@
         const p = it.caseStudy != null ? (D.projects || []).find(x => x.id === it.caseStudy) : null;
         const meta = [it.type, it.year].filter(Boolean).join(' · ');
         const note = g.id === 'video' && !it.video ? `<p class="v-note">The film itself will play here soon.${g.cat.link ? ` Until then, <a class="place-link" href="${esc(g.cat.link)}"${ext(g.cat.link)}>watch it on Drive</a>.` : ''}</p>` : '';
-        const study = p && p.details ? `<div class="v-study">
-                <section><h3>The problem</h3><p>${esc(p.details.problem)}</p></section>
-                <section><h3>What it needed</h3><p>${esc(p.details.requirements)}</p></section>
-                <section><h3>How I approached it</h3><p>${esc(p.details.approach)}</p></section>
-                <section><h3>What came out of it</h3><p>${esc(p.details.outcome)}</p></section></div>` : '';
-        const desc = it.description || (p ? p.description : '');
+        // a published work tells only its own story; the case studies in data.js are for works listed there
+        const told = it.story || (!pub && p?.details) || {};
+        const study = STORY.map(([k, h, hPhoto]) => told[k] ? `<section><h3>${g.id === 'photography' ? hPhoto : h}</h3><p>${esc(told[k])}</p></section>` : '').join('');
+        const desc = it.description || (!pub && p ? p.description : '');
         dlg.querySelector('.g-shell').innerHTML = `
             <header class="g-head">
                 <button type="button" class="g-back">All ${esc(g.title)}</button>
@@ -283,7 +283,7 @@
                         <button type="button" class="v-next" ${i === items.length - 1 ? 'disabled' : ''}>Next</button>
                     </div>
                 </div>
-                ${study}
+                ${study ? `<div class="v-study">${study}</div>` : ''}
             </article>`;
         dlg.querySelector('.g-back').focus();
     }
