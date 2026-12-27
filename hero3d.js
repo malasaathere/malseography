@@ -688,14 +688,21 @@ const nearest = () => { let b = 0, bd = 1e9; stages.forEach((_, i) => { const d 
 const nav = { anim: null, at: 0, veil: 0, snapGs: false, settleT: 0 };
 const easeIO = k => 0.5 - 0.5 * Math.cos(Math.PI * k);     // a sine ease: soft start, soft landing, no jolt anywhere
 const openUI = () => document.documentElement.classList.contains('gallery-open') || !!subKey;
-function setHash(i) { if (!subKey && location.hash !== '#' + stages[i].id) history.replaceState(history.state, '', '#' + stages[i].id); try { sessionStorage.setItem('mg-at', String(i)); } catch (e) {} }
+// the top bar marks the section you are in
+const topLinks = [...document.querySelectorAll('.lab-links a')];
+function markTop(i) { const id = stages[i]?.id, map = { world: 'story', forest: '' }; const want = '#' + (id in map ? map[id] : id);
+    topLinks.forEach(a => a.getAttribute('href') === want ? a.setAttribute('aria-current', 'true') : a.removeAttribute('aria-current')); }
+{ const mb = document.querySelector('.lab-menu'), nv = document.querySelector('.lab-nav');
+  mb?.addEventListener('click', () => { const o = nv.classList.toggle('menu-open'); mb.setAttribute('aria-expanded', String(o)); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && nv?.classList.contains('menu-open')) { nv.classList.remove('menu-open'); mb.setAttribute('aria-expanded', 'false'); mb.focus(); } }); }
+function setHash(i) { markTop(i); if (!subKey && location.hash !== '#' + stages[i].id) history.replaceState(history.state, '', '#' + stages[i].id); try { sessionStorage.setItem('mg-at', String(i)); } catch (e) {} }
 async function goTo(i, o = {}) {
     i = Math.max(0, Math.min(stages.length - 1, i));
     const from = nav.anim ? nav.anim.i : nav.pendingI ?? nearest();
     nav.pendingI = i;
     const far = Math.abs(i - from) > 1 && !o.glide;
     if (i >= 1) await placeP[i - 1];                       // the next place is ready before the crossing starts
-    const dur = reduce || o.instant ? 0 : o.dur ?? (far ? 1.8 : (Math.min(i, from) === 0 ? 3.4 : 3.0));
+    const dur = reduce || o.instant ? 0 : o.dur ?? (far ? (o.quick ? 1.25 : 1.8) : (Math.min(i, from) === 0 ? 3.4 : 3.0));
     if (nav.pendingI !== i) return;                       // a newer move was asked for while this one waited
     nav.pendingI = null;
     // a move asked while another glides on from where it is, at the speed it already has: no stop and restart
@@ -822,7 +829,9 @@ document.addEventListener('click', e => {
     const st = el && (el.matches('[data-stage]') ? el : el.closest('[data-stage]')); if (!st) return;
     e.preventDefault();
     const i = stages.indexOf(st);
-    if (subKey) { window.__sub.back(); setTimeout(() => goTo(i), reduce ? 50 : 1600); } else goTo(i);
+    const quick = !!a.closest('.lab-links') ? { quick: true } : {};
+    document.querySelector('.lab-nav')?.classList.remove('menu-open'); document.querySelector('.lab-menu')?.setAttribute('aria-expanded', 'false');
+    if (subKey) { window.__sub.back(); setTimeout(() => goTo(i, quick), reduce ? 50 : 1600); } else goTo(i, quick);
 });
 // the up and down buttons beside the side points: one press, one place
 document.querySelectorAll('.rail-step').forEach(b => b.addEventListener('click', () => { if (!openUI()) step(+b.dataset.dir); }));

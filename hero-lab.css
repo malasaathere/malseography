@@ -555,3 +555,28 @@ html:not(.preloaded) body { overflow: hidden; }
 .pl-foot .pl-note { position: static; animation: none; font-size: 15px; color: rgba(242, 212, 154, 0.78); }
 .preload.is-bursting .pl-foot { animation: pl-out 0.6s ease forwards; }
 .pl-foot #pl-pct, .pl-foot .pl-note { text-shadow: 0 0 14px rgba(2, 8, 7, 0.95), 0 0 4px rgba(2, 8, 7, 0.9); }
+/* the top bar: every section by name, in the same quiet capitals; the one you are in is marked by a small gold dot */
+.lab-links { gap: clamp(14px, 1.7vw, 26px); }
+.lab-links a { position: relative; padding: 6px 0; opacity: 0.7; transition: opacity 0.3s ease, color 0.3s ease; }
+.lab-links a:hover, .lab-links a:focus-visible { opacity: 1; outline: none; }
+.lab-links a[aria-current="true"] { opacity: 1; color: var(--gold, #f2d49a); }
+.lab-links a[aria-current="true"]::after { content: ''; position: absolute; left: 50%; bottom: -4px; width: 4px; height: 4px; margin-left: -2px; border-radius: 50%;
+    background: var(--gold, #f2d49a); box-shadow: 0 0 8px rgba(242, 212, 154, 0.8); }
+.lab-links .lab-rule { width: 22px; }
+.lab-menu { display: none; pointer-events: auto; background: none; border: 0; color: var(--ink, #e8f1ee); font: 400 12px 'Inter Tight', system-ui, sans-serif;
+    letter-spacing: 0.22em; text-transform: uppercase; padding: 8px 0; cursor: pointer; }
+/* mid-size screens: tighter */
+@media (max-width: 1100px) { .lab-links { gap: 14px; font-size: 11px; letter-spacing: 0.16em; } .lab-links .lab-rule { display: none; } }
+/* phones and small tablets: one "Menu" that opens the list as a soft glass panel */
+@media (max-width: 860px) {
+    .lab-menu { display: block; }
+    .lab-links { position: fixed; top: 64px; right: 14px; display: flex; flex-direction: column; align-items: flex-end; gap: 2px;
+        padding: 14px 20px; border-radius: 18px; border: 1px solid rgba(242, 212, 154, 0.22);
+        background: rgba(6, 22, 20, 0.78); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
+        box-shadow: 0 18px 40px rgba(0, 0, 0, 0.35); font-size: 12px; letter-spacing: 0.2em;
+        opacity: 0; transform: translateY(-6px); visibility: hidden; transition: opacity 0.3s ease, transform 0.3s ease, visibility 0s linear 0.3s; }
+    .lab-links a { padding: 10px 0; display: block !important; }
+    .lab-links a[aria-current="true"]::after { left: auto; right: -12px; bottom: 50%; margin: 0 0 -2px; }
+    .lab-links .lab-rule { display: none !important; }
+    .lab-nav.menu-open .lab-links { opacity: 1; transform: none; visibility: visible; transition: opacity 0.3s ease, transform 0.3s ease; }
+}
