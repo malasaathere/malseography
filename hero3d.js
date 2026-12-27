@@ -137,8 +137,6 @@ for (let tries = 0; flowers.length < (mobile ? 50 : 110) && tries < 4000; tries+
     if (c < 0.9 || c > 2.6) continue;
     flowers.push({ x, z, y: ground(x, z) + 0.15 + rnd() * 0.35, R: 0.07 + rnd() * 0.07, n: 5 + ((rnd() * 2) | 0), rot: rnd() * 6.28, gold: rnd() < 0.25 });
 }
-{ const inPool = o => ((o.x - 0.4) / 3.5) ** 2 + ((o.z + 3.2) / 2.1) ** 2 < 1;
-  for (const a of [cushions, tufts]) for (let j = a.length - 1; j >= 0; j--) if (inPool(a[j])) a.splice(j, 1); }
 const PALX = { bark: [[0.09, 0.11, 0.09], [0.13, 0.14, 0.11], [0.07, 0.10, 0.10], [0.16, 0.20, 0.13]], petal: [[0.92, 1.0, 0.96], [0.80, 0.96, 0.90], [0.96, 0.98, 1.0]] };
 function extra(i) {
     const r = 0.95;   // the trees, branches and canopy now come from the painted forest behind; only the glowing flowers are built here
@@ -239,9 +237,6 @@ for (let i = 0; i < COUNT; i++) {
     pos.set([x, y, z], i * 3); col.set([c[0] * v, c[1] * v, c[2] * v], i * 3);
     size[i] = s; kind[i] = k; phase[i] = rnd() * 6.283;
 }
-// the pool stays open water: nothing low grows in it
-for (let i = 0; i < COUNT; i++) { const x = pos[i * 3], y = pos[i * 3 + 1], z = pos[i * 3 + 2];
-    if (kind[i] !== 2 && ((x - 0.4) / 3.4) ** 2 + ((z + 3.2) / 2.0) ** 2 < 1 && y < ground(x, z) + 0.9) pos[i * 3 + 1] = -80; }
 const pgeo = new THREE.BufferGeometry();
 pgeo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
 pgeo.setAttribute('color', new THREE.BufferAttribute(col, 3));
@@ -382,7 +377,7 @@ function radial(stops) {
     const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; return t;
 }
 const pool = new THREE.Mesh(new THREE.PlaneGeometry(16, 16),
-    new THREE.MeshBasicMaterial({ map: radial([[0, 'rgba(190,240,255,0.55)'], [0.35, 'rgba(90,170,190,0.22)'], [1, 'rgba(0,0,0,0)']]), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false }));
+    new THREE.MeshBasicMaterial({ map: radial([[0, 'rgba(170,230,240,0.22)'], [0.3, 'rgba(90,170,190,0.12)'], [0.65, 'rgba(50,120,130,0.04)'], [1, 'rgba(0,0,0,0)']]), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false }));
 pool.rotation.x = -Math.PI / 2 + 0.25; pool.position.set(0.6, -4.6, -4.5);
 scene.add(pool);
 // light shafts from the canopy: long soft additive planes
@@ -427,17 +422,23 @@ for (let i = 0; i < (mobile ? 4 : 7); i++) {
     scene.add(m); shafts.push(m);
 });
 // a still pool in the glade, holding the blue light and a soft reflection of the mark's glow
-const water = new THREE.Mesh(new THREE.CircleGeometry(1, 64), new THREE.MeshBasicMaterial({ map: (() => {
-    const cv = document.createElement('canvas'); cv.width = cv.height = 256; const g = cv.getContext('2d');
-    const gr = g.createRadialGradient(128, 128, 0, 128, 128, 128);
-    gr.addColorStop(0, 'rgba(150,215,225,0.5)'); gr.addColorStop(0.55, 'rgba(70,140,155,0.28)'); gr.addColorStop(0.85, 'rgba(30,80,90,0.1)'); gr.addColorStop(1, 'rgba(0,0,0,0)');
-    g.fillStyle = gr; g.fillRect(0, 0, 256, 256);
-    g.globalCompositeOperation = 'lighter'; g.strokeStyle = 'rgba(210,245,250,0.12)';
-    for (let i = 0; i < 14; i++) { g.lineWidth = 1 + (i % 3); g.beginPath(); g.ellipse(128, 128, 30 + i * 7, 30 + i * 7, 0, 0, 6.283); g.stroke(); }
-    const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; return t; })(), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false }));
-water.rotation.x = -Math.PI / 2; water.scale.set(3.6, 2.2, 1); water.position.set(0.4, -4.75, -3.2); scene.add(water);
-const reflect = new THREE.Mesh(new THREE.PlaneGeometry(1.6, 4.5), new THREE.MeshBasicMaterial({ map: radial([[0, 'rgba(255,255,255,0.9)'], [0.4, 'rgba(255,255,255,0.3)'], [1, 'rgba(0,0,0,0)']]), color: 0x9fe6ea, transparent: true, opacity: 0.2, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false }));
-reflect.rotation.x = -Math.PI / 2; reflect.rotation.z = Math.PI; reflect.position.set(0.2, -4.72, -2.0); scene.add(reflect);
+// the mark's light lying on the ground: no rings, no edge, just a soft uneven glow fading into the plants and mist
+const softGlow = (() => {
+    const cv = document.createElement('canvas'), N = 256; cv.width = cv.height = N; const g = cv.getContext('2d'), img = g.createImageData(N, N);
+    const rr = (x, y) => { const v = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return v - Math.floor(v); };
+    const vn = (x, y) => { const xi = Math.floor(x), yi = Math.floor(y), xf = x - xi, yf = y - yi, u = xf * xf * (3 - 2 * xf), w = yf * yf * (3 - 2 * yf);
+        const a = rr(xi, yi), b = rr(xi + 1, yi), c = rr(xi, yi + 1), d = rr(xi + 1, yi + 1); return a + (b - a) * u + (c - a) * w + (a - b - c + d) * u * w; };
+    for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+        const dx = x / N - 0.5, dy = y / N - 0.5, r2 = (dx * dx + dy * dy) * 4;
+        let n = 0, amp = 0.5, f = 3 / N; for (let o = 0; o < 4; o++) { n += vn(x * f + 7, y * f + 3) * amp; amp *= 0.5; f *= 2; }
+        const a = Math.exp(-r2 * 3.2) * (0.55 + 0.75 * n) * Math.max(0, 1 - r2);
+        const i = (y * N + x) * 4; img.data[i] = img.data[i + 1] = img.data[i + 2] = 255; img.data[i + 3] = Math.min(255, a * 200);
+    }
+    g.putImageData(img, 0, 0); const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; return t;
+})();
+const water = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.MeshBasicMaterial({ map: softGlow, color: 0x8fd6dc, transparent: true, opacity: 0.32, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false }));
+water.rotation.x = -Math.PI / 2; water.scale.set(7, 4.5, 1); water.position.set(0.4, -4.75, -3.2); scene.add(water);
+
 // fireflies: soft warm lights wandering low between the ferns, each slowly breathing on and off
 const FF = mobile ? 50 : 110, ffPos = new Float32Array(FF * 3), ffCol = new Float32Array(FF * 3), ffD = [];
 for (let i = 0; i < FF; i++) { const x = gauss() * 12, z = -14 + rnd() * 20;
