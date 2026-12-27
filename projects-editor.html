@@ -25,16 +25,31 @@
         .image-picker .browse { display: grid; place-items: center; margin: 0; padding: 0 16px; border: 1px solid #3b3b3b; border-radius: 5px; color: #fff; background: #171717; cursor: pointer; font-size: 13px; text-transform: none; letter-spacing: 0; }
         .image-picker input[type="file"] { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
         .image-preview { width: 100%; aspect-ratio: 16 / 9; margin-bottom: 16px; border: 1px solid #282828; border-radius: 6px; object-fit: cover; background: #070707; }
+        article[data-list="works"] .image-preview { aspect-ratio: 5 / 4; }
         .image-help { margin: -6px 0 15px; color: #777; font-size: 12px; line-height: 1.5; }
         .position-controls { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-bottom: 18px; }
         .position-controls label { margin: 0; }
         .position-controls output { color: #fff; font-size: 12px; }
         input[type="range"] { padding: 0; accent-color: #fff; }
-        .status { min-height: 24px; margin: 18px 0; color: #b7b7b7; }
+        .status { margin: 0; padding: 8px 14px; border: 1px solid #3b3b3b; border-radius: 6px; background: #111; color: #ddd; }
+        .status:empty { display: none; }
         .publish { margin-top: 30px; padding: 24px; border: 1px solid #282828; background: #0d0d0f; }
-        .save-all-wrap { position: sticky; bottom: 16px; z-index: 3; display: flex; justify-content: center; margin: 30px 0; pointer-events: none; }
+        .save-all-wrap { position: sticky; bottom: 16px; z-index: 3; display: flex; flex-direction: column; align-items: center; gap: 10px; margin: 30px 0; pointer-events: none; }
         .save-all-wrap button { min-width: min(100%, 320px); padding: 16px 24px; box-shadow: 0 14px 40px rgba(0,0,0,.6); pointer-events: auto; }
         code { display: block; margin-top: 12px; padding: 14px; overflow-x: auto; background: #050505; color: #ddd; line-height: 1.8; }
+        .section-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin: 40px 0 18px; }
+        .section-head h2, .section-head p { margin: 0; }
+        .section-head p { margin-top: 6px; color: #999; }
+        .empty { padding: 32px; border: 1px dashed #3b3b3b; border-radius: 8px; color: #999; text-align: center; }
+        .check { display: flex; align-items: center; gap: 10px; text-transform: none; letter-spacing: 0; }
+        .check input { width: auto; }
+        .card-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 18px; }
+        .card-actions button { padding: 8px 12px; font-size: 13px; }
+        .card-actions button:disabled { opacity: .35; cursor: default; }
+        .no-image { display: grid; place-items: center; color: #777; }
+        .publish li { margin-bottom: 10px; line-height: 1.6; }
+        .publish a { color: #fff; }
+        [hidden] { display: none !important; }
         @media (max-width: 760px) { .grid { grid-template-columns: 1fr; } }
         @media (max-width: 480px) { .position-controls { grid-template-columns: 1fr; } }
     </style>
@@ -42,146 +57,343 @@
 <body>
     <header>
         <h1>Project Content Editor</h1>
-        <p>Edit the four portfolio categories and their Google Drive or Figma destinations, then publish with Git.</p>
+        <p>Add new works, or edit the four portfolio categories, then publish.</p>
     </header>
     <main>
         <div class="toolbar">
-            <button class="primary" id="save-file">Save updated data.js</button>
-            <button id="download-file">Download data.js</button>
+            <button class="primary" data-action="add">+ Add new work</button>
             <a class="button" href="index.html">Open portfolio</a>
         </div>
-        <p class="status" id="status" role="status"></p>
+        <div class="section-head">
+            <div>
+                <h2>New works</h2>
+                <p>These appear on the site under the four categories, in this order.</p>
+            </div>
+        </div>
+        <div class="grid" id="works-grid"></div>
+        <p class="empty" id="works-empty">No new works yet. Press “Add new work” to create the first one.</p>
+        <div class="section-head">
+            <div>
+                <h2>See more link</h2>
+                <p>A button under your works that opens the full collection, such as a Google Drive folder. Leave the link empty to hide it.</p>
+            </div>
+        </div>
+        <article id="more-editor">
+            <label>Google Drive link<input data-more="link" placeholder="https://drive.google.com/drive/folders/…"></label>
+            <label>Button label<input data-more="label"></label>
+        </article>
+        <div class="section-head">
+            <div>
+                <h2>The four categories</h2>
+                <p>Each category has its own Google Drive or Figma link.</p>
+            </div>
+        </div>
         <div class="grid" id="editor-grid"></div>
         <div class="save-all-wrap">
-            <button class="primary" id="save-all">Save All Changes</button>
+            <p class="status" id="status" role="status"></p>
+            <button class="primary" id="download-files">Download files to publish</button>
         </div>
         <section class="publish">
             <h2>Publish the changes</h2>
-            <p>After saving <strong>data.js</strong> inside this project, run:</p>
-            <code>git add data.js style.css projects-editor.html<br>git commit -m "Update portfolio projects"<br>git push origin main</code>
+            <ol>
+                <li>Press <strong>Download files to publish</strong>. You get <strong>data.js</strong> and any new images. If your browser asks, allow multiple downloads.</li>
+                <li id="image-step" hidden>Upload these images on the <a href="https://github.com/malasaathere/malseography/upload/main/assets/images" target="_blank" rel="noopener">GitHub images page</a> and press Commit changes: <strong id="image-names"></strong></li>
+                <li>Upload <strong>data.js</strong> on the <a href="https://github.com/malasaathere/malseography/upload/main" target="_blank" rel="noopener">GitHub main page</a> and press Commit changes. The file must be named exactly data.js, not “data (1).js”.</li>
+                <li>Wait a few minutes, then refresh the portfolio.</li>
+            </ol>
+            <div id="folder-option" hidden>
+                <h3>If you have the website folder on this computer</h3>
+                <p>Save straight into it, then publish with Git.</p>
+                <button id="save-folder">Save to website folder</button>
+                <code>git add data.js assets/images<br>git commit -m "Update portfolio projects"<br>git push origin main</code>
+            </div>
         </section>
     </main>
-    <script src="data.js"></script>
     <script>
-        const fields = [
-            ['title', 'Category title'], ['image', 'Preview image path'],
-            ['description', 'Category description'], ['tags', 'Tags (comma separated)'],
-            ['link', 'Google Drive or Figma URL'], ['linkLabel', 'Button label']
-        ];
-        const projects = structuredClone(PORTFOLIO_DATA.portfolioCategories);
-        const grid = document.getElementById('editor-grid');
+        // Skip the browser cache, so an edit never starts from an older data.js.
+        document.write(`<script src="data.js?v=${Date.now()}"><\/script>`);
+    </script>
+    <script>
+        const fields = {
+            works: [
+                ['title', 'Work title'], ['image', 'Preview image'],
+                ['description', 'Short description'], ['tags', 'Tags (comma separated)'],
+                ['link', 'Project link (optional)'], ['linkLabel', 'Button label']
+            ],
+            categories: [
+                ['title', 'Category title'], ['image', 'Preview image path'],
+                ['description', 'Category description'], ['tags', 'Tags (comma separated)'],
+                ['link', 'Google Drive or Figma URL'], ['linkLabel', 'Button label']
+            ]
+        };
+        const lists = {
+            works: structuredClone(PORTFOLIO_DATA.works || []),
+            categories: structuredClone(PORTFOLIO_DATA.portfolioCategories)
+        };
+        const worksMore = { link: '', label: 'See More Works', ...PORTFOLIO_DATA.worksMore };
+        const grids = { works: document.getElementById('works-grid'), categories: document.getElementById('editor-grid') };
         const status = document.getElementById('status');
+        const newImages = new Map(); // publish path -> { blob, url }
+        let unsaved = false;
 
-        function valueFor(project, key) {
-            if (key === 'tags') return project.tags.join(', ');
-            return project[key] || '';
+        const escapeHtml = value => String(value ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+        const valueFor = (project, key) => key === 'tags' ? (project.tags || []).join(', ') : project[key] || '';
+
+        function setStatus(message) { status.textContent = message; }
+        function markChanged() { unsaved = true; setStatus('Changes not published yet.'); }
+
+        function previewFor(project) {
+            if (!project.image) return '<div class="image-preview no-image">No image yet</div>';
+            const src = newImages.get(project.image)?.url || project.image;
+            return `<div class="image-preview" style="overflow:hidden"><img data-preview src="${escapeHtml(src)}" alt=""
+                style="width:100%;height:100%;object-fit:${project.imageWhole ? 'contain' : 'cover'};object-position:${project.imagePositionX ?? 50}% ${project.imagePositionY ?? 50}%;transform:scale(${project.imageZoom ?? 1})"></div>`;
         }
 
-        grid.innerHTML = projects.map((project, index) => `
-            <article>
-                <h2>${project.title}</h2>
-                <div class="image-preview" style="overflow:hidden">
-                    <img data-preview-index="${index}" src="${project.image}" alt="${project.title} preview"
-                        style="width:100%;height:100%;object-fit:cover;object-position:${project.imagePositionX ?? 50}% ${project.imagePositionY ?? 50}%;transform:scale(${project.imageZoom ?? 1})">
-                </div>
-                <div class="position-controls">
-                    <label>Horizontal <output data-output="x-${index}">${project.imagePositionX ?? 50}%</output>
-                        <input type="range" min="0" max="100" value="${project.imagePositionX ?? 50}" data-image-control="x" data-index="${index}">
-                    </label>
-                    <label>Vertical <output data-output="y-${index}">${project.imagePositionY ?? 50}%</output>
-                        <input type="range" min="0" max="100" value="${project.imagePositionY ?? 50}" data-image-control="y" data-index="${index}">
-                    </label>
-                    <label>Zoom <output data-output="zoom-${index}">${project.imageZoom ?? 1}×</output>
-                        <input type="range" min="1" max="1.8" step="0.05" value="${project.imageZoom ?? 1}" data-image-control="zoom" data-index="${index}">
-                    </label>
-                </div>
-                ${fields.map(([key, label]) => `
-                    <label>${label}
-                        ${key === 'image'
-                            ? `<span class="image-picker">
-                                <input data-index="${index}" data-key="${key}" value="${valueFor(project, key).replaceAll('&','&amp;').replaceAll('"','&quot;')}">
-                                <button class="browse" type="button" data-browse-index="${index}">Browse image</button>
-                                <input type="file" accept="image/png,image/jpeg,image/webp,image/gif" data-image-file="${index}">
-                               </span>
-                               <span class="image-help">The selected file will use an assets/images/ path for publishing.</span>`
-                            : key === 'description'
-                            ? `<textarea data-index="${index}" data-key="${key}">${valueFor(project, key)}</textarea>`
-                            : `<input data-index="${index}" data-key="${key}" value="${valueFor(project, key).replaceAll('&','&amp;').replaceAll('"','&quot;')}">`}
-                    </label>`).join('')}
-            </article>`).join('');
+        function fieldFor(project, key, label) {
+            const value = escapeHtml(valueFor(project, key));
+            if (key === 'image') return `
+                <label>${label}
+                    <span class="image-picker">
+                        <input data-key="image" value="${value}">
+                        <button class="browse" type="button" data-action="browse">Browse image</button>
+                        <input type="file" accept="image/png,image/jpeg,image/webp,image/gif" data-image-file tabindex="-1" aria-label="Choose image file">
+                    </span>
+                </label>`;
+            if (key === 'description') return `<label>${label}<textarea data-key="description">${value}</textarea></label>`;
+            return `<label>${label}<input data-key="${key}" value="${value}"></label>`;
+        }
 
-        grid.addEventListener('input', event => {
-            const input = event.target;
-            const project = projects[Number(input.dataset.index)];
-            const imageControl = input.dataset.imageControl;
-            if (project && imageControl) {
-                const preview = grid.querySelector(`[data-preview-index="${input.dataset.index}"]`);
-                if (imageControl === 'x') project.imagePositionX = Number(input.value);
-                if (imageControl === 'y') project.imagePositionY = Number(input.value);
-                if (imageControl === 'zoom') project.imageZoom = Number(input.value);
-                preview.style.objectPosition = `${project.imagePositionX ?? 50}% ${project.imagePositionY ?? 50}%`;
-                preview.style.transform = `scale(${project.imageZoom ?? 1})`;
-                const suffix = imageControl === 'zoom' ? '×' : '%';
-                grid.querySelector(`[data-output="${imageControl}-${input.dataset.index}"]`).textContent = `${input.value}${suffix}`;
-                status.textContent = 'Image placement changed — remember to save data.js.';
-                return;
-            }
-            const key = input.dataset.key;
-            if (!project || !key) return;
-            if (key === 'tags') project.tags = input.value.split(',').map(tag => tag.trim()).filter(Boolean);
-            else project[key] = input.value;
-            status.textContent = 'Unsaved changes';
-        });
+        function cardFor(project, index, list) {
+            const range = (control, label, value, suffix, attrs) => `
+                <label>${label} <output data-output="${control}">${value}${suffix}</output>
+                    <input type="range" ${attrs} value="${value}" data-image-control="${control}">
+                </label>`;
+            return `
+                <article data-list="${list}" data-index="${index}">
+                    <h2>${escapeHtml(project.title) || 'New work'}</h2>
+                    ${list === 'works' ? `<div class="card-actions">
+                        <button type="button" data-action="up" ${index === 0 ? 'disabled' : ''}>Move earlier</button>
+                        <button type="button" data-action="down" ${index === lists.works.length - 1 ? 'disabled' : ''}>Move later</button>
+                        <button type="button" data-action="remove">Remove</button>
+                    </div>` : ''}
+                    ${previewFor(project)}
+                    <div class="position-controls">
+                        ${range('x', 'Horizontal', project.imagePositionX ?? 50, '%', 'min="0" max="100"')}
+                        ${range('y', 'Vertical', project.imagePositionY ?? 50, '%', 'min="0" max="100"')}
+                        ${range('zoom', 'Zoom', project.imageZoom ?? 1, '×', 'min="1" max="1.8" step="0.05"')}
+                    </div>
+                    ${list === 'works' ? `<label class="check"><input type="checkbox" data-whole ${project.imageWhole ? 'checked' : ''}> Show the whole image (best for posters)</label>` : ''}
+                    ${fields[list].map(([key, label]) => fieldFor(project, key, label)).join('')}
+                </article>`;
+        }
 
-        grid.addEventListener('change', event => {
-            const picker = event.target;
-            if (!picker.matches('[data-image-file]') || !picker.files[0]) return;
-            const index = Number(picker.dataset.imageFile);
+        function render(list) {
+            grids[list].innerHTML = lists[list].map((project, index) => cardFor(project, index, list)).join('');
+            if (list === 'works') document.getElementById('works-empty').hidden = lists.works.length > 0;
+            updateImageStep();
+        }
+
+        // Only images that a card still uses need publishing.
+        function imagesToPublish() {
+            const used = new Set([...lists.works, ...lists.categories].map(project => project.image));
+            return [...newImages].filter(([path]) => used.has(path));
+        }
+
+        function updateImageStep() {
+            const names = imagesToPublish().map(([path]) => path.split('/').pop());
+            document.getElementById('image-step').hidden = names.length === 0;
+            document.getElementById('image-names').textContent = names.join(', ');
+        }
+
+        function locate(element) {
+            const card = element.closest('article');
+            if (!card?.dataset.list) return {};
+            const list = card.dataset.list, index = Number(card.dataset.index);
+            return { card, list, index, project: lists[list][index] };
+        }
+
+        function addWork() {
+            lists.works.unshift({
+                id: `work-${Date.now()}`, title: '', image: '', imagePositionX: 50, imagePositionY: 50, imageZoom: 1,
+                description: '', tags: [], link: '', linkLabel: 'View Project'
+            });
+            render('works');
+            grids.works.querySelector('[data-key="title"]').focus();
+            markChanged();
+        }
+
+        // Shrink large photos so the site stays fast. GIFs are kept as they are, to keep their animation.
+        async function prepareImage(file) {
+            if (file.type === 'image/gif') return { blob: file, extension: 'gif' };
+            const bitmap = await createImageBitmap(file);
+            const scale = Math.min(1, 1600 / Math.max(bitmap.width, bitmap.height));
+            const canvas = Object.assign(document.createElement('canvas'), {
+                width: Math.round(bitmap.width * scale), height: Math.round(bitmap.height * scale)
+            });
+            canvas.getContext('2d').drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+            const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/webp', 0.86));
+            if (!blob) throw new Error('image-encode-failed');
+            return { blob, extension: blob.type === 'image/webp' ? 'webp' : 'png' };
+        }
+
+        async function chooseImage(picker) {
+            const { project, list } = locate(picker);
             const file = picker.files[0];
-            const publishPath = `assets/images/${file.name.replaceAll(' ', '-')}`;
-            projects[index].image = publishPath;
-            const pathInput = grid.querySelector(`[data-index="${index}"][data-key="image"]`);
-            const preview = grid.querySelector(`[data-preview-index="${index}"]`);
-            pathInput.value = publishPath;
-            preview.src = URL.createObjectURL(file);
-            status.textContent = `Preview updated. Copy ${file.name} into assets/images before publishing.`;
+            if (!project || !file) return;
+            try {
+                const { blob, extension } = await prepareImage(file);
+                const name = file.name.replace(/\.[^.]*$/, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40) || 'work';
+                // The time stamp keeps a new image from replacing one that is already on the site.
+                const path = `assets/images/${name}-${Date.now().toString(36)}.${extension}`;
+                newImages.set(path, { blob, url: URL.createObjectURL(blob) });
+                project.image = path;
+                render(list);
+                markChanged();
+            } catch {
+                setStatus(`${file.name} could not be read. Try a JPG, PNG or WebP image.`);
+            }
+        }
+
+        document.addEventListener('input', event => {
+            const input = event.target;
+            if (input.dataset.more) {
+                worksMore[input.dataset.more] = input.value;
+                return markChanged();
+            }
+            const { card, project } = locate(input);
+            if (!project) return;
+            if ('whole' in input.dataset) {
+                project.imageWhole = input.checked;
+                render('works');
+                return markChanged();
+            }
+            const control = input.dataset.imageControl, key = input.dataset.key;
+            if (control) {
+                project[{ x: 'imagePositionX', y: 'imagePositionY', zoom: 'imageZoom' }[control]] = Number(input.value);
+                const preview = card.querySelector('[data-preview]');
+                if (preview) {
+                    preview.style.objectPosition = `${project.imagePositionX ?? 50}% ${project.imagePositionY ?? 50}%`;
+                    preview.style.transform = `scale(${project.imageZoom ?? 1})`;
+                }
+                card.querySelector(`[data-output="${control}"]`).textContent = `${input.value}${control === 'zoom' ? '×' : '%'}`;
+            } else if (key === 'tags') {
+                project.tags = input.value.split(',').map(tag => tag.trim()).filter(Boolean);
+            } else if (key) {
+                project[key] = input.value;
+                if (key === 'title') card.querySelector('h2').textContent = input.value || 'New work';
+                if (key === 'image') updateImageStep();
+            } else return;
+            markChanged();
         });
 
-        grid.addEventListener('click', event => {
-            const button = event.target.closest('[data-browse-index]');
-            if (!button) return;
-            grid.querySelector(`[data-image-file="${button.dataset.browseIndex}"]`).click();
+        document.addEventListener('change', event => {
+            if (event.target.matches('[data-image-file]')) chooseImage(event.target);
         });
+
+        document.addEventListener('click', event => {
+            const button = event.target.closest('[data-action]');
+            if (!button) return;
+            const action = button.dataset.action;
+            if (action === 'add') return addWork();
+            const { card, index } = locate(button);
+            if (action === 'browse') return card.querySelector('[data-image-file]').click();
+            if (action === 'remove') {
+                if (!confirm(`Remove “${lists.works[index].title || 'New work'}”?`)) return;
+                lists.works.splice(index, 1);
+            } else {
+                const target = index + (action === 'up' ? -1 : 1);
+                [lists.works[index], lists.works[target]] = [lists.works[target], lists.works[index]];
+            }
+            render('works');
+            markChanged();
+        });
+
+        // Returns the full web address, '' for an empty link, or null when it is not a web address.
+        function cleanLink(value) {
+            const link = (value || '').trim();
+            if (!link) return '';
+            const full = /^[a-z][a-z0-9+.-]*:/i.test(link) ? link : `https://${link}`;
+            return /^https?:\/\/[^\s/]+\.[^\s]+$/i.test(full) ? full : null;
+        }
+
+        // Returns false, and says why, when something would look broken on the site.
+        function checkBeforeSaving() {
+            for (const list of ['works', 'categories']) {
+                for (const [index, project] of lists[list].entries()) {
+                    let problem = '', key = 'title';
+                    if (!project.title.trim()) problem = 'Give every work a title first.';
+                    const link = cleanLink(project.link);
+                    if (link !== null) project.link = link;
+                    else if (!problem) { problem = `The link for “${project.title}” is not a web address.`; key = 'link'; }
+                    if (problem) {
+                        setStatus(problem);
+                        grids[list].querySelector(`[data-index="${index}"] [data-key="${key}"]`).focus();
+                        return false;
+                    }
+                }
+            }
+            const moreLink = cleanLink(worksMore.link);
+            if (moreLink === null) {
+                setStatus('The “See more” link is not a web address.');
+                document.querySelector('[data-more="link"]').focus();
+                return false;
+            }
+            worksMore.link = moreLink;
+            return true;
+        }
 
         function updatedSource() {
             const nextData = structuredClone(PORTFOLIO_DATA);
-            nextData.portfolioCategories = projects;
+            nextData.works = lists.works.map(work => ({ ...work, linkLabel: work.link ? work.linkLabel || 'View Project' : '' }));
+            nextData.worksMore = worksMore;
+            nextData.portfolioCategories = lists.categories;
             return `/**\n * CENTRALIZED PORTFOLIO DATA STORE (Source of Truth)\n * Edit this file to update portfolio content.\n */\n\nconst PORTFOLIO_DATA = ${JSON.stringify(nextData, null, 4)};\n`;
         }
 
-        async function saveDataFile() {
-            try {
-                if (!window.showSaveFilePicker) throw new Error('picker-unavailable');
-                const handle = await showSaveFilePicker({ suggestedName: 'data.js', types: [{ description: 'JavaScript', accept: { 'text/javascript': ['.js'] } }] });
-                const writable = await handle.createWritable();
-                await writable.write(updatedSource());
-                await writable.close();
-                status.textContent = 'Saved. Refresh the portfolio to review your changes.';
-            } catch (error) {
-                if (error.name !== 'AbortError') status.textContent = 'Direct save is unavailable here. Use “Download data.js” instead.';
+        document.getElementById('download-files').addEventListener('click', async () => {
+            if (!checkBeforeSaving()) return;
+            const images = imagesToPublish();
+            const files = [...images.map(([path, { blob }]) => [path.split('/').pop(), blob]),
+                ['data.js', new Blob([updatedSource()], { type: 'text/javascript' })]];
+            for (const [name, blob] of files) {
+                const url = URL.createObjectURL(blob);
+                Object.assign(document.createElement('a'), { href: url, download: name }).click();
+                setTimeout(() => URL.revokeObjectURL(url), 60000);
+                await new Promise(resolve => setTimeout(resolve, 400)); // browsers drop downloads started together
             }
-        }
-
-        document.getElementById('save-file').addEventListener('click', saveDataFile);
-        document.getElementById('save-all').addEventListener('click', saveDataFile);
-
-        document.getElementById('download-file').addEventListener('click', () => {
-            const url = URL.createObjectURL(new Blob([updatedSource()], { type: 'text/javascript' }));
-            const link = Object.assign(document.createElement('a'), { href: url, download: 'data.js' });
-            link.click();
-            URL.revokeObjectURL(url);
-            status.textContent = 'Downloaded data.js. Replace the project’s existing data.js before publishing.';
+            unsaved = false;
+            setStatus(`Downloaded data.js${images.length ? ` and ${images.length} image${images.length > 1 ? 's' : ''}` : ''}. Follow the steps below to publish.`);
+            document.querySelector('.publish').scrollIntoView({ behavior: 'smooth' });
         });
+
+        document.getElementById('folder-option').hidden = !window.showDirectoryPicker;
+        document.getElementById('save-folder').addEventListener('click', async () => {
+            if (!checkBeforeSaving()) return;
+            try {
+                const root = await showDirectoryPicker({ mode: 'readwrite' });
+                try { await root.getFileHandle('data.js'); } catch {
+                    return setStatus('That folder has no data.js. Choose the main website folder.');
+                }
+                const write = async (folder, name, content) => {
+                    const writable = await (await folder.getFileHandle(name, { create: true })).createWritable();
+                    await writable.write(content);
+                    await writable.close();
+                };
+                const imageFolder = await (await root.getDirectoryHandle('assets', { create: true })).getDirectoryHandle('images', { create: true });
+                for (const [path, { blob }] of imagesToPublish()) await write(imageFolder, path.split('/').pop(), blob);
+                await write(root, 'data.js', updatedSource());
+                unsaved = false;
+                setStatus('Saved to your website folder. Now publish with Git.');
+            } catch (error) {
+                if (error.name !== 'AbortError') setStatus('Could not save there. Use “Download files to publish” instead.');
+            }
+        });
+
+        window.addEventListener('beforeunload', event => { if (unsaved) event.preventDefault(); });
+
+        document.querySelectorAll('[data-more]').forEach(input => { input.value = worksMore[input.dataset.more]; });
+        render('works');
+        render('categories');
     </script>
 </body>
 </html>

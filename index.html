@@ -17,7 +17,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link
-        href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=Syne:wght@500;700;800&display=swap"
+        href="https://fonts.googleapis.com/css2?family=Antonio:wght@300;400&family=Inter:wght@300;400;500;600&family=Syne:wght@500;700;800&display=swap"
         rel="stylesheet">
 
     <!-- Custom Style Sheet -->
@@ -249,6 +249,38 @@
 
                 <!-- Category-based portfolio links (Populated by app.js) -->
                 <div class="projects-grid" id="projects-container"></div>
+
+                <!-- Individual works (Populated by app.js from "works" in data.js, hidden while empty) -->
+                <div class="works-block" id="works-block" hidden>
+                    <div class="works-top">
+                        <ul class="works-fields" id="works-fields" aria-hidden="true"></ul>
+                        <h3 class="works-title font-syne">NEW WORKS</h3>
+                        <p class="works-count" id="works-count"></p>
+                    </div>
+                    <div class="works-carousel" id="works-carousel" role="group" aria-roledescription="carousel" aria-label="New works" tabindex="0">
+                        <div class="works-stage" id="works-stage"></div>
+                        <div class="works-details" id="works-details">
+                            <div class="works-heading">
+                                <span class="works-number" id="works-number" aria-hidden="true"></span>
+                                <h4 class="works-name" id="works-name" aria-live="polite"></h4>
+                                <p class="works-tags" id="works-tags"></p>
+                            </div>
+                            <div class="works-text">
+                                <p class="works-description" id="works-description"></p>
+                                <div class="works-link" id="works-link"></div>
+                            </div>
+                            <div class="works-controls" id="works-controls">
+                                <button type="button" class="works-arrow" data-step="-1" aria-label="Previous work">←</button>
+                                <button type="button" class="works-arrow" data-step="1" aria-label="Next work">→</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Link to the full collection (from "worksMore" in data.js, hidden while it has no link) -->
+                <div class="works-more" id="works-more" hidden>
+                    <a class="btn btn-secondary font-syne" id="works-more-link" target="_blank" rel="noopener noreferrer"></a>
+                </div>
             </div>
         </section>
 

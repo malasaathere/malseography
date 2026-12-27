@@ -1417,6 +1417,379 @@ section {
     gap: 2rem;
 }
 
+.works-block {
+    margin-top: 8rem;
+}
+
+.works-more {
+    margin-top: 5rem;
+    display: flex;
+    justify-content: center;
+}
+
+.works-more[hidden] {
+    display: none;
+}
+
+/* Thin line and wide-spaced labels, either side of the heading. */
+.works-top {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: start;
+    gap: 2.4rem;
+}
+
+.works-title {
+    font-size: 2.4rem;
+    letter-spacing: 0.04em;
+    text-align: center;
+}
+
+.works-fields,
+.works-count,
+.works-tags {
+    font-size: 1.1rem;
+    line-height: 2;
+    letter-spacing: 0.28em;
+    text-transform: uppercase;
+    color: var(--text-secondary);
+}
+
+.works-fields {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.works-fields li {
+    opacity: 0.55;
+    transition: opacity 0.5s, color 0.5s;
+}
+
+.works-fields li.is-active {
+    opacity: 1;
+    color: var(--text-primary);
+}
+
+.works-fields::before,
+.works-count::before {
+    content: '';
+    display: block;
+    width: 4.8rem;
+    height: 1px;
+    margin: 1rem 0 1.6rem;
+    background: var(--text-primary);
+}
+
+.works-count {
+    text-align: right;
+}
+
+.works-count::before {
+    margin-left: auto;
+}
+
+/* Horizontal 3D carousel. app.js sets the custom properties on each card; lengths are in card widths. */
+.works-carousel {
+    --card: clamp(24rem, 33vw, 60rem);
+    outline: none;
+}
+
+.works-carousel:focus-visible .works-details {
+    outline: 1px solid var(--text-primary);
+    outline-offset: 1.6rem;
+}
+
+.works-stage {
+    position: relative;
+    width: 100vw;
+    height: calc(var(--card) * 0.92 + 8rem);
+    margin-left: calc(50% - 50vw);
+    overflow: hidden;
+    perspective: calc(var(--card) * 6);
+    touch-action: pan-y;
+    user-select: none;
+}
+
+.works-slide {
+    position: absolute;
+    top: calc(4rem + var(--card) * 0.06);
+    left: calc(50% - var(--card) / 2);
+    width: var(--card);
+    aspect-ratio: 5 / 4;
+    border-radius: calc(var(--card) * 0.04);
+    overflow: hidden;
+    background: #161618;
+    color: var(--text-primary);
+    box-shadow: 0 calc(var(--card) * 0.05) calc(var(--card) * 0.12) rgba(0, 0, 0, 0.7);
+    cursor: pointer;
+    transform: translate3d(calc(var(--x) * var(--card)), 0, calc(var(--z) * var(--card))) rotateY(var(--turn));
+    transition: transform 0.9s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.5s;
+}
+
+/* Shade that deepens towards the centre card, so the side cards read as folded panels. */
+.works-slide::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(var(--shade-from), rgba(0, 0, 0, 0.75), rgba(0, 0, 0, 0.15));
+    opacity: var(--shade);
+    transition: opacity 0.9s;
+}
+
+.works-slide:hover::after {
+    opacity: calc(var(--shade) * 0.6);
+}
+
+.works-slide.is-current {
+    cursor: grab;
+}
+
+.works-slide.is-hidden {
+    opacity: 0;
+    pointer-events: none;
+}
+
+.works-slide img {
+    width: 100%;
+    height: 100%;
+    display: block;
+    object-fit: cover;
+    /* Slightly oversized while blurred, so the soft image edge stays outside the card. */
+    transform: scale(calc(var(--image-scale, 1) + var(--blur) * 0.012));
+    filter: blur(calc(var(--blur) * 1px));
+    transition: transform 0.9s cubic-bezier(0.16, 1, 0.3, 1), filter 0.9s;
+    pointer-events: none;
+}
+
+.works-slide.is-whole img {
+    position: absolute;
+    inset: 0;
+    object-fit: contain;
+}
+
+.works-slide.is-whole .works-backdrop {
+    object-fit: cover;
+    transform: scale(1.2);
+    filter: blur(2.4rem) brightness(0.55);
+}
+
+.works-stage.is-dragging .works-slide,
+.works-stage.is-dragging .works-slide::after,
+.works-stage.is-dragging .works-slide img {
+    cursor: grabbing;
+    transition: none;
+}
+
+.works-slide-title {
+    height: 100%;
+    padding: 2rem;
+    display: grid;
+    place-items: center;
+    text-align: center;
+    font-size: 2.4rem;
+}
+
+.works-details {
+    margin-top: 1.6rem;
+    display: grid;
+    grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) auto;
+    align-items: end;
+    gap: 6.4rem;
+}
+
+.works-number,
+.works-name {
+    font-family: 'Antonio', 'Arial Narrow', sans-serif;
+    text-transform: uppercase;
+}
+
+.works-number {
+    display: block;
+    font-size: 10.4rem;
+    font-weight: 300;
+    line-height: 1;
+    letter-spacing: -0.02em;
+    color: #b4b4b8;
+}
+
+.works-number::after {
+    content: '';
+    display: block;
+    width: 4.8rem;
+    height: 1px;
+    margin: 2rem 0 1.8rem;
+    background: var(--text-secondary);
+}
+
+.works-name {
+    font-size: 5.6rem;
+    font-weight: 400;
+    line-height: 1.12;
+    letter-spacing: -0.01em;
+    overflow-wrap: anywhere;
+}
+
+.works-tags {
+    margin-top: 1.6rem;
+}
+
+.works-text {
+    padding: 0.6rem 0 0.6rem 3.2rem;
+    border-left: 1px solid var(--border-light);
+}
+
+.works-description {
+    font-size: 1.5rem;
+    font-weight: 300;
+    line-height: 1.7;
+    color: var(--text-secondary);
+}
+
+.works-link .portfolio-link-btn {
+    width: fit-content;
+    min-height: 4.4rem;
+    margin-top: 1.2rem;
+    padding: 0;
+    gap: 1.4rem;
+    border: 0;
+    border-bottom: 1px solid var(--text-muted);
+    border-radius: 0;
+    font-size: 1.2rem;
+    letter-spacing: 0.14em;
+}
+
+.works-link .portfolio-link-btn:hover {
+    background: none;
+    color: var(--text-primary);
+    border-color: currentColor;
+}
+
+.works-heading,
+.works-text {
+    transition: opacity 0.25s, transform 0.25s;
+}
+
+.works-details.is-changing .works-heading,
+.works-details.is-changing .works-text {
+    opacity: 0;
+    transform: translateY(0.8rem);
+}
+
+.works-controls {
+    display: flex;
+    gap: 1rem;
+}
+
+.works-controls[hidden] {
+    display: none;
+}
+
+.works-arrow {
+    width: 5.2rem;
+    height: 5.2rem;
+    border: 1px solid var(--border-light);
+    border-radius: 50%;
+    background: transparent;
+    color: var(--text-primary);
+    font-size: 1.8rem;
+    cursor: pointer;
+    transition: var(--transition-fast);
+}
+
+.works-arrow:focus-visible {
+    outline: 1px solid var(--text-primary);
+    outline-offset: 3px;
+}
+
+@media (hover: hover) {
+    .works-arrow:hover {
+        background: var(--text-primary);
+        color: var(--bg-dark);
+    }
+}
+
+@media (max-width: 992px) {
+    .works-details {
+        grid-template-columns: minmax(0, 1fr) auto;
+        gap: 3.2rem;
+    }
+
+    .works-number {
+        font-size: 8rem;
+    }
+
+    .works-name {
+        font-size: 4.4rem;
+    }
+
+    .works-text {
+        grid-column: 1 / -1;
+        grid-row: 2;
+    }
+}
+
+@media (max-width: 600px) {
+    .works-top {
+        grid-template-columns: 1fr auto;
+        align-items: end;
+    }
+
+    .works-title {
+        text-align: left;
+    }
+
+    .works-fields {
+        display: none;
+    }
+
+    .works-count::before {
+        display: none;
+    }
+
+    .works-carousel {
+        --card: 64vw;
+    }
+
+    .works-stage {
+        height: calc(var(--card) * 0.92 + 5rem);
+    }
+
+    .works-slide {
+        top: calc(2.5rem + var(--card) * 0.06);
+    }
+
+    .works-details {
+        gap: 2.8rem 1.6rem;
+    }
+
+    .works-number {
+        font-size: 7.2rem;
+    }
+
+    .works-number::after {
+        margin: 1.4rem 0 1.2rem;
+    }
+
+    .works-name {
+        font-size: 3.6rem;
+    }
+
+    .works-text {
+        padding-left: 2rem;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .works-slide,
+    .works-slide::after,
+    .works-slide img,
+    .works-heading,
+    .works-text {
+        transition: none;
+    }
+}
+
 .projects-grid .project-info {
     padding: 2.4rem 2rem;
 }

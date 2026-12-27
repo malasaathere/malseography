@@ -10,6 +10,14 @@ Quick edits you can make:
 
 When you change these values, they are applied automatically on page load by `app.js`.
 
+Add a new work:
+
+1. Open `projects-editor.html` (on the live site or locally) and press **Add new work**.
+2. Fill in the title, image, description, tags and link.
+3. Press **Download files to publish** and follow the steps on the page.
+
+New works are stored in `PORTFOLIO_DATA.works` and appear under the four categories. The "New works" area stays hidden while that list is empty. The "See more" button under them opens `PORTFOLIO_DATA.worksMore.link`, which the editor can change too.
+
 Dev workflow:
 
 1. Serve locally (Python):
