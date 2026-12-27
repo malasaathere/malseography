@@ -439,40 +439,108 @@ const softGlow = (() => {
 const water = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.MeshBasicMaterial({ map: softGlow, color: 0x8fd6dc, transparent: true, opacity: 0.32, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false }));
 water.rotation.x = -Math.PI / 2; water.scale.set(7, 4.5, 1); water.position.set(0.4, -4.75, -3.2); scene.add(water);
 
-// flowers: real little 3D blooms with rounded, separate, cupped petals and a warm centre, in clusters among the ferns,
-// facing every way; pale mint-white, lit by the mark's teal glow and the amber light at the right, dimming into the dark further off
+// flowers: real little 3D blooms (five separate, rounded, cupped petals, shaded darker at the base, and a clear gold
+// centre) on thin stems with grassy leaves, scattered loosely over the whole slope: some in small groups, many alone.
+// Pale mint white, lit by the mark's teal glow and the amber light at the right, dimming into the dark further off.
+// A few big ones right in front of the camera are drawn out of focus.
 const bloomGeo = (() => {
-    const sh = new THREE.Shape(), N = 64;
-    for (let i = 0; i <= N; i++) { const a = i / N * Math.PI * 2, r = 0.22 + 0.78 * Math.pow(Math.abs(Math.cos(a * 2.5)), 0.45);
-        i ? sh.lineTo(Math.cos(a) * r, Math.sin(a) * r) : sh.moveTo(Math.cos(a) * r, Math.sin(a) * r); }
-    const g = new THREE.ShapeGeometry(sh, 6), P = g.attributes.position;
-    for (let i = 0; i < P.count; i++) { const x = P.getX(i), y = P.getY(i), r = Math.hypot(x, y); P.setZ(i, r * r * 0.42 - r * 0.05); }   // cupped
-    g.computeVertexNormals(); return g;
-})();
-const bloomMat = new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0x2a4a44, roughness: 0.5, metalness: 0, side: THREE.DoubleSide, vertexColors: false });
-const heartMat = new THREE.MeshStandardMaterial({ color: 0xffd58a, emissive: 0x5a3a10, roughness: 0.6, metalness: 0 });
-const BN = mobile ? 320 : 760;
-const blooms = new THREE.InstancedMesh(bloomGeo, bloomMat, BN), hearts = new THREE.InstancedMesh(new THREE.SphereGeometry(0.22, 10, 8), heartMat, BN);
-{
-    const m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), v = new THREE.Vector3(), sc = new THREE.Vector3(), c = new THREE.Color();
-    const glowAt = new THREE.Vector3(0.6, -4.4, -4.5);
-    // cluster centres: round the glade and among the ferns, kept off the near corners where the words sit
-    const cl = []; for (let t = 0; cl.length < (mobile ? 22 : 46) && t < 4000; t++) {
-        const x = gauss() * 10 + 0.6, z = -14 + rnd() * 15, cc = clearing(x, z);
-        if (cc < 0.75 || (z > -1 && Math.abs(x) > 3.5)) continue; cl.push({ x, z }); }
-    for (let i = 0; i < BN; i++) {
-        const k = cl[i % cl.length], x = k.x + gauss() * 0.75, z = k.z + gauss() * 0.6, y = ground(x, z) + 0.3 + rnd() * 0.5;
-        const S = (0.11 + rnd() * 0.09) * (1 + Math.max(0, z + 4) * 0.04);
-        e.set(-Math.PI / 2 + (rnd() - 0.5) * 1.3 + 0.35, rnd() * 6.28, (rnd() - 0.5) * 0.8); q.setFromEuler(e);
-        m.compose(v.set(x, y, z), q, sc.setScalar(S)); blooms.setMatrixAt(i, m);
-        m.compose(v.set(x, y + S * 0.05, z), q, sc.set(S * 0.55, S * 0.55, S * 0.35)); hearts.setMatrixAt(i, m);
-        const d2 = v.distanceToSquared(glowAt), lit = 0.25 + 1.25 * Math.exp(-d2 / 14), warm = Math.max(0, Math.min(1, (x - 2) / 5));
-        const far = Math.exp(-Math.max(0, -z - 4) * 0.08);
-        c.setRGB(0.9, 1.0, 0.97).lerp(new THREE.Color(1.0, 0.9, 0.72), warm * 0.6).multiplyScalar(Math.min(1.25, (0.35 + lit) * far * (0.85 + rnd() * 0.3)));
-        blooms.setColorAt(i, c); hearts.setColorAt(i, c.setRGB(1, 0.84, 0.55).multiplyScalar(0.6 + lit * far * 0.6));
+    const pos = [], col = [], idx = [];
+    for (let p = 0; p < 5; p++) {
+        const a0 = p / 5 * Math.PI * 2 + (p % 2) * 0.06, base = pos.length / 3, R = 9, A = 12;
+        pos.push(0, 0, 0); col.push(0.42, 0.5, 0.46);
+        for (let r = 1; r <= R; r++) for (let k = 0; k <= A; k++) {
+            const u = r / R, w = (k / A - 0.5) * 2;                      // u: base to tip, w: side to side
+            const half = 0.34 * Math.sin(Math.min(1, u * 1.15) * Math.PI * 0.62) * (1 - Math.pow(u, 6) * 0.55);
+            const lx = 0.08 + u * 0.92, ly = w * half;                   // a rounded petal leaving a gap at the centre
+            const ca = Math.cos(a0), sa = Math.sin(a0);
+            const x = lx * ca - ly * sa, y = lx * sa + ly * ca, z = u * u * 0.38 - Math.abs(w) * 0.05 * u;
+            pos.push(x, y, z);
+            const sh = 0.5 + 0.5 * Math.pow(u, 0.7) - Math.abs(w) * 0.12 * u; col.push(sh * 0.94, sh, sh * 0.97);
+        }
+        const at = (r, k) => base + 1 + (r - 1) * (A + 1) + k;
+        for (let k = 0; k < A; k++) idx.push(base, at(1, k), at(1, k + 1));
+        for (let r = 1; r < R; r++) for (let k = 0; k < A; k++) idx.push(at(r, k), at(r + 1, k), at(r + 1, k + 1), at(r, k), at(r + 1, k + 1), at(r, k + 1));
     }
-    blooms.instanceMatrix.needsUpdate = hearts.instanceMatrix.needsUpdate = true;
-    scene.add(blooms, hearts);
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+    g.setIndex(idx); g.computeVertexNormals(); return g;
+})();
+const bladeGeo = (() => {   // one tapered, gently curved blade, 1 unit tall, standing on its base
+    const pos = [], idx = [], N = 6;
+    for (let i = 0; i <= N; i++) { const u = i / N, w = 0.5 * (1 - u) + 0.04; pos.push(-w, u, u * u * 0.25, w, u, u * u * 0.25); }
+    for (let i = 0; i < N; i++) idx.push(i * 2, i * 2 + 1, i * 2 + 3, i * 2, i * 2 + 3, i * 2 + 2);
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals(); return g;
+})();
+const bloomMat = new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0x1d3a35, roughness: 0.5, metalness: 0, side: THREE.DoubleSide, vertexColors: true });
+const heartMat = new THREE.MeshStandardMaterial({ color: 0xffd27a, emissive: 0x8a5a14, roughness: 0.65, metalness: 0 });
+const bladeMat = new THREE.MeshStandardMaterial({ color: 0x3f6a4a, emissive: 0x0a1a12, roughness: 0.8, metalness: 0, side: THREE.DoubleSide });
+const BN = mobile ? 90 : 220;
+const blooms = new THREE.InstancedMesh(bloomGeo, bloomMat, BN), hearts = new THREE.InstancedMesh(new THREE.SphereGeometry(0.2, 12, 8), heartMat, BN);
+const blades = new THREE.InstancedMesh(bladeGeo, bladeMat, BN * 3);
+{
+    const m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), v = new THREE.Vector3(), sc = new THREE.Vector3(), c = new THREE.Color(), up = new THREE.Vector3();
+    const glowAt = new THREE.Vector3(0.6, -4.4, -4.5), warmC = new THREE.Color(1.0, 0.88, 0.7);
+    const probe = new THREE.PerspectiveCamera(42, 1.6, 0.1, 800); probe.position.copy(CAM_BASE); probe.lookAt(LOOK); probe.updateMatrixWorld();
+    const free = (x, y, z) => {   // keep the headline (lower left) and the small text (lower right) clear
+        const n = v.set(x, y, z).project(probe);
+        if (Math.abs(n.x) > 1.15 || n.y > 0.2 || n.y < -1.1) return false;
+        if (n.x < 0.0 && n.y < -0.5) return false;
+        if (n.x > 0.5 && n.y < -0.65) return false;
+        return true;
+    };
+    // a jittered grid over the slope, the same on both sides: each cell gets one flower or a small group of two or three,
+    // so they spread evenly with open space between, and the glade under the mark stays clear
+    const spots = [], COLS = mobile ? 7 : 12, ROWS = mobile ? 5 : 6;
+    for (let r = 0; r < ROWS; r++) for (let cI = 0; cI < COLS; cI++) {
+        if (rnd() < 0.12) continue;
+        const cx = -13 + (cI + 0.2 + rnd() * 0.6) * 26 / COLS, cz = -15 + (r + 0.2 + rnd() * 0.6) * 17 / ROWS;
+        const n = rnd() < 0.45 ? 1 : 2 + Math.floor(rnd() * 2);
+        for (let k = 0; k < n; k++) {
+            const x = cx + (k ? gauss() * 0.4 : 0), z = cz + (k ? gauss() * 0.35 : 0);
+            if (clearing(x, z) < 0.85) continue;
+            const y = ground(x, z) + 0.18 + rnd() * 0.5;
+            if (free(x, y, z)) spots.push({ x, y, z });
+        }
+    }
+    let bi = 0;
+    spots.forEach((p, i) => {
+        const near = Math.max(0, p.z + 4), S = (0.13 + rnd() * 0.08) * (1 + near * 0.07);
+        e.set(-Math.PI / 2 + 0.55 + (rnd() - 0.5) * 0.9, rnd() * 6.28, (rnd() - 0.5) * 0.9); q.setFromEuler(e);
+        m.compose(v.set(p.x, p.y, p.z), q, sc.setScalar(S)); blooms.setMatrixAt(i, m);
+        up.set(0, 0, 1).applyQuaternion(q);
+        m.compose(v.set(p.x, p.y, p.z).addScaledVector(up, S * 0.1), q, sc.set(S * 0.6, S * 0.6, S * 0.45)); hearts.setMatrixAt(i, m);
+        const d2 = v.set(p.x, p.y, p.z).distanceToSquared(glowAt), lit = 0.3 + 1.15 * Math.exp(-d2 / 16), warm = Math.max(0, Math.min(1, (p.x - 2) / 6));
+        const far = Math.exp(-Math.max(0, -p.z - 4) * 0.085), L = Math.min(1.25, (0.25 + lit) * far * (0.85 + rnd() * 0.3));
+        c.setRGB(0.88, 1.0, 0.96).lerp(warmC, warm * 0.55).multiplyScalar(L); blooms.setColorAt(i, c);
+        hearts.setColorAt(i, c.setRGB(1, 0.8, 0.45).multiplyScalar(0.55 + L * 0.5));
+        // the stem, down to the ground, then two grassy leaves
+        const gy = ground(p.x, p.z) - 0.05, h = p.y - gy;
+        e.set((rnd() - 0.5) * 0.15, rnd() * 6.28, (rnd() - 0.5) * 0.15); q.setFromEuler(e);
+        m.compose(v.set(p.x, gy, p.z), q, sc.set(0.035, h, 1)); blades.setMatrixAt(bi, m);
+        blades.setColorAt(bi++, c.setRGB(0.6, 0.85, 0.65).multiplyScalar(0.35 + L * 0.45));
+        for (let k = 0; k < 2; k++) {
+            e.set((rnd() - 0.5) * 0.9, rnd() * 6.28, (rnd() - 0.5) * 0.9); q.setFromEuler(e);
+            m.compose(v.set(p.x + gauss() * 0.06, gy, p.z + gauss() * 0.06), q, sc.set(0.07 + rnd() * 0.05, h * (0.5 + rnd() * 0.5), 1));
+            blades.setMatrixAt(bi, m); blades.setColorAt(bi++, c.setRGB(0.55, 0.85, 0.6).multiplyScalar(0.3 + L * 0.4));
+        }
+    });
+    blooms.count = hearts.count = spots.length; blades.count = bi;
+    for (const o of [blooms, hearts, blades]) { o.instanceMatrix.needsUpdate = true; if (o.instanceColor) o.instanceColor.needsUpdate = true; }
+    scene.add(blades, blooms, hearts);
+}
+// the few nearest flowers, out of focus: soft blurred blooms close to the lens at the sides
+{
+    const cv = document.createElement('canvas'); cv.width = cv.height = 256; const g = cv.getContext('2d');
+    g.filter = 'blur(10px)'; g.translate(128, 128);
+    for (let p = 0; p < 5; p++) { g.save(); g.rotate(p / 5 * Math.PI * 2); g.fillStyle = 'rgba(225,245,238,0.9)'; g.beginPath(); g.ellipse(0, -46, 30, 44, 0, 0, Math.PI * 2); g.fill(); g.restore(); }
+    g.fillStyle = 'rgba(255,210,130,0.95)'; g.beginPath(); g.arc(0, 0, 20, 0, Math.PI * 2); g.fill();
+    const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace;
+    const near = mobile ? [[-2.6, -1.9, 9.0, 0.9], [2.4, -1.6, 9.4, 0.7]] :
+        [[-7.4, -2.2, 6.2, 1.3], [-6.4, -1.4, 7.4, 0.8], [7.2, -1.2, 6.6, 1.1], [6.0, -0.6, 8.0, 0.7], [-8.6, -0.4, 5.0, 0.9], [8.4, -2.6, 5.2, 1.0]];
+    for (const [x, y, z, s] of near) {
+        const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false, opacity: 0.5, color: new THREE.Color(0.75, 0.9, 0.85) }));
+        sp.position.set(x, y, z); sp.scale.setScalar(s); sp.material.rotation = rnd() * 6.28; scene.add(sp);
+    }
 }
 // fireflies: soft warm lights wandering low between the ferns, each slowly breathing on and off
 const FF = mobile ? 50 : 110, ffPos = new Float32Array(FF * 3), ffCol = new Float32Array(FF * 3), ffD = [];
@@ -536,17 +604,26 @@ const wingTex = (() => {
     for (let i = 0; i < 5; i++) { g.beginPath(); g.moveTo(8, 64); g.quadraticCurveTo(50, 40 + i * 12, 110, 20 + i * 22); g.stroke(); }
     const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; return t;
 })();
-const glowTex = radial([[0, 'rgba(255,225,160,0.9)'], [0.25, 'rgba(255,200,110,0.3)'], [1, 'rgba(0,0,0,0)']]);
+const glowTex = (() => {   // a true gaussian glow that reaches zero well inside its square, so no edge ever shows
+    const N = 128, cv = document.createElement('canvas'); cv.width = cv.height = N;
+    const g = cv.getContext('2d'), im = g.createImageData(N, N);
+    for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
+        const r = Math.hypot(i + 0.5 - N / 2, j + 0.5 - N / 2) / (N / 2), o = (j * N + i) * 4;
+        const a = (0.9 * Math.exp(-r * r * 14) + 0.3 * Math.exp(-r * r * 4.5)) * Math.max(0, 1 - r * r) ** 2;
+        im.data[o] = 255; im.data[o + 1] = 215; im.data[o + 2] = 140; im.data[o + 3] = Math.round(Math.min(1, a) * 255);
+    }
+    g.putImageData(im, 0, 0); const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; return t;
+})();
 const flies = [];
 for (let i = 0; i < 3; i++) {
     const b = new THREE.Group();
-    const wm = new THREE.MeshBasicMaterial({ map: wingTex, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, toneMapped: false, color: new THREE.Color(2.2, 1.9, 1.4) });
+    const wm = new THREE.MeshBasicMaterial({ map: wingTex, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, toneMapped: false, color: new THREE.Color(1.35, 1.15, 0.85) });
     const wg = new THREE.PlaneGeometry(0.42, 0.42); wg.translate(0.21, 0, 0);
     const L = new THREE.Mesh(wg, wm), R = new THREE.Mesh(wg, wm);
     R.scale.x = -1;
     const wings = new THREE.Group(); wings.add(L, R); wings.rotation.x = -1.1;
-    const gl = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false, color: new THREE.Color(1.6, 1.3, 0.9) }));
-    gl.scale.setScalar(0.9);
+    const gl = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false, color: new THREE.Color(1.05, 0.9, 0.65) }));
+    gl.scale.setScalar(1.5);
     b.add(wings, gl);
     b.userData = { L, R, ph: i * 2.1, r: 2.2 + i * 1.1, sp: 0.22 + i * 0.05, y: 0.4 + i * 0.8, sc: 0.9 - i * 0.15 };
     b.scale.setScalar(b.userData.sc);
