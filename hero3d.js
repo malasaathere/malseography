@@ -689,7 +689,7 @@ const nav = { anim: null, at: 0, veil: 0, snapGs: false, settleT: 0 };
 const easeIO = k => 0.5 - 0.5 * Math.cos(Math.PI * k);     // a sine ease: soft start, soft landing, no jolt anywhere
 const openUI = () => document.documentElement.classList.contains('gallery-open') || !!subKey;
 // the top bar marks the section you are in
-const topLinks = [...document.querySelectorAll('.lab-links a')];
+const topLinks = [...document.querySelectorAll('.lab-links a, .lab-contact')];
 function markTop(i) { const id = stages[i]?.id, map = { world: 'story', forest: '' }; const want = '#' + (id in map ? map[id] : id);
     topLinks.forEach(a => a.getAttribute('href') === want ? a.setAttribute('aria-current', 'true') : a.removeAttribute('aria-current')); }
 { const mb = document.querySelector('.lab-menu'), nv = document.querySelector('.lab-nav');
@@ -829,7 +829,7 @@ document.addEventListener('click', e => {
     const st = el && (el.matches('[data-stage]') ? el : el.closest('[data-stage]')); if (!st) return;
     e.preventDefault();
     const i = stages.indexOf(st);
-    const quick = !!a.closest('.lab-links') ? { quick: true } : {};
+    const quick = a.closest('.lab-links, .lab-contact') ? { quick: true } : {};
     document.querySelector('.lab-nav')?.classList.remove('menu-open'); document.querySelector('.lab-menu')?.setAttribute('aria-expanded', 'false');
     if (subKey) { window.__sub.back(); setTimeout(() => goTo(i, quick), reduce ? 50 : 1600); } else goTo(i, quick);
 });
