@@ -310,7 +310,10 @@ export function createOrbit({ scene, center, size, works, mobile, ar = 1.5, key 
     // where the work in focus sits on screen, as a share of the screen (ndc)
     function focusLayout(aspect) {
         const k = ar < 1 ? ar / 1.5 * 1.25 : 1;      // photographs stand taller and narrower
-        if (aspect < 0.8) return { x: 0.0, y: key !== 'projects' ? 0.22 : ar < 1 ? -0.12 : -0.2, w: (ar < 1 ? 0.95 : 1.16) * k };
+        // on a phone, a work scene's front panel sits in the open space below him, not over his face
+        // and on a short phone chapter five's front panel rises and shrinks a little, clear of the chapter's words
+        if (aspect < 0.8) { const short = key === 'projects' && aspect > 0.5;
+            return { x: 0.0, y: key !== 'projects' ? -0.5 : short ? 0.06 : ar < 1 ? -0.12 : -0.2, w: (ar < 1 ? 0.95 : 1.16) * k * (short ? 0.86 : 1) }; }
         const w = (aspect > 1.5 ? 0.42 : 0.5) * k;
         return { x: 0.85 - w / 2, y: 0.08, w };
     }

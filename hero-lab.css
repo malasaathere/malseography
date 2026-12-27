@@ -590,3 +590,15 @@ html:not(.preloaded) body { overflow: hidden; }
 }
 @media (max-width: 860px) { .lab-contact { display: none; } }
 @media (min-width: 861px) and (max-width: 1100px) { .lab-contact { font-size: 11px; letter-spacing: 0.16em; } }
+
+/* phones: the four kinds of work sit in a 2 x 2 grid, all in view, each an easy tap */
+@media (max-width: 700px) {
+    .doors { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; overflow: visible; margin-right: 0; padding-right: 0; }
+    .door { width: 100%; min-height: 44px; justify-content: center; align-items: center; }
+}
+/* phones: the scroll cue is only its small falling line, under the headline, so it never sits on the words */
+@media (max-width: 700px) {
+    .lab-scroll { bottom: 4px; gap: 0; }
+    .lab-scroll span { display: none; }
+    .lab-scroll i { height: 24px; }
+}
