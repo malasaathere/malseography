@@ -541,6 +541,12 @@ PLACES.push(
     place('recent', [1672, 941], [1160, 270, 1560, 854], [1395, 825], { rimDir: [-0.012, -0.006], warmth: 0.55 }),
     place('contact', [1672, 941], [500, 420, 1090, 941], [795, 941], { rimDir: [0.0, -0.012], rim: [1.0, 0.82, 0.5], depthScale: 0.2, warmth: 0.6, noPhoneFrame: true })
 );
+// the way on from each place: the camera flies into something already in its picture, and the next place opens inside it
+// (image pixels): the sunlight between the trees, a hanging photo, the light doorway, the river of stars, the ring of light,
+// the light falling from above in chapter five, the glowing horizon of the river of light
+const PORTALS = { world: [1103, 140], 'memory-tree': [522, 222], 'prism-door': [966, 430], 'star-river': [1290, 246],
+    'light-rings': [440, 176], floating: [799, 70], recent: [1003, 468] };
+const _pt = new THREE.Vector3(), _pl = new THREE.Vector3();
 // the first place loads right away; the rest load in the background, in order
 const places = [];
 const build = o => o.kind === 'lake' ? buildLake({ ...o, mobile }) : buildPlace({ ...o, mobile, reduce });
@@ -920,7 +926,20 @@ function update(dt) {
             fy + 0.12 * (1 - lt) + mouse.y * 0.18 + Math.sin(t * 0.21) * 0.05,
             BASE_D + back + 1.0 - lt * (2.0 - tall * 1.2) + (1 - arrive) * 1.0 - leave * 3.5 - push * 4.5
         );
-        camera.lookAt(fx + sway * 0.25, fy, 0);
+        _pl.set(fx + sway * 0.25, fy, 0);
+        const def = PLACES[idx - 1], po = !SP && def && PORTALS[def.id];
+        const into = SP ? 0 : ss(0.6, 1, lt);
+        if (po && into > 0 && !reduce) {
+            // into the element: the camera slides over to it and goes in, slowly at first, its light filling the view as the mist passes
+            const k = into * into * (3 - 2 * into), W2 = P.Ww, H2 = P.Hw;
+            _pt.set((po[0] / def.size[0] - 0.5) * W2, (0.5 - po[1] / def.size[1]) * H2, 0);
+            _pl.lerp(_pt, Math.min(1, k * 1.4));
+            // along the line from the resting eye to the element, so it stays dead centre however deep it sits in the picture
+            const C0 = new THREE.Vector3(0, 0, BASE_D + 1);
+            camera.position.lerp(C0.lerp(_pt, 0.78), Math.pow(k, 1.2));
+            camera.fov *= 1 - 0.68 * Math.pow(k, 1.6);   // and the lens closes in, so the element fills the view without the eye passing behind the picture
+        }
+        camera.lookAt(_pl);
         camera.updateProjectionMatrix();
         P.gU.uScale.value = scaleFor(camera.fov);
         P.gU.uFocus.value = BASE_D - 0.6;
@@ -987,3 +1006,4 @@ if (stillImg) stillImg.setAttribute('aria-hidden', 'true');
 // debug hook for screenshots: advance the world without the clock
 window.__places = places;
 window.__heroStep = s => { visible = false; onScroll(); for (let i = 0; i < Math.round(s * 30); i++) update(1 / 30); gs = G; update(1 / 30); composer.render(); };
+window.__heroG = v => { visible = false; G = gs = v; update(1 / 30); composer.render(); };
