@@ -64,7 +64,7 @@ function noise2(x, z) {
 const ground = (x, z) => -5.2 + noise2(x, z) * 0.9 + Math.max(0, Math.abs(x) - 5) * 0.18 - Math.max(0, z - 4) * 0.1;
 
 // ---------- particles ----------
-const BASE_N = mobile ? 34000 : 95000, COUNT = BASE_N + (mobile ? 2500 : 6000);
+const BASE_N = mobile ? 34000 : 95000, COUNT = BASE_N;   // the flowers are real 3D flowers now (see below), not points
 const pos = new Float32Array(COUNT * 3);
 const col = new Float32Array(COUNT * 3);
 const size = new Float32Array(COUNT);
@@ -439,6 +439,41 @@ const softGlow = (() => {
 const water = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.MeshBasicMaterial({ map: softGlow, color: 0x8fd6dc, transparent: true, opacity: 0.32, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false }));
 water.rotation.x = -Math.PI / 2; water.scale.set(7, 4.5, 1); water.position.set(0.4, -4.75, -3.2); scene.add(water);
 
+// flowers: real little 3D blooms with rounded, separate, cupped petals and a warm centre, in clusters among the ferns,
+// facing every way; pale mint-white, lit by the mark's teal glow and the amber light at the right, dimming into the dark further off
+const bloomGeo = (() => {
+    const sh = new THREE.Shape(), N = 64;
+    for (let i = 0; i <= N; i++) { const a = i / N * Math.PI * 2, r = 0.22 + 0.78 * Math.pow(Math.abs(Math.cos(a * 2.5)), 0.45);
+        i ? sh.lineTo(Math.cos(a) * r, Math.sin(a) * r) : sh.moveTo(Math.cos(a) * r, Math.sin(a) * r); }
+    const g = new THREE.ShapeGeometry(sh, 6), P = g.attributes.position;
+    for (let i = 0; i < P.count; i++) { const x = P.getX(i), y = P.getY(i), r = Math.hypot(x, y); P.setZ(i, r * r * 0.42 - r * 0.05); }   // cupped
+    g.computeVertexNormals(); return g;
+})();
+const bloomMat = new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0x2a4a44, roughness: 0.5, metalness: 0, side: THREE.DoubleSide, vertexColors: false });
+const heartMat = new THREE.MeshStandardMaterial({ color: 0xffd58a, emissive: 0x5a3a10, roughness: 0.6, metalness: 0 });
+const BN = mobile ? 320 : 760;
+const blooms = new THREE.InstancedMesh(bloomGeo, bloomMat, BN), hearts = new THREE.InstancedMesh(new THREE.SphereGeometry(0.22, 10, 8), heartMat, BN);
+{
+    const m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), v = new THREE.Vector3(), sc = new THREE.Vector3(), c = new THREE.Color();
+    const glowAt = new THREE.Vector3(0.6, -4.4, -4.5);
+    // cluster centres: round the glade and among the ferns, kept off the near corners where the words sit
+    const cl = []; for (let t = 0; cl.length < (mobile ? 22 : 46) && t < 4000; t++) {
+        const x = gauss() * 10 + 0.6, z = -14 + rnd() * 15, cc = clearing(x, z);
+        if (cc < 0.75 || (z > -1 && Math.abs(x) > 3.5)) continue; cl.push({ x, z }); }
+    for (let i = 0; i < BN; i++) {
+        const k = cl[i % cl.length], x = k.x + gauss() * 0.75, z = k.z + gauss() * 0.6, y = ground(x, z) + 0.3 + rnd() * 0.5;
+        const S = (0.11 + rnd() * 0.09) * (1 + Math.max(0, z + 4) * 0.04);
+        e.set(-Math.PI / 2 + (rnd() - 0.5) * 1.3 + 0.35, rnd() * 6.28, (rnd() - 0.5) * 0.8); q.setFromEuler(e);
+        m.compose(v.set(x, y, z), q, sc.setScalar(S)); blooms.setMatrixAt(i, m);
+        m.compose(v.set(x, y + S * 0.05, z), q, sc.set(S * 0.55, S * 0.55, S * 0.35)); hearts.setMatrixAt(i, m);
+        const d2 = v.distanceToSquared(glowAt), lit = 0.25 + 1.25 * Math.exp(-d2 / 14), warm = Math.max(0, Math.min(1, (x - 2) / 5));
+        const far = Math.exp(-Math.max(0, -z - 4) * 0.08);
+        c.setRGB(0.9, 1.0, 0.97).lerp(new THREE.Color(1.0, 0.9, 0.72), warm * 0.6).multiplyScalar(Math.min(1.25, (0.35 + lit) * far * (0.85 + rnd() * 0.3)));
+        blooms.setColorAt(i, c); hearts.setColorAt(i, c.setRGB(1, 0.84, 0.55).multiplyScalar(0.6 + lit * far * 0.6));
+    }
+    blooms.instanceMatrix.needsUpdate = hearts.instanceMatrix.needsUpdate = true;
+    scene.add(blooms, hearts);
+}
 // fireflies: soft warm lights wandering low between the ferns, each slowly breathing on and off
 const FF = mobile ? 50 : 110, ffPos = new Float32Array(FF * 3), ffCol = new Float32Array(FF * 3), ffD = [];
 for (let i = 0; i < FF; i++) { const x = gauss() * 12, z = -14 + rnd() * 20;
