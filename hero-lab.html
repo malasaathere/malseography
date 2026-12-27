@@ -75,7 +75,7 @@
             const tw = now / 1000, fill = cl(sh * 1.05);
             const walk = phase === 'enter' ? Math.pow(ease(cl(bt / 2.3)), 1.7) : 0;
             // the frame: the painting covers the screen, kept centred between him and the light on narrow screens
-            const s = Math.max(W / IW, H / IH), fx = W / H < 1.2 ? 0.45 : 0.5;
+            const s = Math.max(W / IW, H / IH), fx = W / H < 0.8 ? 0.4 : W / H < 1.2 ? 0.45 : 0.5;   // a phone gives him a little room at the left
             const ox = Math.min(0, Math.max(W - IW * s, W / 2 - fx * IW * s)), oy = Math.min(0, Math.max(H - IH * s, H / 2 - 0.5 * IH * s));
             // the camera: breathing very slightly, leaning with the pointer, and at the end flying into the light
             px += (mx - px) * Math.min(1, dt * 2); py += (my - py) * Math.min(1, dt * 2);
