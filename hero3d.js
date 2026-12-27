@@ -583,6 +583,7 @@ const SUB_DEFS = {
             [1035, 795, [1, 0.6, 0.5]], [1092, 660, [0.6, 1, 0.8]], [480, 770, [1, 0.5, 0.45]], [770, 760, [1, 0.85, 0.5]], [935, 640, [1, 0.8, 0.5]]] } }),
     photography: { id: 'photography', kind: 'lake', works: JW.photography || [] }
 };
+const SUB_PORTALS = { video: [1035, 215], uiux: [960, 262], graphic: [602, 168] };
 const subReady = {}, subLoading = {};
 const subEl = document.getElementById('sub');
 let subKey = null, subP = 0, subTarget = 0, subOpener = null;
@@ -927,8 +928,10 @@ function update(dt) {
             BASE_D + back + 1.0 - lt * (2.0 - tall * 1.2) + (1 - arrive) * 1.0 - leave * 3.5 - push * 4.5
         );
         _pl.set(fx + sway * 0.25, fy, 0);
-        const def = PLACES[idx - 1], po = !SP && def && PORTALS[def.id];
-        const into = SP ? 0 : ss(0.6, 1, lt);
+        // a work scene is entered out of the thing he is working with (the camera's lens, the interface in his hand, the brush),
+        // and left back into it: the same move, played by the flight in and out
+        const def = SP ? SUB_DEFS[subKey] : PLACES[idx - 1], po = SP ? SUB_PORTALS[subKey] : def && PORTALS[def.id];
+        const into = SP ? 1 - arrive : ss(0.6, 1, lt);
         if (po && into > 0 && !reduce) {
             // into the element: the camera slides over to it and goes in, slowly at first, its light filling the view as the mist passes
             const k = into * into * (3 - 2 * into), W2 = P.Ww, H2 = P.Hw;
@@ -938,6 +941,14 @@ function update(dt) {
             const C0 = new THREE.Vector3(0, 0, BASE_D + 1);
             camera.position.lerp(C0.lerp(_pt, 0.78), Math.pow(k, 1.2));
             camera.fov *= 1 - 0.68 * Math.pow(k, 1.6);   // and the lens closes in, so the element fills the view without the eye passing behind the picture
+        }
+        if (!SP && push > 0 && P.orbit && P.orbit.layout && !reduce) {
+            // into the floating panel in focus: turn to it and close in as the flight to the work scene begins
+            const L = P.orbit.layout, k = push * push * (3 - 2 * push);
+            camera.lookAt(_pl); camera.updateMatrixWorld(); camera.updateProjectionMatrix();
+            _pt.set(L.x, L.y, 0.5).unproject(camera).sub(camera.position).normalize().multiplyScalar(BASE_D).add(camera.position);
+            _pl.lerp(_pt, Math.min(1, k * 1.3));
+            camera.fov *= 1 - 0.55 * Math.pow(k, 1.5);
         }
         camera.lookAt(_pl);
         camera.updateProjectionMatrix();
