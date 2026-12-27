@@ -655,3 +655,29 @@ html:not(.preloaded) body { overflow: hidden; }
     main .place-more p, main .place-more .more-body p { font-size: 14px; line-height: 1.65; color: rgba(232, 241, 238, 0.84); margin: 2px 0 14px; }
     #world .place-more, #world .place-more:last-of-type { border: 0; }
 }
+
+/* phones, calmer words (Maleesa, Dec 27): the picture leads and the text sits quietly in it.
+   One accent per screen (the gold italic in the title); no row lines, the drop-downs are soft labels;
+   a long list fades out at its lower edge instead of ending in a hard row; the work and contact links are light. */
+@media (max-width: 700px) and (orientation: portrait) {
+    main .place-more, main .place-more:last-of-type { border: 0; }
+    main .place-more summary { min-height: 40px; font-size: 11px; letter-spacing: 0.2em; color: rgba(232, 241, 238, 0.66); }
+    main .place-more summary::before { width: 16px; opacity: 0.55; }
+    main .place-more[open] summary { color: rgba(242, 212, 154, 0.9); }
+    main .place-kicker, #sub .place-kicker { font-size: 14px; opacity: 0.8; margin-bottom: 4px; }
+    main .place-copy .place-text, #sub .place-copy .place-text { font-size: 14.5px; color: rgba(232, 241, 238, 0.8); }
+    main .place-more p, main .place-more .more-body p { color: rgba(232, 241, 238, 0.76); }
+    main .stage:not(#world):not(#contact):not(#projects) .place-copy {
+        -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 46px), transparent);
+                mask-image: linear-gradient(to bottom, #000 calc(100% - 46px), transparent); padding-bottom: 30px; }
+    /* chapter five: the four kinds of work as light outlined labels, not heavy boxes */
+    #projects .door { background: rgba(4, 16, 15, 0.22); border-color: rgba(242, 212, 154, 0.2); }
+    #projects .door-t { font-size: 11.5px; letter-spacing: 0.1em; color: rgba(232, 241, 238, 0.86); }
+    /* contact: the addresses quieter, the social links a soft row */
+    #contact .mail { font-size: 17px; margin-bottom: 6px; }
+    #contact .mail a { border-bottom-color: rgba(242, 212, 154, 0.22); }
+    #contact .socials { gap: 18px; font-size: 10.5px; letter-spacing: 0.2em; margin-top: 16px; }
+    #contact .socials a { opacity: 0.66; }
+    /* work scenes: the gallery button and the drive link a touch lighter */
+    #sub .place-copy .place-text { margin-bottom: 12px; }
+}
