@@ -172,7 +172,9 @@ export function createOrbit({ scene, center, size, works, mobile, ar = 1.5, key 
                         float edge = 1.0 - smoothstep(0.0, aa * 1.6, abs(d + aa * 0.9));
                         float sunSide = 0.25 + 0.75 * smoothstep(-0.3, 0.8, dot(normalize(p / uSize + 1e-4), uSun));
                         col += vec3(1.0, 0.82, 0.52) * edge * sunSide * mix(0.22, 0.75, uFocus) * (1.0 - mist * 0.8);
-                    } else col = vec3(0.015, 0.04, 0.04) + fres * 0.06;
+                    } else { col = mix(vec3(0.015, 0.04, 0.04), uFog, 0.6) + fres * 0.06; a *= 0.45 + 0.55 * uFocus; }   // seen from behind, a work is a pale shape lost in the mist, not a black card
+                    // its outline melts a little into the air, like a real thing seen through damp night
+                    a *= mix(0.55 + 0.45 * smoothstep(0.0, -min(uSize.x, uSize.y) * 0.06, d), 1.0, uFocus);
                     gl_FragColor = vec4(col, a * uAlpha * mix(vClear * (1.0 - vCapIn), 1.0, uFocus));
                     #include <colorspace_fragment>
                 }`
@@ -184,7 +186,7 @@ export function createOrbit({ scene, center, size, works, mobile, ar = 1.5, key 
                 void main() {
                     float f = pow(clamp(1.0 - abs(dot(normalize(vN), normalize(vV))), 0.0, 1.0), 2.0);
                     vec3 col = mix(vec3(0.02, 0.05, 0.05), vec3(0.55, 0.44, 0.28), f * 0.5) * (0.5 + 0.5 * uLight);
-                    gl_FragColor = vec4(col, uAlpha * mix(vClear * (1.0 - vCapIn), 1.0, uFocus));
+                    gl_FragColor = vec4(col, (0.5 + 0.5 * uFocus) * uAlpha * mix(vClear * (1.0 - vCapIn), 1.0, uFocus));
                     #include <colorspace_fragment>
                 }`
         });

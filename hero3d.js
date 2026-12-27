@@ -175,8 +175,11 @@ function extra(i) {
         else { const p = (rnd() * f.n) | 0, a = f.rot + p / f.n * 6.283, d = f.R * (0.35 + 0.65 * rnd());
             x = f.x + Math.cos(a) * d; y = f.y + Math.sin(d * 8) * 0.01; z = f.z + Math.sin(a) * d * 0.8; c = f.gold ? [1.0, 0.86, 0.6] : pick(PALX.petal); s = 0.026 + rnd() * 0.014; }
         k = 3; c = c.map(v => v * 0.85);
+        // each flower catches the light where it grows: bright in the lit glade, dimmer out in the dark, and no two alike
+        const fb = 0.7 + 0.45 * ((Math.sin(f.x * 12.9898 + f.z * 78.233) * 43758.5453) % 1 + 1) % 1;
+        lit = (0.5 + 0.8 * Math.exp(-Math.pow(clearing(f.x, f.z), 2) * 0.7)) * fb;
     }
-    const v = (0.6 + rnd() * 0.4) * (k === 3 ? 1 : lit);
+    const v = (0.6 + rnd() * 0.4) * lit;
     pos.set([x, y, z], i * 3); col.set([c[0] * v, c[1] * v, c[2] * v], i * 3);
     size[i] = s; kind[i] = k; phase[i] = rnd() * 6.283;
 }
@@ -443,11 +446,12 @@ for (let i = 0; i < FF; i++) { const x = gauss() * 12, z = -14 + rnd() * 20;
 const ffGeo = new THREE.BufferGeometry(); ffGeo.setAttribute('position', new THREE.BufferAttribute(ffPos, 3)); ffGeo.setAttribute('color', new THREE.BufferAttribute(ffCol, 3));
 const fireflies = new THREE.Points(ffGeo, new THREE.PointsMaterial({ map: glowTexFF(), size: mobile ? 1.0 : 0.85, sizeAttenuation: true, vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false }));
 fireflies.frustumCulled = false; scene.add(fireflies); setTimeout(() => updateFireflies(0));
-function glowTexFF() { return radial([[0, 'rgba(255,255,255,1)'], [0.12, 'rgba(255,255,255,0.7)'], [0.4, 'rgba(255,255,255,0.12)'], [1, 'rgba(0,0,0,0)']]); }
+// a firefly: a tiny hot core and a long, faint, uneven halo, like a real light in damp night air
+function glowTexFF() { return radial([[0, 'rgba(255,255,255,1)'], [0.05, 'rgba(255,255,255,0.85)'], [0.16, 'rgba(255,255,255,0.22)'], [0.45, 'rgba(255,255,255,0.05)'], [1, 'rgba(0,0,0,0)']]); }
 function updateFireflies(t) {
     for (let i = 0; i < FF; i++) { const f = ffD[i], a = t * f.sp + f.ph;
         ffPos[i * 3] = f.x + Math.sin(a) * f.r * 1.6; ffPos[i * 3 + 1] = f.y + Math.sin(a * 1.7) * 0.35; ffPos[i * 3 + 2] = f.z + Math.cos(a * 0.8) * f.r;
-        const on = Math.pow(0.5 + 0.5 * Math.sin(t * (0.6 + f.sp) + f.ph * 3), 3) * f.b;
+        const on = Math.pow(0.5 + 0.5 * Math.sin(t * (0.6 + f.sp) + f.ph * 3), 3) * f.b * (0.78 + 0.22 * Math.sin(t * 5.3 + f.ph * 11) * Math.sin(t * 2.1 + f.ph * 5));   // a living, uneven flicker
         ffCol[i * 3] = (f.warm ? 1.6 : 0.9) * on; ffCol[i * 3 + 1] = (f.warm ? 1.25 : 1.5) * on; ffCol[i * 3 + 2] = (f.warm ? 0.55 : 1.3) * on; }
     ffGeo.attributes.position.needsUpdate = true; ffGeo.attributes.color.needsUpdate = true;
 }
