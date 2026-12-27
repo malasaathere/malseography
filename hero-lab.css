@@ -720,3 +720,22 @@ html:not(.preloaded) body { overflow: hidden; }
     #contact .mail { display: inline-block; margin: 0 12px 6px; font-size: clamp(17px, min(1.45vw, 2.6vh), 24px); }
     #contact .socials { justify-content: center; margin-top: 10px; }
 }
+
+/* portrait phones, drop-downs (Maleesa, Dec 27): closed, a chapter is as calm as before; once a drop-down opens, its
+   words rise to use the whole screen under the top bar. Nothing is cut by a hard line: the words fade softly only at the
+   top and bottom of their space, and a deeper soft shade (no edges) comes up behind them so they read over him. */
+@media (max-width: 700px) and (orientation: portrait) {
+    main .stage:not(#world):not(#contact):not(#projects) .place-copy {
+        top: calc(50svh - 28px); padding-top: 28px; transition: top 0.55s cubic-bezier(.3, .7, .2, 1);
+        -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 28px, #000 calc(100% - 46px), transparent);
+                mask-image: linear-gradient(to bottom, transparent 0, #000 28px, #000 calc(100% - 46px), transparent); }
+    main .stage:not(#world):not(#contact):not(#projects) .place-copy.is-expanded { top: calc(58px + env(safe-area-inset-top)); }
+    main .stage .stage-copy::before { display: none !important; }   /* the desktop veil's edge showed as a faint box here */
+    main .stage .stage-copy::after { transition: height 0.55s ease, background 0.55s ease; }
+    main .stage:not(#world):not(#contact):not(#projects) .stage-copy:has(.is-expanded)::after { height: 100%;
+        background: linear-gradient(to bottom, rgba(3, 12, 11, 0.35) 0%, rgba(3, 12, 11, 0.62) 30%, rgba(3, 12, 11, 0.7) 100%); }
+    main .stage .place-copy, main .stage .place-copy :is(p, h2, h3, h4, li, summary) { text-shadow: 0 1px 14px rgba(2, 10, 9, 0.9), 0 0 3px rgba(2, 10, 9, 0.55); }
+    /* the bright doorway in Expertise: a little more shade behind its words */
+    #expertise .stage-copy::after { background: linear-gradient(to bottom, rgba(3, 12, 11, 0) 0%, rgba(3, 12, 11, 0.55) 30%, rgba(3, 12, 11, 0.7) 100%) !important; }
+    #expertise .stage-copy:has(.is-expanded)::after { background: linear-gradient(to bottom, rgba(3, 12, 11, 0.45) 0%, rgba(3, 12, 11, 0.7) 30%, rgba(3, 12, 11, 0.76) 100%) !important; }
+}
