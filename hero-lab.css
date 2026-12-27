@@ -681,3 +681,12 @@ html:not(.preloaded) body { overflow: hidden; }
     /* work scenes: the gallery button and the drive link a touch lighter */
     #sub .place-copy .place-text { margin-bottom: 12px; }
 }
+
+/* portrait phones, opening screen: the name and headline centred, with "Scroll to enter" back under them as on desktop */
+@media (max-width: 700px) and (orientation: portrait) {
+    .lab-copy { left: 20px; right: 20px; bottom: calc(96px + env(safe-area-inset-bottom)); text-align: center; }
+    .lab-title { font-size: clamp(34px, 9.6vw, 44px); }
+    .lab-scroll { bottom: calc(22px + env(safe-area-inset-bottom)); gap: 10px; }
+    .lab-scroll span { display: inline; font-size: 9.5px; letter-spacing: 0.36em; }
+    .lab-scroll i { height: 30px; }
+}

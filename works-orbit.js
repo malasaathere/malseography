@@ -2,6 +2,7 @@
 // One work at a time glides out of the ring to a large, front-facing place in the open air on his right.
 // Movement has weight: drag and flick with inertia, snapping to a work; wheel sideways, arrow keys, swipe;
 // a slow idle advance that waits while someone is pointing at the works. Page scroll still moves on.
+import { softTex } from './softglow.js';
 import * as THREE from 'three';
 
 const loader = new THREE.TextureLoader();
@@ -26,12 +27,7 @@ function placeholderTex(ar, label = 'A new piece lands here') {
     return t;
 }
 const night = new THREE.Color(0.035, 0.09, 0.085);
-const spillTex = (() => {
-    const cv = document.createElement('canvas'); cv.width = cv.height = 128;
-    const g = cv.getContext('2d'); const gr = g.createRadialGradient(64, 64, 0, 64, 64, 64);
-    gr.addColorStop(0, 'rgba(255,255,255,0.7)'); gr.addColorStop(0.45, 'rgba(255,255,255,0.18)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
-    g.fillStyle = gr; g.fillRect(0, 0, 128, 128); return new THREE.CanvasTexture(cv);
-})();
+const spillTex = softTex([[0, 'rgba(255,255,255,0.7)'], [0.45, 'rgba(255,255,255,0.18)'], [1, 'rgba(255,255,255,0)']]);
 const ss = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 const wrap = (d, n) => ((d % n) + n * 1.5) % n - n / 2;   // signed distance on a ring of n
 
@@ -242,19 +238,14 @@ export function createOrbit({ scene, center, size, works, mobile, ar = 1.5, key 
         fragmentShader: /* glsl */`
             uniform float uAlpha; varying float vA; varying vec3 vCol;
             void main() { vec2 q = gl_PointCoord * 2.0 - 1.0; float r = dot(q, q); if (r > 1.0 || vA <= 0.0) discard;
-                gl_FragColor = vec4(vCol * exp(-r * 4.0) * vA * 0.8 * uAlpha, 1.0); }`
+                gl_FragColor = vec4(vCol * exp(-r * 4.0) * (1.0 - r) * (1.0 - r) * vA * 0.8 * uAlpha, 1.0); }`
     });
     const dustBack = new THREE.Points(dgeo, dustMat(-1)), dustFront = new THREE.Points(dgeo, dustMat(1));
     [dustBack, dustFront].forEach(p => { p.frustumCulled = false; scene.add(p); });
     dustBack.renderOrder = 1; dustFront.renderOrder = 4;
 
     // a soft light on him from the work in focus, in that work's own colour
-    const glowTex = (() => {
-        const cv = document.createElement('canvas'); cv.width = cv.height = 128;
-        const g = cv.getContext('2d'); const gr = g.createRadialGradient(64, 64, 0, 64, 64, 64);
-        gr.addColorStop(0, 'rgba(255,255,255,0.8)'); gr.addColorStop(0.4, 'rgba(255,255,255,0.22)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
-        g.fillStyle = gr; g.fillRect(0, 0, 128, 128); return new THREE.CanvasTexture(cv);
-    })();
+    const glowTex = softTex([[0, 'rgba(255,255,255,0.8)'], [0.4, 'rgba(255,255,255,0.22)'], [1, 'rgba(255,255,255,0)']]);
     const glow = new THREE.Mesh(new THREE.PlaneGeometry(fh * 0.7, fh * 0.7), new THREE.MeshBasicMaterial({ map: glowTex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0, toneMapped: false }));
     glow.renderOrder = 3; scene.add(glow);
     // a small warm light in his open palm, brighter while a work passes under it
@@ -295,7 +286,7 @@ export function createOrbit({ scene, center, size, works, mobile, ar = 1.5, key 
         fragmentShader: /* glsl */`
             varying float vA;
             void main() { vec2 q = gl_PointCoord * 2.0 - 1.0; float r = dot(q, q); if (r > 1.0 || vA <= 0.0) discard;
-                gl_FragColor = vec4(vec3(1.0, 0.88, 0.62) * exp(-r * 4.0) * vA, 1.0); }`
+                gl_FragColor = vec4(vec3(1.0, 0.88, 0.62) * exp(-r * 4.0) * (1.0 - r) * (1.0 - r) * vA, 1.0); }`
     }));
     gather.frustumCulled = false; gather.renderOrder = 8; scene.add(gather);
     let gatherT0 = -10;

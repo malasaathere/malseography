@@ -3,6 +3,7 @@
 // drifting mist, a refractive glass malseography mark and a few glowing butterflies.
 // Assets: none downloaded. The moss, grass and fern shapes are generated in this file, so there
 // are no third-party models or licences to credit. Three.js is MIT-licensed.
+import { softTex } from './softglow.js';
 import * as THREE from 'three';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
@@ -314,7 +315,7 @@ const pmat = new THREE.ShaderMaterial({
             float spec = pow(max(dot(n, normalize(vec3(-0.25, 0.55, 0.8))), 0.0), 24.0);
             float sharp = clamp(1.0 - vBlur, 0.0, 1.0);
             vec3 c = vCol * mix(1.0, diff, sharp) + spec * sharp * (0.25 + vLit * 0.4);
-            float a = mix(0.35 / (1.0 + vBlur * 2.0), 1.0, sharp) * smoothstep(1.0, mix(0.55, 0.92, sharp), r2);
+            float a = mix(0.35 / (1.0 + vBlur * 2.0), 1.0, sharp) * smoothstep(1.0, mix(0.0, 0.92, sharp), r2);
             if (vKind > 1.5 && vKind < 2.5) { a = smoothstep(1.0, 0.0, r2) * 0.9 / (1.0 + vBlur * 1.2); c *= 0.55 + 0.9 * exp(-r2 * 6.0); }
             else if (vKind > 1.5) a = max(a, 0.5 * smoothstep(1.0, 0.0, r2));
             // mist swallows the far forest
@@ -370,12 +371,7 @@ mistDefs.forEach((m, i) => {
     mesh.userData = { ...m, ph: i * 1.7 };
     scene.add(mesh); mists.push(mesh);
 });
-function radial(stops) {
-    const cv = document.createElement('canvas'); cv.width = cv.height = 128;
-    const g = cv.getContext('2d'); const gr = g.createRadialGradient(64, 64, 0, 64, 64, 64);
-    stops.forEach(([o, c]) => gr.addColorStop(o, c)); g.fillStyle = gr; g.fillRect(0, 0, 128, 128);
-    const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; return t;
-}
+function radial(stops) { return softTex(stops); }   // every glow drawn as real light (softglow.js)
 const pool = new THREE.Mesh(new THREE.PlaneGeometry(16, 16),
     new THREE.MeshBasicMaterial({ map: radial([[0, 'rgba(170,230,240,0.22)'], [0.3, 'rgba(90,170,190,0.12)'], [0.65, 'rgba(50,120,130,0.04)'], [1, 'rgba(0,0,0,0)']]), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false }));
 pool.rotation.x = -Math.PI / 2 + 0.25; pool.position.set(0.6, -4.6, -4.5);
@@ -514,12 +510,12 @@ const glowTex = (() => {   // a true gaussian glow that reaches zero well inside
 const flies = [];
 for (let i = 0; i < 3; i++) {
     const b = new THREE.Group();
-    const wm = new THREE.MeshBasicMaterial({ map: wingTex, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, toneMapped: false, color: new THREE.Color(1.35, 1.15, 0.85) });
+    const wm = new THREE.MeshBasicMaterial({ map: wingTex, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, toneMapped: false, color: new THREE.Color(1.0, 0.86, 0.64) });
     const wg = new THREE.PlaneGeometry(0.42, 0.42); wg.translate(0.21, 0, 0);
     const L = new THREE.Mesh(wg, wm), R = new THREE.Mesh(wg, wm);
     R.scale.x = -1;
     const wings = new THREE.Group(); wings.add(L, R); wings.rotation.x = -1.1;
-    const gl = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false, color: new THREE.Color(1.05, 0.9, 0.65) }));
+    const gl = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false, color: new THREE.Color(0.62, 0.53, 0.38) }));
     gl.scale.setScalar(1.5);
     b.add(wings, gl);
     b.userData = { L, R, ph: i * 2.1, r: 2.2 + i * 1.1, sp: 0.22 + i * 0.05, y: 0.4 + i * 0.8, sc: 0.9 - i * 0.15 };
@@ -528,7 +524,7 @@ for (let i = 0; i < 3; i++) {
 }
 
 // ---------- post: bloom for real glow, then tone mapping ----------
-const composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(1, 1, { samples: mobile ? 2 : 4, type: THREE.HalfFloatType }));
+const composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(1, 1, { samples: 4, type: THREE.HalfFloatType }));
 composer.addPass(new RenderPass(scene, camera));
 const bloom = new UnrealBloomPass(new THREE.Vector2(1, 1), mobile ? 0.45 : 0.6, 0.55, 0.82);
 composer.addPass(bloom);
@@ -1036,7 +1032,7 @@ function frame(now) {
     // it only ever steps down, so the picture never pulses)
     if (mobile && t > 4) { perfN++; perfT += dt;
         if (perfN >= 90) { const pr = renderer.getPixelRatio();
-            if (perfT / perfN > 0.026 && pr > 1) { renderer.setPixelRatio(Math.max(1, pr - 0.25)); resize(); }
+            if (perfT / perfN > 0.026 && pr > 1.25) { renderer.setPixelRatio(Math.max(1.25, pr - 0.25)); resize(); }
             perfN = 0; perfT = 0; } }
     requestAnimationFrame(frame);
 }

@@ -3,6 +3,7 @@
 // rest position, and opens up with parallax as the camera moves), the character stands on his own layer
 // with a rim of light from the scene, and live mist, glints and a butterfly sit between the layers.
 // figure.glb (optional, later): pass `model` with a loaded scene to replace the painted cut-out.
+import { softTex } from './softglow.js';
 import * as THREE from 'three';
 import { createOrbit } from './works-orbit.js';
 import { sceneExtras } from './scene-extras.js';
@@ -33,12 +34,7 @@ function readDepth(src) {
         img.src = src;
     });
 }
-function radial(stops) {
-    const cv = document.createElement('canvas'); cv.width = cv.height = 128;
-    const g = cv.getContext('2d'); const gr = g.createRadialGradient(64, 64, 0, 64, 64, 64);
-    stops.forEach(([o, c]) => gr.addColorStop(o, c)); g.fillStyle = gr; g.fillRect(0, 0, 128, 128);
-    const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; return t;
-}
+function radial(stops) { return softTex(stops); }   // real light, no rings or edge (softglow.js)
 
 // opts: { plate, depth, size:[w,h], figure, figBox:[x0,y0,x1,y1], feet:[x,y], depthScale, bg, mist, glints, mobile }
 export async function buildPlace(opts) {
@@ -218,7 +214,7 @@ export async function buildPlace(opts) {
         fragmentShader: `varying vec3 vC; varying float vA, vSharp;
             void main() { vec2 q = gl_PointCoord * 2.0 - 1.0; float r = dot(q, q); if (r > 1.0) discard;
                 float core = exp(-r * mix(5.0, 12.0, vSharp)), halo = exp(-r * 2.5) * 0.25;
-                gl_FragColor = vec4(vC * vA * (core + halo) * (1.0 - r), 1.0); }`
+                gl_FragColor = vec4(vC * vA * (core + halo) * (1.0 - r) * (1.0 - r), 1.0); }`
     }));
     glints.frustumCulled = false;
     scene.add(glints);

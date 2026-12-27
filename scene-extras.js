@@ -1,15 +1,11 @@
 // Live touches for a category's scene, on top of its painting and its works:
 // butterflies drawn loosely along the works' own path (butterflies.js), thin gold links between the works,
 // and flowers that glow softly as a work passes by.
+import { softTex } from './softglow.js';
 import * as THREE from 'three';
 import { createButterflies } from './butterflies.js';
 
-function dotTex() {
-    const c = document.createElement('canvas'); c.width = c.height = 64;
-    const g = c.getContext('2d'); const gr = g.createRadialGradient(32, 32, 0, 32, 32, 32);
-    gr.addColorStop(0, 'rgba(255,255,255,0.85)'); gr.addColorStop(0.35, 'rgba(255,255,255,0.25)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
-    g.fillStyle = gr; g.fillRect(0, 0, 64, 64); return new THREE.CanvasTexture(c);
-}
+function dotTex() { return softTex([[0, 'rgba(255,255,255,0.85)'], [0.35, 'rgba(255,255,255,0.25)'], [1, 'rgba(255,255,255,0)']], 64); }
 
 // o: { butterflies: count, links: true, glows: [Vector3 + color] }, size: his height in world units
 export function sceneExtras(scene, orbit, size, o = {}) {

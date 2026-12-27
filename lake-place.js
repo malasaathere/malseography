@@ -1,6 +1,7 @@
 // Photography: his lake at night. The painting gives the sky, the far shore and him on his island; the water is
 // live, a real mirror with slow ripples, so he, the island and the passing photographs all reflect in it. The gold
 // ring of the painting becomes the photographs' own orbit of star dust, on the same line.
+import { softTex } from './softglow.js';
 import * as THREE from 'three';
 import { Reflector } from 'three/addons/objects/Reflector.js';
 import { createOrbit } from './works-orbit.js';
@@ -58,7 +59,7 @@ export async function buildLake({ mobile, works }) {
                 vec2 ndc = gl_Position.xy / gl_Position.w;
                 vA *= uText.x == 0.0 ? 1.0 : mix(0.15, 1.0, smoothstep(-0.02, 0.25, ndc.x * -uText.x + 0.3)); }`,
         fragmentShader: `varying float vA; void main() { vec2 q = gl_PointCoord * 2.0 - 1.0; float r = dot(q, q); if (r > 1.0) discard;
-            gl_FragColor = vec4(vec3(1.0, 0.95, 0.85) * exp(-r * 4.0) * vA, 1.0); }`
+            gl_FragColor = vec4(vec3(1.0, 0.95, 0.85) * exp(-r * 4.0) * (1.0 - r) * (1.0 - r) * vA, 1.0); }`
     }));
     stars.frustumCulled = false;
     stars.renderOrder = -1;
@@ -109,12 +110,7 @@ export async function buildLake({ mobile, works }) {
     scene.add(fig);
 
     // mist lying on the water
-    const mistTex = (() => {
-        const c = document.createElement('canvas'); c.width = c.height = 128;
-        const g = c.getContext('2d'); const gr = g.createRadialGradient(64, 64, 0, 64, 64, 64);
-        gr.addColorStop(0, 'rgba(255,255,255,0.45)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
-        g.fillStyle = gr; g.fillRect(0, 0, 128, 128); return new THREE.CanvasTexture(c);
-    })();
+    const mistTex = softTex([[0, 'rgba(255,255,255,0.45)'], [1, 'rgba(255,255,255,0)']]);
     const mists = [];
     [[-9, -10, 22, 0.1], [8, -14, 26, 0.09], [0, -24, 40, 0.08], [-4, 2, 16, 0.05]].forEach(([x, z, w, o], i) => {
         const m = new THREE.Mesh(new THREE.PlaneGeometry(w, w * 0.18), new THREE.MeshBasicMaterial({ map: mistTex, color: 0x8fcfcf, transparent: true, opacity: o, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false }));
