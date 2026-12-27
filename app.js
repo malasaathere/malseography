@@ -287,22 +287,168 @@ function initApp() {
     const modalContent = document.getElementById("modal-content-body");
     const modalClose = document.querySelector(".modal-close");
 
+    const escapeHtml = value => String(value ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+
+    function projectCard(p) {
+        const image = p.image
+            ? `<div class="project-image-box"><img src="${escapeHtml(p.image)}" alt="${escapeHtml(p.title)}" class="project-image" loading="lazy"
+                    style="object-position:${p.imagePositionX ?? 50}% ${p.imagePositionY ?? 50}%;--image-scale:${p.imageZoom ?? 1}"></div>`
+            : '';
+        return `
+            <article class="project-card category-card">
+                ${image}
+                <div class="project-info">
+                    <div class="project-meta">${(p.tags || []).map(t => `<span class="project-tag">${escapeHtml(t)}</span>`).join('')}</div>
+                    <h3 class="project-card-title font-syne">${escapeHtml(p.title)}</h3>
+                    <p class="project-card-desc">${escapeHtml(p.description)}</p>
+                    ${projectLink(p)}
+                </div>
+            </article>`;
+    }
+
+    function projectLink(p) {
+        const label = escapeHtml(p.linkLabel || (p.link ? 'View Project' : ''));
+        if (p.link) return `<a class="portfolio-link-btn font-syne" href="${escapeHtml(p.link)}" target="_blank" rel="noopener noreferrer">${label}<span aria-hidden="true">↗</span></a>`;
+        return label ? `<span class="portfolio-link-btn is-disabled font-syne">${label}</span>` : '';
+    }
+
+    function initWorksCarousel(works) {
+        const carousel = document.getElementById("works-carousel");
+        const stage = document.getElementById("works-stage");
+        const field = name => document.getElementById(`works-${name}`);
+
+        // Two cards show on each side, so a short list is repeated to fill the ring.
+        let ring = works.map((_, index) => index);
+        while (works.length > 1 && ring.length < 6) ring = ring.concat(works.map((_, index) => index));
+
+        stage.innerHTML = ring.map(index => {
+            const p = works[index];
+            // "imageWhole" shows a tall image uncropped, over a blurred copy of itself.
+            const backdrop = p.imageWhole ? `<img class="works-backdrop" src="${escapeHtml(p.image)}" alt="" draggable="false" loading="lazy">` : '';
+            return `<div class="works-slide${p.imageWhole ? ' is-whole' : ''}" aria-hidden="true">${p.image
+                ? `${backdrop}<img src="${escapeHtml(p.image)}" alt="" draggable="false" loading="lazy"
+                    style="object-position:${p.imagePositionX ?? 50}% ${p.imagePositionY ?? 50}%;--image-scale:${p.imageZoom ?? 1}">`
+                : `<span class="works-slide-title font-syne">${escapeHtml(p.title)}</span>`}</div>`;
+        }).join('');
+        const slides = [...stage.children];
+        let position = 0;
+
+        // The labels on the left are each work's main field, with the current one lit.
+        const mainField = work => (work.tags || [])[0] || '';
+        const fields = [...new Set(works.map(mainField).filter(Boolean))].slice(0, 5);
+        field('fields').innerHTML = fields.map(name => `<li>${escapeHtml(name)}</li>`).join('');
+
+        const wrap = value => ((value % ring.length) + ring.length) % ring.length;
+        // Signed distance from the centre card, the short way round the ring. "drag" is a part step while dragging.
+        const distance = (slot, drag = 0) => {
+            const steps = wrap(slot - position - drag);
+            return steps > ring.length / 2 ? steps - ring.length : steps;
+        };
+
+        const turn = 66, radians = turn * Math.PI / 180;
+        const foldedWidth = Math.cos(radians), foldedDepth = Math.sin(radians) / 2 - 0.45;
+
+        function placeSlides(drag = 0) {
+            slides.forEach((slide, slot) => {
+                const d = distance(slot, drag), side = Math.sign(d) || 1, away = Math.abs(d);
+                // From centre (0) to folded (1). Cards further out keep the same fold.
+                const fold = Math.min(away, 1);
+                // Side cards fold like panels: the inner edge sits back, the outer edge comes forward.
+                const x = fold * (0.565 + foldedWidth / 2) + Math.max(away - 1, 0) * foldedWidth * 1.01;
+                const style = { x: side * x, z: fold * foldedDepth, turn: `${-side * fold * turn}deg`, blur: Math.min(away, 2) * 2.2, shade: Math.min(away * 0.55, 1),
+                    'shade-from': side > 0 ? 'to right' : 'to left' };
+                for (const [name, value] of Object.entries(style)) slide.style.setProperty(`--${name}`, value);
+                slide.style.zIndex = 10 - Math.round(away * 2);
+                slide.classList.toggle('is-current', away < 0.5);
+                slide.classList.toggle('is-hidden', away > 2.5);
+            });
+        }
+
+        function showDetails() {
+            const index = ring[position], work = works[index];
+            field('number').textContent = String(index + 1).padStart(2, '0');
+            field('count').textContent = `${String(index + 1).padStart(2, '0')} / ${String(works.length).padStart(2, '0')}`;
+            field('name').textContent = work.title;
+            field('tags').textContent = (work.tags || []).join(' / ');
+            field('description').textContent = work.description || '';
+            field('link').innerHTML = projectLink(work);
+            [...field('fields').children].forEach((item, i) => item.classList.toggle('is-active', fields[i] === mainField(work)));
+            field('details').classList.remove('is-changing');
+        }
+
+        let detailsTimer;
+        function move(steps) {
+            if (works.length > 1 && steps) {
+                position = wrap(position + steps);
+                field('details').classList.add('is-changing');
+                clearTimeout(detailsTimer);
+                detailsTimer = setTimeout(showDetails, 220);
+            }
+            placeSlides();
+        }
+
+        field('controls').hidden = works.length < 2;
+        field('controls').addEventListener('click', event => {
+            const button = event.target.closest('[data-step]');
+            if (button) move(Number(button.dataset.step));
+        });
+        carousel.addEventListener('keydown', event => {
+            const step = { ArrowLeft: -1, ArrowRight: 1 }[event.key];
+            if (!step) return;
+            event.preventDefault();
+            move(step);
+        });
+
+        // The cards follow a sideways drag, then settle on the nearest work.
+        // A press without a drag brings that card to the centre.
+        let startX = null;
+        const dragSteps = event => {
+            const steps = (startX - event.clientX) / (slides[0].offsetWidth * 0.8);
+            return works.length > 1 ? Math.max(-1, Math.min(1, steps)) : 0;
+        };
+        const endDrag = () => { startX = null; stage.classList.remove('is-dragging'); };
+        stage.addEventListener('pointerdown', event => { if (event.button === 0) startX = event.clientX; });
+        window.addEventListener('pointermove', event => {
+            if (startX === null || (Math.abs(event.clientX - startX) < 8 && !stage.classList.contains('is-dragging'))) return;
+            stage.classList.add('is-dragging');
+            placeSlides(dragSteps(event));
+        });
+        window.addEventListener('pointercancel', () => {
+            if (startX === null) return;
+            endDrag();
+            placeSlides();
+        });
+        window.addEventListener('pointerup', event => {
+            if (startX === null) return;
+            const steps = dragSteps(event), wasDragging = stage.classList.contains('is-dragging');
+            endDrag();
+            if (wasDragging) return move(Math.abs(steps) > 0.15 ? Math.sign(steps) : 0);
+            const slot = slides.indexOf(event.target.closest?.('.works-slide'));
+            if (slot >= 0) move(distance(slot));
+        });
+
+        placeSlides();
+        showDetails();
+    }
+
     function renderProjects() {
         if (!projectsContainer) return;
-        const list = PORTFOLIO_DATA.portfolioCategories || [];
-        projectsContainer.innerHTML = list.map(p => `
-            <article class="project-card category-card">
-                <div class="project-image-box"><img src="${p.image}" alt="${p.title}" class="project-image" loading="lazy"
-                    style="object-position:${p.imagePositionX ?? 50}% ${p.imagePositionY ?? 50}%;--image-scale:${p.imageZoom ?? 1}"></div>
-                <div class="project-info">
-                    <div class="project-meta">${p.tags.map(t => `<span class="project-tag">${t}</span>`).join('')}</div>
-                    <h3 class="project-card-title font-syne">${p.title}</h3>
-                    <p class="project-card-desc">${p.description}</p>
-                    ${p.link
-                        ? `<a class="portfolio-link-btn font-syne" href="${p.link}" target="_blank" rel="noopener noreferrer">${p.linkLabel}<span aria-hidden="true">↗</span></a>`
-                        : `<span class="portfolio-link-btn is-disabled font-syne">${p.linkLabel}</span>`}
-                </div>
-            </article>`).join('');
+        projectsContainer.innerHTML = (PORTFOLIO_DATA.portfolioCategories || []).map(projectCard).join('');
+
+        const works = PORTFOLIO_DATA.works || [];
+        const worksBlock = document.getElementById("works-block");
+        if (worksBlock && works.length) {
+            worksBlock.hidden = false;
+            initWorksCarousel(works);
+        }
+
+        const more = PORTFOLIO_DATA.worksMore;
+        const moreLink = document.getElementById("works-more-link");
+        if (moreLink && more?.link) {
+            moreLink.href = more.link;
+            moreLink.textContent = `${more.label || 'See More Works'} ↗`;
+            document.getElementById("works-more").hidden = false;
+        }
         gsap.fromTo(".project-card", { opacity: 0, y: 30 }, { opacity: 1, y: 0, duration: 0.6, stagger: 0.1, ease: "power2.out" });
     }
     renderProjects();

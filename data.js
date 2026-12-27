@@ -218,6 +218,243 @@ const PORTFOLIO_DATA = {
             "description": "Completed my school education, including the G.C.E. Ordinary Level and Advanced Level examinations, while building my academic and creative foundation."
         }
     ],
+    "works": [
+        {
+            "id": "alokana-red-zone-1",
+            "title": "Alokana Red Zone I",
+            "image": "assets/images/alokana-red-zone-1.webp",
+            "imagePositionX": 50,
+            "imagePositionY": 40,
+            "imageZoom": 1,
+            "description": "Concert photography from Alokana Red Zone, with the performer set against a blazing red stage screen.",
+            "tags": [
+                "Photography",
+                "Concert"
+            ],
+            "link": "",
+            "linkLabel": ""
+        },
+        {
+            "id": "kalanthara-poster",
+            "title": "Kalanthara",
+            "image": "assets/images/kalanthara-poster.webp",
+            "imagePositionX": 50,
+            "imagePositionY": 50,
+            "imageZoom": 1,
+            "imageWhole": true,
+            "description": "Film poster for Kalanthara, written and directed by Eranga De Silva.",
+            "tags": [
+                "Graphic Design",
+                "Film Poster"
+            ],
+            "link": "",
+            "linkLabel": ""
+        },
+        {
+            "id": "yuganthara-event",
+            "title": "Yuganthara I",
+            "image": "assets/images/yuganthara-event.webp",
+            "imagePositionX": 50,
+            "imagePositionY": 50,
+            "imageZoom": 1,
+            "description": "Live photography from Yuganthara, a concert at the University of Kelaniya, capturing the performers and the stage lighting.",
+            "tags": [
+                "Photography",
+                "Concert"
+            ],
+            "link": "https://drive.google.com/drive/folders/18S2d30-UFJEDpoOLqnM4zxRf1hksRh7Y",
+            "linkLabel": "View Photos"
+        },
+        {
+            "id": "poster-website-shop",
+            "title": "Your Website Is Your Shop",
+            "image": "assets/images/poster-website-shop.webp",
+            "imagePositionX": 50,
+            "imagePositionY": 50,
+            "imageZoom": 1,
+            "imageWhole": true,
+            "description": "From a series of four concept posters for web design services. This one compares a website to a shopfront with its lights on.",
+            "tags": [
+                "Graphic Design",
+                "Poster"
+            ],
+            "link": "",
+            "linkLabel": ""
+        },
+        {
+            "id": "hackx-after-movie",
+            "title": "hackX After Movie",
+            "image": "assets/images/hackx-after-movie.webp",
+            "imagePositionX": 50,
+            "imagePositionY": 45,
+            "imageZoom": 1,
+            "description": "The after movie for hackX, the inter-university startup challenge organised by IMSSA at the University of Kelaniya.",
+            "tags": [
+                "Video Editing",
+                "Event"
+            ],
+            "link": "https://drive.google.com/file/d/1-8Z9bJkIrzpdundIHaR9Ymv_yPQ9vu9U/view?usp=sharing",
+            "linkLabel": "Watch Video"
+        },
+        {
+            "id": "alokana-red-zone-2",
+            "title": "Alokana Red Zone II",
+            "image": "assets/images/alokana-red-zone-2.webp",
+            "imagePositionX": 50,
+            "imagePositionY": 18,
+            "imageZoom": 1,
+            "description": "Concert photography from Alokana Red Zone, catching a high point of the show in warm amber light.",
+            "tags": [
+                "Photography",
+                "Concert"
+            ],
+            "link": "",
+            "linkLabel": ""
+        },
+        {
+            "id": "medimate-leaflet",
+            "title": "MediMate Leaflet",
+            "image": "assets/images/medimate-leaflet.webp",
+            "imagePositionX": 50,
+            "imagePositionY": 50,
+            "imageZoom": 1,
+            "description": "A two-sided product leaflet for MediMate, a smart medicine dispenser by Team Zentix, covering its features and how it works.",
+            "tags": [
+                "Graphic Design",
+                "Print"
+            ],
+            "link": "https://drive.google.com/file/d/1qALap55nTxZIQr5SRwuGpjBELAZxqJQA/view?usp=sharing",
+            "linkLabel": "View Leaflet"
+        },
+        {
+            "id": "yuganthara-duet",
+            "title": "Yuganthara II",
+            "image": "assets/images/yuganthara-duet.webp",
+            "imagePositionX": 50,
+            "imagePositionY": 50,
+            "imageZoom": 1,
+            "description": "Two performers in front of a sea of phone lights at Yuganthara, a concert at the University of Kelaniya.",
+            "tags": [
+                "Photography",
+                "Concert"
+            ],
+            "link": "https://drive.google.com/drive/folders/1SVijPz6oNbpBrAJWicx4iib-QyiKcLeK",
+            "linkLabel": "View Photos"
+        },
+        {
+            "id": "poster-slow-pages",
+            "title": "Slow Pages Lose People",
+            "image": "assets/images/poster-slow-pages.webp",
+            "imagePositionX": 50,
+            "imagePositionY": 50,
+            "imageZoom": 1,
+            "imageWhole": true,
+            "description": "From a series of four concept posters for web design services. An hourglass stands for the visitors a slow site loses.",
+            "tags": [
+                "Graphic Design",
+                "Poster"
+            ],
+            "link": "",
+            "linkLabel": ""
+        },
+        {
+            "id": "sisili-healthcare-video",
+            "title": "Sisili Healthcare Video",
+            "image": "assets/images/sisili-healthcare-video.webp",
+            "imagePositionX": 50,
+            "imagePositionY": 50,
+            "imageZoom": 1,
+            "description": "A promotional motion graphics video presenting Sisili Healthcare’s range of medical products.",
+            "tags": [
+                "Motion Graphics",
+                "After Effects"
+            ],
+            "link": "https://drive.google.com/file/d/1hhj0hSn-9tPHhWzjm0G66dZLMZvvoZKi/view?usp=sharing",
+            "linkLabel": "Watch Video"
+        },
+        {
+            "id": "alokana-red-zone-3",
+            "title": "Alokana Red Zone III",
+            "image": "assets/images/alokana-red-zone-3.webp",
+            "imagePositionX": 50,
+            "imagePositionY": 45,
+            "imageZoom": 1,
+            "description": "Concert photography from Alokana Red Zone, framed low through red haze and stage lights.",
+            "tags": [
+                "Photography",
+                "Concert"
+            ],
+            "link": "",
+            "linkLabel": ""
+        },
+        {
+            "id": "poster-custom-design",
+            "title": "Templates Blend In",
+            "image": "assets/images/poster-custom-design.webp",
+            "imagePositionX": 50,
+            "imagePositionY": 50,
+            "imageZoom": 1,
+            "imageWhole": true,
+            "description": "From a series of four concept posters for web design services. One glowing cube stands out from a floor of identical tiles.",
+            "tags": [
+                "Graphic Design",
+                "Poster"
+            ],
+            "link": "",
+            "linkLabel": ""
+        },
+        {
+            "id": "hackx-invitation",
+            "title": "hackX 11.0 Invitation",
+            "image": "assets/images/hackx-invitation.webp",
+            "imagePositionX": 50,
+            "imagePositionY": 50,
+            "imageZoom": 1,
+            "imageWhole": true,
+            "description": "Official guest invitation for ideaX, the semi-finals of hackX 11.0.",
+            "tags": [
+                "Graphic Design",
+                "Invitation"
+            ],
+            "link": "",
+            "linkLabel": ""
+        },
+        {
+            "id": "yuganthara-reflection",
+            "title": "Yuganthara III",
+            "image": "assets/images/yuganthara-reflection.webp",
+            "imagePositionX": 50,
+            "imagePositionY": 50,
+            "imageZoom": 1,
+            "description": "A low-light portrait with a mirrored edit from Yuganthara, a concert at the University of Kelaniya.",
+            "tags": [
+                "Photography",
+                "Concert"
+            ],
+            "link": "https://drive.google.com/drive/folders/1SVijPz6oNbpBrAJWicx4iib-QyiKcLeK",
+            "linkLabel": "View Photos"
+        },
+        {
+            "id": "poster-clear-next-step",
+            "title": "Lost Visitors Don’t Buy",
+            "image": "assets/images/poster-clear-next-step.webp",
+            "imagePositionX": 50,
+            "imagePositionY": 50,
+            "imageZoom": 1,
+            "imageWhole": true,
+            "description": "From a series of four concept posters for web design services. A maze with one clear path shows why the next step matters.",
+            "tags": [
+                "Graphic Design",
+                "Poster"
+            ],
+            "link": "",
+            "linkLabel": ""
+        }
+    ],
+    "worksMore": {
+        "link": "https://drive.google.com/drive/folders/1FqeEl0A_7ykGFZrnb0BhQtU31UPW54E_?usp=sharing",
+        "label": "See More Works"
+    },
     "portfolioCategories": [
         {
             "id": "uiux",
