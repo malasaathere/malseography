@@ -29,7 +29,7 @@ if (!(probe.getContext('webgl2'))) {
 
 // ---------- renderer, scene, camera ----------
 const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
-renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, mobile ? 1.5 : 1.75));
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, mobile ? 2 : 1.75));   // phones start sharp; slow ones step down
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 0.95;
 host.appendChild(renderer.domElement);
@@ -314,8 +314,8 @@ const pmat = new THREE.ShaderMaterial({
             float diff = 0.55 + 0.45 * dot(n, normalize(vec3(-0.3, 0.7, 0.6)));
             float spec = pow(max(dot(n, normalize(vec3(-0.25, 0.55, 0.8))), 0.0), 24.0);
             float sharp = clamp(1.0 - vBlur, 0.0, 1.0);
-            vec3 c = vCol * mix(1.0, diff, sharp) + spec * sharp * (0.25 + vLit * 0.4);
-            float a = mix(0.35 / (1.0 + vBlur * 2.0), 1.0, sharp) * smoothstep(1.0, mix(0.0, 0.92, sharp), r2);
+            vec3 c = vCol * mix(1.0, diff, sharp * 0.4) + spec * sharp * (0.06 + vLit * 0.12);   // soft points of light, not beads
+            float a = mix(0.35 / (1.0 + vBlur * 2.0), 1.0, sharp) * smoothstep(1.0, mix(0.0, 0.3, sharp), r2);
             if (vKind > 1.5 && vKind < 2.5) { a = smoothstep(1.0, 0.0, r2) * 0.9 / (1.0 + vBlur * 1.2); c *= 0.55 + 0.9 * exp(-r2 * 6.0); }
             else if (vKind > 1.5) a = max(a, 0.5 * smoothstep(1.0, 0.0, r2));
             // mist swallows the far forest
