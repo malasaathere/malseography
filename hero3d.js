@@ -9,6 +9,7 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { buildPlace, BASE_D } from './journey-places.js';
 import { bindOrbitInput } from './works-orbit.js';
 import { buildLake } from './lake-place.js';
@@ -462,7 +463,7 @@ const mark = new THREE.Group();
 const glass = new THREE.MeshPhysicalMaterial({
     color: 0xeafcff, metalness: 0, roughness: 0.04, transmission: 1, thickness: 1.4, ior: 1.5,
     iridescence: 0.45, iridescenceIOR: 1.25, iridescenceThicknessRange: [300, 640],
-    clearcoat: 1, clearcoatRoughness: 0.03, envMap: envTex, envMapIntensity: 1.6,
+    clearcoat: 1, clearcoatRoughness: mobile ? 0.09 : 0.03, envMap: envTex, envMapIntensity: 1.6,
     specularIntensity: 1, attenuationColor: new THREE.Color(0xcff5ec), attenuationDistance: 9
 });
 LOGO.forEach(poly => {
@@ -516,7 +517,7 @@ for (let i = 0; i < 3; i++) {
     R.scale.x = -1;
     const wings = new THREE.Group(); wings.add(L, R); wings.rotation.x = -1.1;
     const gl = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false, color: new THREE.Color(0.62, 0.53, 0.38) }));
-    gl.scale.setScalar(1.5);
+    gl.scale.setScalar(1.15);   // a glow that comes off the wings, not a disc around them
     b.add(wings, gl);
     b.userData = { L, R, ph: i * 2.1, r: 2.2 + i * 1.1, sp: 0.22 + i * 0.05, y: 0.4 + i * 0.8, sc: 0.9 - i * 0.15 };
     b.scale.setScalar(b.userData.sc);
@@ -526,6 +527,18 @@ for (let i = 0; i < 3; i++) {
 // ---------- post: bloom for real glow, then tone mapping ----------
 const composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(1, 1, { samples: 4, type: THREE.HalfFloatType }));
 composer.addPass(new RenderPass(scene, camera));
+// a highlight on the glass can be thousands of times brighter than the scene (or, on some phones, overflow into
+// an invalid value); the bloom then spreads it as hard squares. Real light simply saturates: hold every pixel to a
+// bright but finite level before the bloom, so a glint blooms into a soft round glow like light in a lens.
+composer.addPass(new ShaderPass({
+    uniforms: { tDiffuse: { value: null } },
+    vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+    fragmentShader: `uniform sampler2D tDiffuse; varying vec2 vUv;
+        void main() { vec4 c = texture2D(tDiffuse, vUv);
+            if (!(c.r == c.r) || !(c.g == c.g) || !(c.b == c.b)) c.rgb = vec3(0.0);
+            vec3 v = max(c.rgb, vec3(0.0)); float m = max(max(v.r, v.g), v.b);
+            gl_FragColor = vec4(m > 2.5 ? v * (2.5 + log(1.0 + m - 2.5)) / m : v, c.a); }`
+}));
 const bloom = new UnrealBloomPass(new THREE.Vector2(1, 1), mobile ? 0.45 : 0.6, 0.55, 0.82);
 composer.addPass(bloom);
 composer.addPass(new OutputPass());
