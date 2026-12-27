@@ -615,13 +615,6 @@ html:not(.preloaded) body { overflow: hidden; }
     main .stage .place-copy:not(.is-open), #sub .place-copy { bottom: max(9vh, 64px); }
     #projects .place-copy:not(.is-open) { bottom: max(5vh, 34px); }
 }
-/* phones: a soft shade fades in behind the words only, so they read over any picture (a fade, not a band) */
-@media (max-width: 700px) {
-    main .stage .place-copy:not(.is-open)::before, #sub .place-copy::before { content: ''; position: absolute; z-index: -1; pointer-events: none;
-        left: -16px; right: -16px; top: -110px; bottom: -40vh;
-        background: linear-gradient(to bottom, rgba(3, 12, 11, 0) 0%, rgba(3, 12, 11, 0.42) 38%, rgba(3, 12, 11, 0.58) 100%); }
-    #contact .place-copy::before { display: none; }
-}
 /* portrait phones, first chapter: he stands small at the bottom under an open sky, so the words move up into the
    middle of the screen, centred, clear of him (desktop and landscape unchanged) */
 @media (max-width: 700px) and (orientation: portrait) {
@@ -629,4 +622,16 @@ html:not(.preloaded) body { overflow: hidden; }
     #world .place-copy:not(.is-open)::before { display: none; }
     #world .place-copy .place-text { margin-left: auto; margin-right: auto; -webkit-line-clamp: unset; display: block; overflow: visible; }
     #world .place-copy .sheet-toggle, #world .place-copy .place-more summary { justify-content: center; margin-left: auto; margin-right: auto; }
+}
+
+/* phones: the details open in place exactly as on desktop ("Open the details" and the other drop-downs unfold where
+   they are, no separate sheet); a long chapter scrolls inside its words, as on desktop. A soft shade at the bottom of
+   the screen (a fade, not a band) keeps the words readable over the full-screen picture. */
+@media (max-width: 700px) {
+    .sheet-toggle { display: none !important; }
+    main .stage:not(#contact) .place-copy:not(.is-open) > :is(.place-more, .place-list, p:not(.place-kicker):not(.place-text)) { display: block; }
+    main .place-copy .place-text, #sub .place-copy .place-text { -webkit-line-clamp: unset; display: block; overflow: visible; }
+    main .stage .place-copy, #sub .place-copy { max-height: 62vh; max-height: 62svh; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; }
+    main .stage:not(#world):not(#contact) .stage-copy::after, #sub .stage-copy::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 62%;
+        z-index: 0; pointer-events: none; background: linear-gradient(to bottom, rgba(3, 12, 11, 0) 0%, rgba(3, 12, 11, 0.4) 45%, rgba(3, 12, 11, 0.6) 100%); }
 }
