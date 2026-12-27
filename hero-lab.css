@@ -622,3 +622,11 @@ html:not(.preloaded) body { overflow: hidden; }
         background: linear-gradient(to bottom, rgba(3, 12, 11, 0) 0%, rgba(3, 12, 11, 0.42) 38%, rgba(3, 12, 11, 0.58) 100%); }
     #contact .place-copy::before { display: none; }
 }
+/* portrait phones, first chapter: he stands small at the bottom under an open sky, so the words move up into the
+   middle of the screen, centred, clear of him (desktop and landscape unchanged) */
+@media (max-width: 700px) and (orientation: portrait) {
+    #world .place-copy:not(.is-open) { top: 40%; bottom: auto; transform: translateY(-50%); text-align: center; }
+    #world .place-copy:not(.is-open)::before { display: none; }
+    #world .place-copy .place-text { margin-left: auto; margin-right: auto; }
+    #world .place-copy .sheet-toggle, #world .place-copy .place-more summary { justify-content: center; margin-left: auto; margin-right: auto; }
+}
