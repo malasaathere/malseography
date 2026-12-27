@@ -657,7 +657,22 @@ function resize() {
 }
 const scaleFor = fov => VH * renderer.getPixelRatio() * 0.5 / Math.tan(THREE.MathUtils.degToRad(fov / 2));
 resize();
-window.addEventListener('resize', () => { resize(); onScroll(); if (reduce) renderStill(); }, { passive: true });
+// phones: the browser bar sliding in and out while scrolling fires 'resize' many times a second. Rebuilding the picture
+// for each of those stalled the scroll and flashed broken frames, so on a phone only a real change (a turn of the phone,
+// a new width, or a big change in height) rebuilds it; the canvas simply stretches the few pixels the bar takes.
+let seenW = host.clientWidth, seenH = host.clientHeight, rzT = 0;
+const realResize = () => {
+    const w = host.clientWidth, h = host.clientHeight;
+    if (w === seenW && Math.abs(h - seenH) < 160) return false;
+    seenW = w; seenH = h; return true;
+};
+window.addEventListener('resize', () => {
+    if (!mobile) { resize(); onScroll(); if (reduce) renderStill(); return; }
+    clearTimeout(rzT);
+    rzT = setTimeout(() => { if (!realResize()) return; resize(); onScroll(); if (reduce) renderStill(); settleSoon(250); }, 180);
+}, { passive: true });
+// if a phone runs out of graphics memory the browser drops the 3D picture: start again at the same place, cleanly
+renderer.domElement.addEventListener('webglcontextlost', e => { e.preventDefault(); setTimeout(() => location.reload(), 400); });
 
 // ---------- interaction ----------
 const mouse = new THREE.Vector2(0, 0), mouseT = new THREE.Vector2(0, 0);
@@ -754,7 +769,7 @@ function settleSoon(ms = 170) {
     }, ms);
 }
 window.addEventListener('scroll', () => { if (!nav.anim) settleSoon(); }, { passive: true });
-window.addEventListener('resize', () => settleSoon(250));
+window.addEventListener('resize', () => { if (!mobile) settleSoon(250); });
 // a scroll inside the words (a long list, the phone sheet) stays there while it can still move
 function canScrollInside(el, dir) {
     if (!(el instanceof Element)) return false;
@@ -860,7 +875,7 @@ if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
 // ---------- loop ----------
 const FLASH = 0.2;                 // half-width of the pass through mist between places, in stages
 const tent = x => { const f = Math.max(0, 1 - Math.abs(x)); return f * f * (3 - 2 * f); };   // a soft rise and fall
-let t = 0, last = 0, visible = true, gs = 0;
+let t = 0, last = 0, visible = true, gs = 0, perfN = 0, perfT = 0;
 const ss = (a, b, v) => { const x = Math.min(1, Math.max(0, (v - a) / (b - a))); return x * x * (3 - 2 * x); };
 function update(dt) {
     t += dt;
@@ -1017,6 +1032,12 @@ function frame(now) {
     last = now;
     update(dt);
     composer.render();
+    // phones that can't keep up draw at a slightly lower sharpness instead of stuttering (checked every 3 seconds;
+    // it only ever steps down, so the picture never pulses)
+    if (mobile && t > 4) { perfN++; perfT += dt;
+        if (perfN >= 90) { const pr = renderer.getPixelRatio();
+            if (perfT / perfN > 0.026 && pr > 1) { renderer.setPixelRatio(Math.max(1, pr - 0.25)); resize(); }
+            perfN = 0; perfT = 0; } }
     requestAnimationFrame(frame);
 }
 // reduced motion: no flight and no flashes; each stage is shown still, at its rest pose
