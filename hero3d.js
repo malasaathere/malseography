@@ -64,7 +64,7 @@ function noise2(x, z) {
 const ground = (x, z) => -5.2 + noise2(x, z) * 0.9 + Math.max(0, Math.abs(x) - 5) * 0.18 - Math.max(0, z - 4) * 0.1;
 
 // ---------- particles ----------
-const BASE_N = mobile ? 34000 : 95000, COUNT = BASE_N + (mobile ? 13000 : 34000);
+const BASE_N = mobile ? 34000 : 95000, COUNT = BASE_N + (mobile ? 2500 : 6000);
 const pos = new Float32Array(COUNT * 3);
 const col = new Float32Array(COUNT * 3);
 const size = new Float32Array(COUNT);
@@ -141,7 +141,7 @@ for (let tries = 0; flowers.length < (mobile ? 50 : 110) && tries < 4000; tries+
   for (const a of [cushions, tufts]) for (let j = a.length - 1; j >= 0; j--) if (inPool(a[j])) a.splice(j, 1); }
 const PALX = { bark: [[0.09, 0.11, 0.09], [0.13, 0.14, 0.11], [0.07, 0.10, 0.10], [0.16, 0.20, 0.13]], petal: [[0.92, 1.0, 0.96], [0.80, 0.96, 0.90], [0.96, 0.98, 1.0]] };
 function extra(i) {
-    const r = rnd();
+    const r = 0.95;   // the trees, branches and canopy now come from the painted forest behind; only the glowing flowers are built here
     let x, y, z, c, s, k = 1, lit = 1;
     if (r < 0.2) {
         // moss: points on the trunk's skin, flaring into roots at its foot, with moss low down on the side towards the glade
@@ -257,7 +257,7 @@ const U = {
     uPull: { value: 0 },
     uBg: { value: BG },
     uPool: { value: new THREE.Vector3(0.6, -4.4, -4.5) },
-    uBeam: { value: new THREE.Vector3(1.6, 0, -3) }
+    uBeam: { value: new THREE.Vector3(4.6, 0, -3) }
 };
 const pmat = new THREE.ShaderMaterial({
     uniforms: U,
@@ -399,7 +399,7 @@ const shaftTex = (() => {
     const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; return t;
 })();
 const shafts = [];
-[[1.2, 0.18, 3.2, 0.10], [2.6, 0.22, 1.8, 0.07], [-0.4, 0.14, 2.2, 0.06], [3.8, 0.26, 2.6, 0.05]].forEach(([x, tilt, w, o], i) => {
+[[4.4, 0.18, 3.2, 0.08], [5.8, 0.22, 1.8, 0.06], [2.8, 0.14, 2.2, 0.04], [7.0, 0.26, 2.6, 0.04]].forEach(([x, tilt, w, o], i) => {
     const m = new THREE.Mesh(new THREE.PlaneGeometry(w, 22),
         new THREE.MeshBasicMaterial({ map: shaftTex, color: 0xffd99a, transparent: false, opacity: o, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false }));
     m.position.set(x, 5, -5 - i * 0.8); m.rotation.z = tilt;
@@ -407,40 +407,10 @@ const shafts = [];
     scene.add(m); shafts.push(m);
 });
 
-// far hills behind the trees, fading into the mist in layers, as in the lake at dusk
-function ridgeTex(seedR, rough) {
-    const cv = document.createElement('canvas'); cv.width = 1024; cv.height = 256; const g = cv.getContext('2d');
-    const hgt = x => 0.45 + 0.18 * Math.sin(x * 2.1 + seedR) + 0.1 * Math.sin(x * 5.3 + seedR * 2) + rough * 0.04 * Math.sin(x * 23 + seedR) + rough * 0.02 * Math.sin(x * 61);
-    g.beginPath(); g.moveTo(0, 256);
-    for (let i = 0; i <= 256; i++) { const x = i / 256; g.lineTo(x * 1024, 256 - hgt(x * 6.28) * 200 * (0.6 + 0.4 * Math.sin(x * 3.14))); }
-    g.lineTo(1024, 256); g.closePath();
-    const gr = g.createLinearGradient(0, 40, 0, 256); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(1, 'rgba(255,255,255,0.15)');
-    g.fillStyle = gr; g.fill();
-    const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; return t;
-}
-const hills = [];
-[[-58, -1.5, 150, 26, 0x123634, 0.75, 1.3, 0.2], [-44, -3.4, 120, 18, 0x0c2826, 0.85, 4.1, 0.4]].forEach(([z, y, w, h, c, o, sd, ro]) => {
-    const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: ridgeTex(sd, ro), color: c, transparent: true, opacity: o, depthWrite: false, fog: false }));
-    m.position.set(0, y, z); m.renderOrder = -2; scene.add(m); hills.push(m);
-});
-// the old trees themselves: solid, furrowed trunks leaning in over the glade, lost in mist with distance
-scene.fog = new THREE.FogExp2(0x0b2321, 0.032);
-const barkMat = new THREE.MeshStandardMaterial({ color: 0x223028, emissive: 0x040c0a, roughness: 0.9, metalness: 0, fog: true });
-trees.forEach(tr => {
-    const pts = []; for (let j = 0; j <= 12; j++) pts.push(new THREE.Vector3(...trunkAt(tr, j / 12)));
-    const curve = new THREE.CatmullRomCurve3(pts), TS = 40, RS = 14;
-    const geo = new THREE.TubeGeometry(curve, TS, tr.R, RS, false), P = geo.attributes.position, c0 = new THREE.Vector3(), v = new THREE.Vector3();
-    for (let a = 0; a <= TS; a++) { const u = a / TS; curve.getPointAt(u, c0);
-        for (let b = 0; b <= RS; b++) { const idx = a * (RS + 1) + b, ang = b / RS * 6.283; v.fromBufferAttribute(P, idx).sub(c0);
-            const flare = 1 + 1.6 * Math.pow(1 - Math.min(1, u * 9), 2) * (0.6 + 0.4 * Math.sin(ang * 5 + tr.id));
-            const k = (1 - u * 0.45) * flare * (0.94 + 0.12 * Math.sin(ang * 9 + u * 40 + tr.id));
-            v.multiplyScalar(k).add(c0); P.setXYZ(idx, v.x, v.y, v.z); } }
-    geo.computeVertexNormals();
-    scene.add(new THREE.Mesh(geo, barkMat));
-});
-// a soft sky glow low behind the far hills
-const skyGlow = new THREE.Mesh(new THREE.PlaneGeometry(160, 50), new THREE.MeshBasicMaterial({ map: radial([[0, 'rgba(70,150,140,0.5)'], [0.4, 'rgba(30,90,90,0.2)'], [1, 'rgba(0,0,0,0)']]), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false }));
-skyGlow.position.set(2, 2, -66); skyGlow.renderOrder = -3; scene.add(skyGlow);
+// the forest itself: Maleesa's night forest picture, far behind the live plants, always filling the view
+const backTex = new THREE.TextureLoader().load('assets/journey/forest-back.webp'); backTex.colorSpace = THREE.SRGBColorSpace;
+const back = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: backTex, depthWrite: false, toneMapped: false, fog: false }));
+back.position.set(0, -5.2, -40); back.renderOrder = -10; scene.add(back);
 // low mist lying in bands between the trees and over the glade
 for (let i = 0; i < (mobile ? 4 : 7); i++) {
     const mesh = new THREE.Mesh(new THREE.PlaneGeometry(30 + rnd() * 20, 3 + rnd() * 2.5),
@@ -449,7 +419,7 @@ for (let i = 0; i < (mobile ? 4 : 7); i++) {
     mesh.position.set(m.x, m.y, m.z); mesh.userData = { ...m, ph: 9 + i * 2.3 }; scene.add(mesh); mists.push(mesh);
 }
 // more light from the canopy gap: wider, softer shafts
-[[0.4, 0.2, 5.5, 0.07], [3.0, 0.24, 4.2, 0.06], [-2.4, 0.12, 3.0, 0.035], [5.2, 0.3, 3.4, 0.035]].forEach(([x, tilt, w, o], i) => {
+[[4.6, 0.2, 5.0, 0.05], [6.4, 0.24, 3.6, 0.045], [3.0, 0.16, 2.6, 0.03]].forEach(([x, tilt, w, o], i) => {
     const m = new THREE.Mesh(new THREE.PlaneGeometry(w, 26),
         new THREE.MeshBasicMaterial({ map: shaftTex, color: i % 2 ? 0xbfe8dc : 0xffe0a8, transparent: false, opacity: o, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false }));
     m.position.set(x, 6, -8 - i * 1.5); m.rotation.z = tilt;
@@ -917,6 +887,8 @@ function update(dt) {
         mists.forEach(m => { m.position.x = m.userData.x + Math.sin(t * 0.05 + m.userData.ph) * 2.2; m.material.opacity = m.userData.o * (0.8 + 0.2 * Math.sin(t * 0.2 + m.userData.ph)); m.quaternion.copy(camera.quaternion); });
         shafts.forEach(s => { s.material.opacity = s.userData.o * (0.7 + 0.3 * Math.sin(t * 0.3 + s.userData.ph)); });
         halo.quaternion.copy(camera.quaternion);
+        { const d = camera.position.z - back.position.z, hh = 2 * d * Math.tan(camera.fov * Math.PI / 360) * 1.14, k = Math.max(hh, hh * camera.aspect / 1.7778);
+          back.scale.set(k * 1.7778, k, 1); back.position.x = camera.position.x * 0.6; back.position.y = camera.position.y - (camera.position.y + 0.6) / 15 * d * 0.9; }
         updateFireflies(t);
         flies.forEach(b => {
             const u = b.userData, a = t * u.sp + u.ph;
