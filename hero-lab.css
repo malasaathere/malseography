@@ -625,8 +625,8 @@ html:not(.preloaded) body { overflow: hidden; }
 /* portrait phones, first chapter: he stands small at the bottom under an open sky, so the words move up into the
    middle of the screen, centred, clear of him (desktop and landscape unchanged) */
 @media (max-width: 700px) and (orientation: portrait) {
-    #world .place-copy:not(.is-open) { top: 40%; bottom: auto; transform: translateY(-50%); text-align: center; }
+    #world .place-copy:not(.is-open) { top: 27%; bottom: auto; left: 13%; right: 13%; transform: translateY(-50%); text-align: center; }   /* the open sky, as Maleesa marked it */
     #world .place-copy:not(.is-open)::before { display: none; }
-    #world .place-copy .place-text { margin-left: auto; margin-right: auto; }
+    #world .place-copy .place-text { margin-left: auto; margin-right: auto; -webkit-line-clamp: unset; display: block; overflow: visible; }
     #world .place-copy .sheet-toggle, #world .place-copy .place-more summary { justify-content: center; margin-left: auto; margin-right: auto; }
 }
