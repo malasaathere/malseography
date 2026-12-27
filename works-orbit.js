@@ -262,7 +262,8 @@ export function createOrbit({ scene, center, size, works, mobile, ar = 1.5, key 
         if (u < W) { x = -W / 2 + u; y = H / 2; } else if (u < W + H) { x = W / 2; y = H / 2 - (u - W); }
         else if (u < 2 * W + H) { x = W / 2 - (u - W - H); y = -H / 2; } else { x = -W / 2; y = -H / 2 + (u - 2 * W - H); }
         const a = Math.random() * Math.PI * 2, r = W * (0.4 + Math.random() * 0.9);
-        gTgt.set([x * 1.02, y * 1.02], k * 2);
+        const sp = 1.04 + Math.random() * Math.random() * 0.14;   // a loose haze just off the rim, never a dotted line on it
+        gTgt.set([x * sp, y * sp], k * 2);
         gOff.set([Math.cos(a) * r, Math.sin(a) * r * 0.7, (Math.random() - 0.5) * W * 0.6, Math.random()], k * 4);
     }
     const ggeo = new THREE.BufferGeometry();
@@ -278,7 +279,7 @@ export function createOrbit({ scene, center, size, works, mobile, ar = 1.5, key 
                 float k = clamp(uK * (0.8 + off.w * 0.4), 0.0, 1.0), e = 1.0 - pow(1.0 - k, 3.0);
                 vec3 p = mix(vec3(tgt, 0.0) + off.xyz, vec3(tgt, 0.002), e);
                 p.xy += vec2(sin(uTime * 0.7 + off.w * 30.0), cos(uTime * 0.6 + off.w * 20.0)) * 0.004;
-                vA = uAlpha * smoothstep(0.0, 0.12, k) * mix(1.0, 0.18 + 0.3 * pow(0.5 + 0.5 * sin(uTime * (1.0 + off.w * 2.0) + off.w * 40.0), 2.0), smoothstep(0.75, 1.0, k));
+                vA = uAlpha * smoothstep(0.0, 0.12, k) * mix(1.0, 0.05 + 0.16 * pow(0.5 + 0.5 * sin(uTime * (1.0 + off.w * 2.0) + off.w * 40.0), 2.0), smoothstep(0.75, 1.0, k));
                 vec4 mv = modelViewMatrix * vec4(p, 1.0);
                 gl_PointSize = clamp((1.2 + off.w * 2.2) * uScale / -mv.z * 0.012, 1.0, 3.5);
                 gl_Position = projectionMatrix * mv;
