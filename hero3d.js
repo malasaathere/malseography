@@ -695,7 +695,7 @@ async function goTo(i, o = {}) {
     nav.pendingI = i;
     const far = Math.abs(i - from) > 1 && !o.glide;
     if (i >= 1) await placeP[i - 1];                       // the next place is ready before the crossing starts
-    const dur = reduce || o.instant ? 0 : o.dur ?? (far ? 1.6 : (Math.min(i, from) === 0 ? 2.6 : 1.9));
+    const dur = reduce || o.instant ? 0 : o.dur ?? (far ? 1.8 : (Math.min(i, from) === 0 ? 3.4 : 3.0));
     if (nav.pendingI !== i) return;                       // a newer move was asked for while this one waited
     nav.pendingI = null;
     // a move asked while another glides on from where it is, at the speed it already has: no stop and restart
@@ -839,7 +839,7 @@ if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
 }
 
 // ---------- loop ----------
-const FLASH = 0.15;                 // half-width of the pass through mist between places, in stages
+const FLASH = 0.2;                 // half-width of the pass through mist between places, in stages
 const tent = x => { const f = Math.max(0, 1 - Math.abs(x)); return f * f * (3 - 2 * f); };   // a soft rise and fall
 let t = 0, last = 0, visible = true, gs = 0;
 const ss = (a, b, v) => { const x = Math.min(1, Math.max(0, (v - a) / (b - a))); return x * x * (3 - 2 * x); };
@@ -856,7 +856,7 @@ function update(dt) {
     for (let k = 1; k < stages.length; k++) flash = Math.max(flash, tent((gs - k) / FLASH));
     // flying into, or back out of, a category's scene
     if (subKey) {
-        subP = reduce ? subTarget : Math.max(0, Math.min(1, subP + Math.sign(subTarget - subP) * dt / 2.2));
+        subP = reduce ? subTarget : Math.max(0, Math.min(1, subP + Math.sign(subTarget - subP) * dt / 3.2));
         // the scene's words come in only once the scene itself is there, and leave as soon as the flight back starts
         document.documentElement.classList.toggle('sub-arrived', !!subKey && subTarget === 1 && subP > 0.62);
         flash = Math.max(flash, tent((subP - 0.5) / 0.24));
@@ -915,7 +915,8 @@ function update(dt) {
         const arrive = SP ? ss(0.5, 1, subP) : ss(0, FLASH * 2.2, lt), leave = SP ? 0 : ss(1 - FLASH * 1.2, 1, lt);
         camera.fov = P.fovFor(camera.aspect);
         if (P.feather) P.feather.value = reduce ? 0 : Math.pow(1 - arrive, 0.8);
-        const sway = Math.sin(lt * Math.PI);
+        const calm = 1 - Math.max(ss(0.5, 0.8, lt), 1 - ss(0, 0.3, lt));   // drifting and pointer lean fade out while crossing
+        const sway = Math.sin(lt * Math.PI) * 0.5;
         // wide screens: some places slide him right, to leave the words their own clear side
         const fx = camera.aspect < 1 ? P.focusX * Math.min(1, (1 - camera.aspect) * 2) : (P.shiftX || 0) * P.Ww * Math.min(1, (camera.aspect - 1) * 2);
         // phones: step back a little and frame him higher, clear of the short text along the bottom
@@ -923,32 +924,38 @@ function update(dt) {
         // inside a category's scene: a little further back and higher, so his head keeps clear air above it
         const fy = -0.95 * tall + (SP ? 0.35 : 0), back = 2.0 * tall + (SP ? 1.3 : 0);
         camera.position.set(
-            fx + sway * 0.7 + mouse.x * 0.35 + Math.sin(t * 0.15) * 0.08,
-            fy + 0.12 * (1 - lt) + mouse.y * 0.18 + Math.sin(t * 0.21) * 0.05,
-            BASE_D + back + 1.0 - lt * (2.0 - tall * 1.2) + (1 - arrive) * 1.0 - leave * 3.5 - push * 4.5
+            fx + sway * 0.7 + mouse.x * 0.35 * calm + Math.sin(t * 0.15) * 0.08 * calm,
+            fy + 0.12 * (1 - lt) + mouse.y * 0.18 * calm + Math.sin(t * 0.21) * 0.05 * calm,
+            BASE_D + back + 1.0 - lt * (2.0 - tall * 1.2) + (1 - arrive) * 0.7 - leave * (PORTALS[PLACES[idx - 1]?.id] ? 0 : 3.5) - push * 3.2
         );
         _pl.set(fx + sway * 0.25, fy, 0);
         // a work scene is entered out of the thing he is working with (the camera's lens, the interface in his hand, the brush),
         // and left back into it: the same move, played by the flight in and out
         const def = SP ? SUB_DEFS[subKey] : PLACES[idx - 1], po = SP ? SUB_PORTALS[subKey] : def && PORTALS[def.id];
-        const into = SP ? 1 - arrive : ss(0.6, 1, lt);
+        const into = SP ? 1 - arrive : Math.min(1, Math.max(0, (lt - 0.5) / 0.5));   // linear here: the move itself is already eased
+        let figFade = 1;
         if (po && into > 0 && !reduce) {
             // into the element: the camera slides over to it and goes in, slowly at first, its light filling the view as the mist passes
-            const k = into * into * (3 - 2 * into), W2 = P.Ww, H2 = P.Hw;
+            // one calm glide straight in: the eye keeps looking ahead (no turning, so no edge of the picture ever shows)
+            // and drifts across to the element as it closes in, so the element grows steadily into the whole view
+            const go = Math.pow(into, 1.15), W2 = P.Ww, H2 = P.Hw;
             _pt.set((po[0] / def.size[0] - 0.5) * W2, (0.5 - po[1] / def.size[1]) * H2, 0);
-            _pl.lerp(_pt, Math.min(1, k * 1.4));
-            // along the line from the resting eye to the element, so it stays dead centre however deep it sits in the picture
-            const C0 = new THREE.Vector3(0, 0, BASE_D + 1);
-            camera.position.lerp(C0.lerp(_pt, 0.78), Math.pow(k, 1.2));
-            camera.fov *= 1 - 0.68 * Math.pow(k, 1.6);   // and the lens closes in, so the element fills the view without the eye passing behind the picture
+            const ox = _pt.x * go, oy = _pt.y * go;
+            camera.position.set(camera.position.x + (ox - camera.position.x) * go, camera.position.y + (oy - camera.position.y) * go, camera.position.z + (BASE_D * 0.24 - camera.position.z) * go);
+            _pl.set(_pl.x + (ox - _pl.x) * go, _pl.y + (oy - _pl.y) * go, 0);
+            camera.fov *= 1 - 0.3 * go * go;
+            // he steps out of the way: passing close by him would fill the view, so he fades as the eye goes on past
+            if (!SP) figFade = 1 - ss(0.2, 0.65, go);
         }
+        if (!SP && push > 0) figFade = Math.min(figFade, 1 - ss(0.3, 0.9, push));
+        if (P.figure) P.figure.material.opacity = figFade;
         if (!SP && push > 0 && P.orbit && P.orbit.layout && !reduce) {
             // into the floating panel in focus: turn to it and close in as the flight to the work scene begins
             const L = P.orbit.layout, k = push * push * (3 - 2 * push);
             camera.lookAt(_pl); camera.updateMatrixWorld(); camera.updateProjectionMatrix();
             _pt.set(L.x, L.y, 0.5).unproject(camera).sub(camera.position).normalize().multiplyScalar(BASE_D).add(camera.position);
             _pl.lerp(_pt, Math.min(1, k * 1.3));
-            camera.fov *= 1 - 0.55 * Math.pow(k, 1.5);
+            camera.fov *= 1 - 0.35 * k * k;
         }
         camera.lookAt(_pl);
         camera.updateProjectionMatrix();
@@ -971,7 +978,7 @@ function update(dt) {
                 O.uEdge.value = right ? px / VW * 2 - 1 : -(px / VW * 2 - 1);
             }
             O.reduce = reduce;
-            const on = SP ? subP > 0.95 : !subKey && lt > 0.06 && lt < 0.86;
+            const on = SP ? subP > 0.95 : !subKey && lt > 0.12 && lt < 0.62;   // the panels settle away before the glide on, and back after it
             orbitActive = on ? O.key : null;
             O.setActive(on);
             if (!SP) O.setScroll((lt - 0.12) / 0.66);
