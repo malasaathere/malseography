@@ -91,47 +91,49 @@
     // whole screen under the top bar, with the opened row brought into view; leaving the chapter closes them again
     const tall = matchMedia('(max-width: 700px) and (orientation: portrait)');
     const expand = box => box.classList.toggle('is-expanded', tall.matches && !!box.querySelector('details[open]'));
-    // every device (Maleesa, Dec 28): one drop-down open at a time in each chapter, opening and closing smoothly; the one
-    // that was open folds away as the new one unfolds
+    // every device (Maleesa, Dec 28): one drop-down open at a time in each chapter. Butter-smooth: only opacity and
+    // position are ever animated (never height, which re-lays the page out on every frame). The open one fades away,
+    // then every line glides from where it was to where it now belongs while the new text fades in.
     const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const EASE = 'cubic-bezier(.3, .7, .2, 1)', DUR = 520;
-    const body = d => d.querySelector(':scope > .more-body') || d.querySelector(':scope > :not(summary)');
-    function fold(d) {   // close smoothly: the body eases shut, then the drop-down really closes
-        const b = body(d); if (!d.open || d.dataset.folding) return;
-        if (!b || calm()) { d.open = false; return; }
-        d.dataset.folding = '1';
-        const a = b.animate([{ height: b.offsetHeight + 'px', opacity: 1, overflow: 'hidden' }, { height: '0px', opacity: 0, overflow: 'hidden' }], { duration: DUR, easing: EASE });
-        a.onfinish = a.oncancel = () => { delete d.dataset.folding; const box = d.closest('.place-copy'); if (box && tall.matches) mark(box); d.open = false; };
+    const EASE = 'cubic-bezier(.25, .8, .25, 1)';
+    const body = d => [...d.children].filter(c => c.tagName !== 'SUMMARY');
+    const was = new WeakMap();
+    const mark = box => was.set(box, { tops: [...box.querySelectorAll(':scope > *, :scope > * > *, details > summary')].map(c => [c, c.getBoundingClientRect().top]) });
+    function glide(box) {
+        const before = was.get(box); was.delete(box); if (!before || calm()) return;
+        before.tops.forEach(([c, top]) => { if (!c.isConnected || c.closest('details:not([open]) > :not(summary)')) return;
+            const dy = top - c.getBoundingClientRect().top;
+            if (Math.abs(dy) > 0.5 && !c.parentElement.closest('[data-gliding]')) { c.dataset.gliding = '1';
+                const a = c.animate([{ transform: `translateY(${dy}px)` }, { transform: 'translateY(0)' }], { duration: 620, easing: EASE });
+                a.onfinish = a.oncancel = () => delete c.dataset.gliding; } });
     }
-    function unfold(d) {
-        const b = body(d); if (!b || calm()) return;
-        b.animate([{ height: '0px', opacity: 0, overflow: 'hidden' }, { height: b.offsetHeight + 'px', opacity: 1, overflow: 'hidden' }], { duration: DUR + 80, easing: EASE });
-    }
-    document.addEventListener('click', e => {
+    const fadeOut = (d, ms) => Promise.all(body(d).map(c => c.animate([{ opacity: 1 }, { opacity: 0 }], { duration: ms, easing: 'ease-out', fill: 'forwards' }).finished.catch(() => {})));
+    const settle = d => body(d).forEach(c => c.getAnimations().forEach(a => a.cancel()));
+    let busy = false;
+    document.addEventListener('click', async e => {
         const sm = e.target.closest?.('.place-copy details > summary'); if (!sm) return;
-        const d = sm.parentElement;
-        if (d.open) { e.preventDefault(); fold(d); }   // closing: fold it away instead of snapping shut
+        const d = sm.parentElement, box = sm.closest('.place-copy');
+        e.preventDefault(); if (busy) return; busy = true;
+        const others = [...box.querySelectorAll('details[open]')].filter(x => x !== d && !x.contains(d) && !d.contains(x));
+        const closing = d.open ? [d, ...others] : others;
+        if (!calm() && closing.length) { closing.forEach(x => fadeOut(x, 200)); await new Promise(r => setTimeout(r, 200)); }
+        mark(box);
+        closing.forEach(x => { x.open = false; settle(x); });
+        if (!closing.includes(d)) d.open = true;
+        busy = false;
     }, true);
     document.querySelectorAll('.place-copy').forEach(box => box.addEventListener('toggle', e => {
-        if (!(e.target instanceof HTMLDetailsElement) || !e.target.open) { if (box.closest('main') && tall.matches) { expand(box); glide(box); } return; }
-        box.querySelectorAll('details[open]').forEach(d => { if (d !== e.target && !d.contains(e.target)) fold(d); });
-        unfold(e.target);
-        if (!box.closest('main') || box.closest('#world, #contact, #projects') || !tall.matches) return;
-        expand(box); glide(box);
-        setTimeout(() => {   // after the box has risen: the opened row near the top of the words
-            const r = e.target.getBoundingClientRect(), b = box.getBoundingClientRect();
+        if (!(e.target instanceof HTMLDetailsElement)) return;
+        const d = e.target, phone = box.closest('main') && !box.closest('#world, #contact, #projects') && tall.matches;
+        if (phone) expand(box);
+        glide(box);
+        if (!d.open) return;
+        if (!calm()) body(d).forEach(c => c.animate([{ opacity: 0, transform: 'translateY(-6px)' }, { opacity: 1, transform: 'translateY(0)' }], { duration: 520, delay: 140, easing: EASE, fill: 'backwards' }));
+        if (phone) setTimeout(() => {   // the opened row near the top of the words
+            const r = d.getBoundingClientRect(), b = box.getBoundingClientRect();
             box.scrollTo({ top: box.scrollTop + r.top - b.top - 40, behavior: 'smooth' });
-        }, 600);
+        }, 640);
     }, true));
-    // the words glide to their new places instead of jumping (where each line was a moment ago, eased to where it is now)
-    const was = new WeakMap();
-    const mark = box => was.set(box, [...box.children].map(c => c.getBoundingClientRect().top));
-    document.addEventListener('click', e => { const box = e.target.closest?.('summary') && e.target.closest('.place-copy'); if (box && tall.matches) mark(box); }, true);
-    function glide(box) {
-        const before = was.get(box); was.delete(box); if (!before || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-        [...box.children].forEach((c, k) => { const dy = (before[k] ?? 0) - c.getBoundingClientRect().top;
-            if (Math.abs(dy) > 1) c.animate([{ transform: `translateY(${dy}px)` }, { transform: 'none' }], { duration: 600, easing: 'cubic-bezier(.3, .7, .2, 1)' }); });
-    }
     const shut = () => { if (!tall.matches) return;
         document.querySelectorAll('.place-copy.is-expanded').forEach(box => {
             const st = box.closest('[data-stage]').getBoundingClientRect();
