@@ -844,5 +844,8 @@ html:not(.preloaded) body { overflow: hidden; }
    still reach the very bottom (sized to the smaller screen, they ended in a straight line above it) */
 @media (max-width: 700px) {
     main .stage .stage-copy::after, #sub .stage-copy::after, main .stage .stage-copy::before { position: fixed !important; }
-    main .stage .stage-copy::after, #sub .stage-copy::after { bottom: 0; bottom: calc(0px - env(safe-area-inset-bottom)); }
+    /* and they run on past the bottom edge (out of sight), so however tall the screen gets while the bar slides away,
+       the shade always reaches the real bottom, with nothing to show where it ends */
+    main .stage .stage-copy::after, #sub .stage-copy::after { bottom: -180px !important; padding-bottom: 180px; box-sizing: content-box; }
+    main .stage .stage-copy::before { bottom: -180px !important; }
 }
