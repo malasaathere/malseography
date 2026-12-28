@@ -9,6 +9,8 @@
     const head = (id, kicker, title, text) =>
         `<p class="place-kicker">${esc(kicker)}</p><h2 class="place-title" id="${id}-title">${title}</h2>${text ? `<p class="place-text">${text}</p>` : ''}`;
     const list = items => `<ul class="place-list">${items.join('')}</ul>`;
+    // a work's link: a Drive folder holds the whole set, a Drive file the piece itself, anything else is the project
+    const linkWords = url => /^https?:\/\/drive\.google\.com\//.test(url) ? (/\/folders\//.test(url) ? 'See the full set on Drive' : 'See it on Drive') : 'Open the project';
     const ext = url => /^https?:/.test(url) ? ' target="_blank" rel="noopener"' : '';
     const pad = n => String(n).padStart(2, '0');
 
@@ -357,7 +359,7 @@
                     <h2 class="g-title" id="v-title">${esc(it.title)}</h2>
                     ${desc ? `<p class="g-text">${esc(desc)}</p>` : ''}
                     ${note}
-                    ${it.url ? `<p><a class="place-link" href="${esc(it.url)}"${ext(it.url)}>Open the project</a></p>` : ''}
+                    ${it.url ? `<p><a class="place-link" href="${esc(it.url)}"${ext(it.url)}>${linkWords(it.url)}</a></p>` : ''}
                     <div class="v-nav">
                         <button type="button" class="v-prev" ${i === 0 ? 'disabled' : ''}>Previous</button>
                         <button type="button" class="v-next" ${i === items.length - 1 ? 'disabled' : ''}>Next</button>
