@@ -184,7 +184,7 @@ p = doc.add_paragraph()
 p.alignment = WD_ALIGN_PARAGRAPH.CENTER
 p.paragraph_format.space_before, p.paragraph_format.space_after = Pt(4), Pt(3)
 p.add_run("Sri Lanka   •   ")
-hyperlink(p, "smrajasooriya@gmail.com", "mailto:smrajasooriya@gmail.com")
+hyperlink(p, "maleesharajasooriya@gmail.com", "mailto:maleesharajasooriya@gmail.com")
 p.add_run("   •   ")
 hyperlink(p, "Portfolio", "https://malasaathere.github.io")
 p.add_run("   •   ")
