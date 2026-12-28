@@ -268,15 +268,63 @@ const PORTFOLIO_DATA = {
         {
             "id": "poster-website-shop",
             "title": "Your Website Is Your Shop",
-            "image": "assets/images/poster-website-shop.webp",
+            "image": "assets/images/creative-team-website-as-a-shop.webp",
             "imagePositionX": 50,
             "imagePositionY": 50,
             "imageZoom": 1,
             "imageWhole": true,
-            "description": "From a series of four concept posters for web design services. This one compares a website to a shopfront with its lights on.",
+            "description": "From a four-part flyer set for The Creative Team, promoting its web design services. This one compares a website to a shopfront with its lights on.",
             "tags": [
                 "Graphic Design",
-                "Poster"
+                "Flyer"
+            ],
+            "link": "",
+            "linkLabel": ""
+        },
+        {
+            "id": "poster-slow-pages",
+            "title": "Slow Pages Lose People",
+            "image": "assets/images/creative-team-slow-pages.webp",
+            "imagePositionX": 50,
+            "imagePositionY": 50,
+            "imageZoom": 1,
+            "imageWhole": true,
+            "description": "From a four-part flyer set for The Creative Team, promoting its web design services. An hourglass stands for the visitors a slow site loses.",
+            "tags": [
+                "Graphic Design",
+                "Flyer"
+            ],
+            "link": "",
+            "linkLabel": ""
+        },
+        {
+            "id": "poster-custom-design",
+            "title": "Templates Blend In",
+            "image": "assets/images/creative-team-custom-design.webp",
+            "imagePositionX": 50,
+            "imagePositionY": 50,
+            "imageZoom": 1,
+            "imageWhole": true,
+            "description": "From a four-part flyer set for The Creative Team, promoting its web design services. One glowing cube stands out from a floor of identical tiles.",
+            "tags": [
+                "Graphic Design",
+                "Flyer"
+            ],
+            "link": "",
+            "linkLabel": ""
+        },
+        {
+            "id": "poster-clear-next-step",
+            "title": "Lost Visitors Don’t Buy",
+            "image": "assets/images/creative-team-clear-next-step.webp",
+            "imagePositionX": 50,
+            "imagePositionY": 50,
+            "imageZoom": 1,
+            "imageWhole": true,
+            "description": "From a four-part flyer set for The Creative Team, promoting its web design services. A maze with one clear path shows why the next step matters.",
+            "tags": [
+                "Graphic Design",
+                "Flyer"
             ],
             "link": "",
             "linkLabel": ""
@@ -342,22 +390,6 @@ const PORTFOLIO_DATA = {
             "linkLabel": "View Photos"
         },
         {
-            "id": "poster-slow-pages",
-            "title": "Slow Pages Lose People",
-            "image": "assets/images/poster-slow-pages.webp",
-            "imagePositionX": 50,
-            "imagePositionY": 50,
-            "imageZoom": 1,
-            "imageWhole": true,
-            "description": "From a series of four concept posters for web design services. An hourglass stands for the visitors a slow site loses.",
-            "tags": [
-                "Graphic Design",
-                "Poster"
-            ],
-            "link": "",
-            "linkLabel": ""
-        },
-        {
             "id": "sisili-healthcare-video",
             "title": "Sisili Healthcare Video",
             "image": "assets/images/sisili-healthcare-video.webp",
@@ -383,22 +415,6 @@ const PORTFOLIO_DATA = {
             "tags": [
                 "Photography",
                 "Concert"
-            ],
-            "link": "",
-            "linkLabel": ""
-        },
-        {
-            "id": "poster-custom-design",
-            "title": "Templates Blend In",
-            "image": "assets/images/poster-custom-design.webp",
-            "imagePositionX": 50,
-            "imagePositionY": 50,
-            "imageZoom": 1,
-            "imageWhole": true,
-            "description": "From a series of four concept posters for web design services. One glowing cube stands out from a floor of identical tiles.",
-            "tags": [
-                "Graphic Design",
-                "Poster"
             ],
             "link": "",
             "linkLabel": ""
@@ -433,22 +449,6 @@ const PORTFOLIO_DATA = {
             ],
             "link": "https://drive.google.com/drive/folders/1SVijPz6oNbpBrAJWicx4iib-QyiKcLeK",
             "linkLabel": "View Photos"
-        },
-        {
-            "id": "poster-clear-next-step",
-            "title": "Lost Visitors Don’t Buy",
-            "image": "assets/images/poster-clear-next-step.webp",
-            "imagePositionX": 50,
-            "imagePositionY": 50,
-            "imageZoom": 1,
-            "imageWhole": true,
-            "description": "From a series of four concept posters for web design services. A maze with one clear path shows why the next step matters.",
-            "tags": [
-                "Graphic Design",
-                "Poster"
-            ],
-            "link": "",
-            "linkLabel": ""
         }
     ],
     "worksMore": {
