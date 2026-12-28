@@ -511,6 +511,16 @@ const PORTFOLIO_DATA = {
     ],
     "repos": [
         {
+            "title": "MALSEOGRAPHY Creator Universe",
+            "description": "This site: one continuous 3D journey through my world, built with Three.js, where a painted version of me leads you through each chapter, with my works floating in orbit and a private studio I use to publish new work.",
+            "url": "https://github.com/malasaathere/malseography-creator-universe"
+        },
+        {
+            "title": "The Creative Team Web",
+            "description": "The website of The Creative Team, my digital media start-up, built with Next.js, TypeScript, Tailwind CSS and GSAP. It brings our photography, videography, design, marketing and web services, our work and our packages into one place.",
+            "url": "https://malasaathere.github.io/the-creative-team-web/"
+        },
+        {
             "title": "MALSEOGRAPHY Portfolio Website",
             "description": "The source code for this responsive portfolio, featuring a data-driven content system, interactive visual effects, and mobile-focused usability.",
             "url": "https://github.com/malasaathere/malseography"
