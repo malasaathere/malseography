@@ -119,6 +119,14 @@
     // desktop only (Maleesa, Dec 28; phones keep the version above exactly as it was): one drop-down open at a time in each chapter. Butter-smooth: only opacity and
     // position are ever animated (never height, which re-lays the page out on every frame). The open one fades away,
     // then every line glides from where it was to where it now belongs while the new text fades in.
+    // computers (Dec 28): each chapter's words keep their top edge where it is when a drop-down opens or closes, so the
+    // title and everything above the drop-down never move; only the lines below it make room (the box was centred on
+    // its own height, so every open or close slid the whole column up or down through the edge fade)
+    const anchor = () => { if (!desk) return;
+        document.querySelectorAll('main .stage:not(#forest):not(#contact):not(#projects):not([data-side="center"]) .place-copy').forEach(b => {
+            if (b.querySelector('details[open]')) return;
+            b.classList.remove('is-anchored'); b.style.setProperty('--h0', b.offsetHeight + 'px'); b.classList.add('is-anchored'); }); };
+    setTimeout(anchor, 300); document.fonts?.ready.then(anchor); window.addEventListener('resize', anchor);
     const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
     const EASE = 'cubic-bezier(.22, 1, .36, 1)';   // the same long, soft ease-out as the words' entrance
     const body = d => [...d.children].filter(c => c.tagName !== 'SUMMARY');
