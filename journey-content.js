@@ -127,6 +127,9 @@
             if (b.querySelector('details[open]')) return;
             b.classList.remove('is-anchored'); b.style.setProperty('--h0', b.offsetHeight + 'px'); b.classList.add('is-anchored'); }); };
     setTimeout(anchor, 300); document.fonts?.ready.then(anchor); window.addEventListener('resize', anchor);
+    // computers (Maleesa, Dec 28): the chapter's dark veil shows only while one of its drop-downs is open
+    document.addEventListener('toggle', e => { if (!desk || !(e.target instanceof HTMLDetailsElement)) return;
+        const sc = e.target.closest('.stage-copy'); if (sc) sc.classList.toggle('has-open', !!sc.querySelector('details[open]')); }, true);
     const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
     const EASE = 'cubic-bezier(.22, 1, .36, 1)';   // the same long, soft ease-out as the words' entrance
     const body = d => [...d.children].filter(c => c.tagName !== 'SUMMARY');
