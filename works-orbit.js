@@ -312,9 +312,9 @@ export function createOrbit({ scene, center, size, works, mobile, ar = 1.5, key 
         return { x: 0.85 - w / 2, y: 0.08, w };
     }
 
-    // computers (Maleesa, Dec 28): every works carousel (chapter five's ring and each work scene) moves more slowly and
-    // gently, on its own and when moved; phones keep their pace
-    const calm = !mobile;
+    // Maleesa, Dec 28: every works carousel (chapter five's ring and each work scene) moves more slowly and gently,
+    // on its own and when moved, on computers and phones alike
+    const calm = true;
     const api = {
         n, panels, ar, key, calm,
         get focus() { return focus(); },
@@ -509,7 +509,7 @@ export function bindOrbitInput(el, getOrbit, getCamera, { reduce, redraw, isActi
         if (down && ev.pointerId === down.id) {
             const dx = ev.clientX - down.lx, tx = ev.clientX - down.x, ty = ev.clientY - down.y;
             if (!down.moved && Math.abs(tx) > 8 && Math.abs(tx) > Math.abs(ty)) { down.moved = true; el.setPointerCapture?.(ev.pointerId); el.classList.add('is-dragging'); }
-            if (down.moved) { O.dragBy(-dx / (innerWidth * (innerWidth < 700 ? 0.35 : O.calm ? 0.26 : 0.16))); redraw?.(); }
+            if (down.moved) { O.dragBy(-dx / (innerWidth * (innerWidth < 700 ? (O.calm ? 0.5 : 0.35) : O.calm ? 0.26 : 0.16))); redraw?.(); }
             down.lx = ev.clientX;
             return;
         }
