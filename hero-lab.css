@@ -917,3 +917,8 @@ html:not(.preloaded) body { overflow: hidden; }
 @media (min-width: 701px) and (hover: hover) and (pointer: fine) {
     #recent .place-copy { left: clamp(20px, 11vw, 210px); }
 }
+
+/* portrait phones (Maleesa, Dec 28): the opening chapter's words never run into the top bar when they grow (see lift()) */
+@media (max-width: 700px) and (orientation: portrait) {
+    #world .place-copy:not(.is-open) { transform: translateY(calc(-50% + var(--lift, 0px))); transition: transform 0.6s cubic-bezier(.22, 1, .36, 1); }
+}
