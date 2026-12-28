@@ -86,21 +86,46 @@
     const scrolly = () => document.querySelectorAll('.place-copy').forEach(b => b.classList.toggle('is-scrolly', b.scrollHeight > b.clientHeight + 60 && getComputedStyle(b).overflowY !== 'visible'));
     document.addEventListener('toggle', () => requestAnimationFrame(scrolly), true);
     window.addEventListener('resize', scrolly); setTimeout(scrolly, 300);
+    // a computer (fine pointer, wide window) gets the smoother desktop drop-downs; phones and tablets keep theirs
+    const desk = matchMedia('(min-width: 701px) and (hover: hover) and (pointer: fine)').matches;
+    // a longer list of interests reads as a compact list: opening one closes the one that was open
+    document.querySelectorAll('[data-fill="interests"]').forEach(box => box.addEventListener('toggle', e => {
+        if (desk) return;
+        if (e.target.open) box.querySelectorAll('details[open]').forEach(d => { if (d !== e.target) d.open = false; });
+    }, true));
 
     // portrait phones (Maleesa, Dec 27): one drop-down open at a time; once one opens, the chapter's words may use the
     // whole screen under the top bar, with the opened row brought into view; leaving the chapter closes them again
     const tall = matchMedia('(max-width: 700px) and (orientation: portrait)');
     const expand = box => box.classList.toggle('is-expanded', tall.matches && !!box.querySelector('details[open]'));
-    // every device (Maleesa, Dec 28): one drop-down open at a time in each chapter. Butter-smooth: only opacity and
+    document.querySelectorAll('main .stage:not(#world):not(#contact):not(#projects) .place-copy').forEach(box => box.addEventListener('toggle', e => {
+        if (desk || !tall.matches || !(e.target instanceof HTMLDetailsElement)) return;
+        if (e.target.open) box.querySelectorAll('details[open]').forEach(d => { if (d !== e.target) d.open = false; });
+        expand(box); glide(box);
+        if (e.target.open) setTimeout(() => {   // after the box has risen: the opened row near the top of the words
+            const r = e.target.getBoundingClientRect(), b = box.getBoundingClientRect();
+            box.scrollTo({ top: box.scrollTop + r.top - b.top - 40, behavior: 'smooth' });
+        }, 560);
+    }, true));
+    // the words glide to their new places instead of jumping (where each line was a moment ago, eased to where it is now)
+    const was = new WeakMap();
+    const mark = box => was.set(box, [...box.children].map(c => c.getBoundingClientRect().top));
+    document.addEventListener('click', e => { const box = e.target.closest?.('summary') && e.target.closest('.place-copy'); if (box && tall.matches) mark(box); }, true);
+    function glide(box) {
+        const before = was.get(box); was.delete(box); if (!before || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+        [...box.children].forEach((c, k) => { const dy = (before[k] ?? 0) - c.getBoundingClientRect().top;
+            if (Math.abs(dy) > 1) c.animate([{ transform: `translateY(${dy}px)` }, { transform: 'none' }], { duration: 600, easing: 'cubic-bezier(.3, .7, .2, 1)' }); });
+    }
+    // desktop only (Maleesa, Dec 28; phones keep the version above exactly as it was): one drop-down open at a time in each chapter. Butter-smooth: only opacity and
     // position are ever animated (never height, which re-lays the page out on every frame). The open one fades away,
     // then every line glides from where it was to where it now belongs while the new text fades in.
     const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
     const EASE = 'cubic-bezier(.25, .8, .25, 1)';
     const body = d => [...d.children].filter(c => c.tagName !== 'SUMMARY');
-    const was = new WeakMap();
-    const mark = box => was.set(box, { tops: [...box.querySelectorAll(':scope > *, :scope > * > *, details > summary')].map(c => [c, c.getBoundingClientRect().top]) });
-    function glide(box) {
-        const before = was.get(box); was.delete(box); if (!before || calm()) return;
+    const wasD = new WeakMap();
+    const markD = box => wasD.set(box, { tops: [...box.querySelectorAll(':scope > *, :scope > * > *, details > summary')].map(c => [c, c.getBoundingClientRect().top]) });
+    function glideD(box) {
+        const before = wasD.get(box); wasD.delete(box); if (!before || calm()) return;
         before.tops.forEach(([c, top]) => { if (!c.isConnected || c.closest('details:not([open]) > :not(summary)')) return;
             const dy = top - c.getBoundingClientRect().top;
             if (Math.abs(dy) > 0.5 && !c.parentElement.closest('[data-gliding]')) { c.dataset.gliding = '1';
@@ -110,23 +135,23 @@
     const fadeOut = (d, ms) => Promise.all(body(d).map(c => c.animate([{ opacity: 1 }, { opacity: 0 }], { duration: ms, easing: 'ease-out', fill: 'forwards' }).finished.catch(() => {})));
     const settle = d => body(d).forEach(c => c.getAnimations().forEach(a => a.cancel()));
     let busy = false;
-    document.addEventListener('click', async e => {
+    document.addEventListener('click', async e => { if (!desk) return;
         const sm = e.target.closest?.('.place-copy details > summary'); if (!sm) return;
         const d = sm.parentElement, box = sm.closest('.place-copy');
         e.preventDefault(); if (busy) return; busy = true;
         const others = [...box.querySelectorAll('details[open]')].filter(x => x !== d && !x.contains(d) && !d.contains(x));
         const closing = d.open ? [d, ...others] : others;
         if (!calm() && closing.length) { closing.forEach(x => fadeOut(x, 200)); await new Promise(r => setTimeout(r, 200)); }
-        mark(box);
+        markD(box);
         closing.forEach(x => { x.open = false; settle(x); });
         if (!closing.includes(d)) d.open = true;
         busy = false;
     }, true);
     document.querySelectorAll('.place-copy').forEach(box => box.addEventListener('toggle', e => {
-        if (!(e.target instanceof HTMLDetailsElement)) return;
+        if (!desk || !(e.target instanceof HTMLDetailsElement)) return;
         const d = e.target, phone = box.closest('main') && !box.closest('#world, #contact, #projects') && tall.matches;
         if (phone) expand(box);
-        glide(box);
+        glideD(box);
         if (!d.open) return;
         if (!calm()) body(d).forEach(c => c.animate([{ opacity: 0, transform: 'translateY(-6px)' }, { opacity: 1, transform: 'translateY(0)' }], { duration: 520, delay: 140, easing: EASE, fill: 'backwards' }));
         if (phone) setTimeout(() => {   // the opened row near the top of the words
@@ -145,9 +170,10 @@
     // arriving in a chapter: its words ease in, one line after another (once each time you come to it)
     let hereStage = null;
     const arrive = () => {
-        // the chapter whose words are starting to show (its own scroll past 0.02, where they begin to fade in), so the
-        // easing runs while you can see it, whether you swipe, scroll, use the keys or jump with a link
-        const st = [...document.querySelectorAll('main [data-stage]')].find(s => { const r = s.getBoundingClientRect(), t = -r.top / r.height; return t >= 0.015 && t < 0.8; });
+        const mid = innerHeight * 0.5;
+        // on a computer: the chapter whose words are starting to show, so the easing runs while you can see it
+        const st = [...document.querySelectorAll('main [data-stage]')].find(s => { const r = s.getBoundingClientRect(), t = -r.top / r.height;
+            return desk ? t >= 0.015 && t < 0.8 : r.top <= mid && r.bottom > mid; });
         if (st === hereStage) return;
         if (hereStage) hereStage.classList.remove('is-arriving');
         hereStage = st || null;

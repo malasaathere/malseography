@@ -850,11 +850,11 @@ html:not(.preloaded) body { overflow: hidden; }
     main .stage .stage-copy::before { bottom: -180px !important; }
 }
 
-/* butter-smooth (Maleesa, Dec 28): when the words grow long enough to scroll they no longer gain padding (that made
-   everything hop by 30px a moment after a drop-down opened); the room is always there, so only the soft fade changes.
-   And the entrance moves only opacity and position: no blur, which made each frame heavy over the live scene. */
-@media (min-width: 701px) {
+/* desktop only (Maleesa, Dec 28; the phone version stays exactly as it was): when the words grow long enough to scroll
+   they no longer gain padding (that made everything hop by 30px a moment after a drop-down opened), and the entrance
+   moves only opacity and position, with no blur, which made each frame heavy over the live scene */
+@media (min-width: 701px) and (hover: hover) and (pointer: fine) {
     .place-copy, .place-copy.is-scrolly { padding-top: 30px; padding-bottom: 30px; margin-top: -30px; margin-bottom: -30px; }
+    .stage.is-arriving .place-copy > *, .stage.is-arriving .work-caption { animation-name: copy-in-desk; will-change: opacity, transform; }
 }
-@keyframes copy-in { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
-.stage.is-arriving .place-copy > *, .stage.is-arriving .work-caption { will-change: opacity, transform; }
+@keyframes copy-in-desk { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
