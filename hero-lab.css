@@ -912,3 +912,8 @@ html:not(.preloaded) body { overflow: hidden; }
         opacity: 0; transition: opacity 0.9s cubic-bezier(.22, 1, .36, 1); }
     main .stage:not(#world):not(#contact):not(#projects) .stage-copy.has-open::before, #sub .stage-copy.has-open::before { opacity: 1; }
 }
+
+/* computers (Maleesa, Dec 28): chapter six's words sit a little further in from the left edge, where there is room */
+@media (min-width: 701px) and (hover: hover) and (pointer: fine) {
+    #recent .place-copy { left: clamp(20px, 11vw, 210px); }
+}
