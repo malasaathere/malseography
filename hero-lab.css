@@ -839,3 +839,10 @@ html:not(.preloaded) body { overflow: hidden; }
     #expertise .stage-copy::before { background: linear-gradient(to bottom, rgba(3, 12, 11, 0.55) 0%, rgba(3, 12, 11, 0.7) 35%, rgba(3, 12, 11, 0.76) 100%) !important; }
     main .stage:not(#world):not(#contact):not(#projects) .stage-copy:has(.is-expanded)::before { opacity: 1; }
 }
+
+/* phones: the soft shades behind the words are pinned to the whole screen, so when Safari's address bar shrinks they
+   still reach the very bottom (sized to the smaller screen, they ended in a straight line above it) */
+@media (max-width: 700px) {
+    main .stage .stage-copy::after, #sub .stage-copy::after, main .stage .stage-copy::before { position: fixed !important; }
+    main .stage .stage-copy::after, #sub .stage-copy::after { bottom: 0; bottom: calc(0px - env(safe-area-inset-bottom)); }
+}
