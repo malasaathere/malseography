@@ -8,7 +8,7 @@ const PORTFOLIO_DATA = {
         "name": "MALSEOGRAPHY",
         "fullName": "MALEESHA RAJASOORIYA",
         "title": "Welcome to Maleesha's Universe",
-        "email": "smrajasooriya@gmail.com",
+        "email": "maleesharajasooriya@gmail.com",
         "secondaryEmail": "malseographydigitalspace@gmail.com",
         "tagline": "Obsessed with the process. Destined for the progress.",
         "heroSubtitle": "Creating digital experiences through design, motion, and visual storytelling, backed by secure and robust software architecture.",
