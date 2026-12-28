@@ -58,7 +58,7 @@ export function sceneExtras(scene, orbit, size, o = {}) {
                 const a = orbit.panels[i], b = orbit.panels[(i + 1) % n];
                 pos.set([a.g.position.x, a.g.position.y, a.g.position.z, b.g.position.x, b.g.position.y, b.g.position.z], i * 6);
                 // a link fades as either end leaves the ring for the focus, and breathes a little
-                const v = (1 - a.f) * (1 - b.f) * (0.28 + 0.08 * Math.sin(t * 1.3 + i));
+                const v = (1 - a.f) * (1 - b.f) * Math.min(1, a.shared.uAlpha.value, b.shared.uAlpha.value) * (0.28 + 0.08 * Math.sin(t * 1.3 + i));
                 al[i * 2] = al[i * 2 + 1] = v;
             }
             g.attributes.position.needsUpdate = true; g.attributes.al.needsUpdate = true;

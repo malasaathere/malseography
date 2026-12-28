@@ -14,10 +14,10 @@
     const ext = url => /^https?:/.test(url) ? ' target="_blank" rel="noopener"' : '';
     const pad = n => String(n).padStart(2, '0');
 
-    // ---------- the works published from the studio (works-data.js) take the place of the ones in data.js ----------
+    // ---------- the works published from the studio (works.js) take the place of the ones in data.js ----------
     const pub = window.PUBLISHED_WORKS;
     if (pub) {
-        D.galleries = pub.galleries.map(g => ({ ...g, items: g.items.map(w => w || {}) }));   // an empty tile keeps its place
+        D.galleries = pub.galleries.map(g => ({ ...g, items: g.items.filter(Boolean) }));   // empty tiles are the studio's own; visitors only see works
         D.showcase = { ...D.showcase, carousel: pub.orbit.map(id => {
             const g = D.galleries.find(x => x.items.some(w => w.id === id)), w = g?.items.find(x => x.id === id);
             return w ? { id, image: w.cover?.file || w.image, label: w.title, type: w.orbitType || g.title, year: w.year || '', gallery: g.id, caseStudy: w.caseStudy } : null;
@@ -29,22 +29,22 @@
     const galleries = (D.galleries || []).map(g => ({ ...g, cat: cats[g.id] || {} }));
     // case studies stay in data.js; the works that have one still open it in their gallery view
     const caseGallery = ({
-        id: 'cases', title: 'Case studies', slots: Math.max(4, (D.projects || []).length),
+        id: 'cases', title: 'Case studies', 
         cat: { description: 'The thinking behind the work: the problem, what it needed, how I approached it and what came out of it.' },
         items: (D.projects || []).map(p => ({ title: p.title, type: (p.tags || []).join(' · '), year: '', image: p.image, caseStudy: p.id }))
     });
     const byId = Object.fromEntries(galleries.concat(caseGallery).map(g => [g.id, g]));
-    // the works that orbit him: every kind in Projects, and only photographs in Photography (empty slots are placeholders)
-    // a category's works for its own scene: every work with a picture, then labelled placeholders up to a full ring
-    const worksOf = (id, min, empty) => {
+    // the works that orbit him: every kind in Projects, and only photographs in Photography
+    // a category's works for its own scene: every work with a picture (one labelled placeholder while there is none, so the scene is never empty)
+    const worksOf = (id, empty) => {
         const g = byId[id] || { items: [] };
         const w = g.items.filter(i => i.title && (i.image || i.cover || i.thumb)).map(i => ({ id: i.id, image: (id === 'photography' ? i.thumb : i.cover)?.file || i.image, label: i.title, type: i.type || g.title, year: i.year || '', gallery: id, caseStudy: i.caseStudy, video: i.video }));
-        while (w.length < min) w.push({ image: '', label: empty, type: 'Placeholder', year: '', gallery: id, placeholder: true });
+        if (!w.length) w.push({ image: '', label: empty, type: 'Placeholder', year: '', gallery: id, placeholder: true });
         return w;
     };
-    const photos = worksOf('photography', 8, 'A new photograph lands here');
+    const photos = worksOf('photography', 'A new photograph lands here');
     window.JOURNEY_WORKS = { projects: (D.showcase?.carousel || []).filter(w => w.image && byId[w.gallery] && w.gallery !== 'cases'), photography: photos,
-        uiux: worksOf('uiux', 6, 'A new interface lands here'), graphic: worksOf('graphic', 6, 'A new design lands here'), video: worksOf('video', 6, 'A new film lands here') };
+        uiux: worksOf('uiux', 'A new interface lands here'), graphic: worksOf('graphic', 'A new design lands here'), video: worksOf('video', 'A new film lands here') };
     // categories with their own scene inside chapter five (the rest open their gallery until their picture arrives)
     const SUBS = {
         uiux: { kicker: 'UI/UX Design', title: 'Shaped around <em>people.</em>', text: 'Interfaces, flows and prototypes, arranged until they feel simple to use.' },
@@ -288,7 +288,6 @@
     let cur = null, view = null, opener = null;
 
     const tile = it => {
-        if (!it.title) return placeholder();
         const meta = [it.type, it.year].filter(Boolean).join(' · ');
         const still = it.thumb?.file || it.image;
         const media = still
@@ -305,7 +304,6 @@
         : `<button type="button" class="g-close" aria-label="Close the gallery">Close</button>`;
     function renderGrid() {
         const g = cur, c = g.cat;
-        const empty = Math.max(0, (g.slots || 0) - g.items.length);
         const tabs = galleries.map(x => `<button type="button" class="gtab${x.id === g.id ? ' is-on' : ''}" data-gallery="${esc(x.id)}"${x.id === g.id ? ' aria-current="true"' : ''}>${esc(x.title)}</button>`).join('');
         dlg.innerHTML = `<div class="g-shell">
             <header class="g-head">
@@ -318,7 +316,7 @@
                 ${c.description ? `<p class="g-text">${esc(c.description)}</p>` : ''}
                 ${c.link ? `<p><a class="place-link" href="${esc(c.link)}"${ext(c.link)}>${esc(c.linkLabel || 'See more')}</a></p>` : ''}
             </div>
-            <ul class="g-grid${g.id === 'photography' ? ' is-tall' : ''}">${g.items.map(x => tile(x)).join('')}${Array.from({ length: empty }, placeholder).join('')}</ul>
+            <ul class="g-grid${g.id === 'photography' ? ' is-tall' : ''}">${g.items.filter(x => x.title).map(tile).join('') || placeholder()}</ul>
         </div>`;
         view = null;
     }

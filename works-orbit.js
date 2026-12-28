@@ -84,7 +84,10 @@ export function createOrbit({ scene, center, size, works, mobile, ar = 1.5, key 
     const C = center.clone();
     const Rx = rx ?? fh * (mobile ? 0.36 : 0.42), Rz = rz ?? fh * 0.32;
     const tilt = new THREE.Matrix4().makeRotationX(tiltXZ[0]).multiply(new THREE.Matrix4().makeRotationZ(tiltXZ[1]));
-    const step = Math.PI * 2 / n, theta0 = curve ? 0 : 0.55;
+    // three or four works keep the spacing of a ring of six, so the next ones stay in sight beside him instead of hiding behind him;
+    // the open side of that ring is crossed unseen (see 'far' below)
+    const few = n === 3 || n === 4;
+    const step = Math.PI * 2 / (few ? 6 : n), theta0 = curve ? 0 : 0.55;
     // a painted path to follow instead of an even ring: a closed curve through the painting, sampled once
     const PS = 256, pathData = new Float32Array(PS * 2 * 4);
     let zMin = 0, zMax = 1, xSpan = Rx;
@@ -410,7 +413,7 @@ export function createOrbit({ scene, center, size, works, mobile, ar = 1.5, key 
                 const f = ss(0, 1, 1 - Math.abs(d));
                 p.f = f;
                 // its place on the ring; the ring opens a little around the one that has left it
-                const th = d * step + theta0 + Math.sign(d) * ss(0, 1, 1 - Math.abs(Math.abs(d) - 1)) * 0.3;
+                const th = d * step + theta0 + Math.sign(d) * ss(0, 1, 1 - Math.abs(Math.abs(d) - 1)) * 0.3 * Math.min(1, n - 2 * Math.abs(d));   // closing again at the far side, so a ring of two or three turns without a jump
                 ringAt(th, ringPos);
                 const front = frontOf(th, ringPos);
                 // passing under his open hand, a work lifts a little and brightens, as if he were presenting it
@@ -458,6 +461,7 @@ export function createOrbit({ scene, center, size, works, mobile, ar = 1.5, key 
                     p.spill.material.opacity *= near * edge;
                     p.cu.uMist.value = Math.min(1, p.cu.uMist.value + 0.25 * (1 - f));
                 }
+                if (few) { const far = ss(n / 2, n / 2 - 0.42, Math.abs(d)); p.shared.uAlpha.value *= far; p.spill.material.opacity *= far; }
                 // behind him, in front of him, or in focus
                 const behind = (curve ? ringPos.z < C.z - 0.05 : Math.cos(th) < -0.05) && f < 0.5;
                 p.g.children.forEach(m => { m.renderOrder = f > 0.5 ? 7 : behind ? 1 : 4; });

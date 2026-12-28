@@ -300,7 +300,7 @@ const PORTFOLIO_DATA = {
                 "Campaigns",
                 "Digital Art"
             ],
-            "link": "https://drive.google.com/drive/folders/1u7DXBAZyMSabMvIaDHo2q9j2CmooyVnU?usp=sharing",
+            "link": "https://drive.google.com/drive/folders/13x2hAlN5SeMAYt1Kzn_gnIkuaWhjHFp8?usp=sharing",
             "linkLabel": "View Graphic Design Drive"
         },
         {
@@ -316,7 +316,7 @@ const PORTFOLIO_DATA = {
                 "Motion Graphics",
                 "Color Grading"
             ],
-            "link": "https://drive.google.com/drive/folders/1shXDVRoxvi4vSuMqUnBceEL40YDpJv2_?usp=sharing",
+            "link": "https://drive.google.com/drive/folders/1FZKZjpTnTXUzI3ExLt8z5MxOpJCgoo8z?usp=sharing",
             "linkLabel": "View Video Portfolio Drive"
         },
         {
@@ -332,7 +332,7 @@ const PORTFOLIO_DATA = {
                 "Events",
                 "Creative Frames"
             ],
-            "link": "https://drive.google.com/drive/folders/1dux2UHHflfovbSZ3UkZCIJzDkzWkLR1-?usp=sharing",
+            "link": "https://drive.google.com/drive/folders/13oOhsP5fH6XRroTDrA1EP-4YgdzIzZJG?usp=sharing",
             "linkLabel": "View Photography Drive"
         }
     ],
@@ -470,13 +470,12 @@ const PORTFOLIO_DATA = {
     },
     /*
      * GALLERIES: one per category, opened from the Projects place.
-     * The works on the site now come from works-data.js, which the Works studio (/studio/) writes when you publish.
+     * The works on the site now come from works.js, which the Works studio (/studio/) writes when you publish.
      * This list and "carousel" above are only used if that file is missing.
      * Each work: { "title", "type", "year", "image", "video", "poster", "description", "url", "caseStudy" }
      *   image  - a still (webp/jpg) shown on the tile and in the large view
      *   video  - an .mp4/.webm file, or a YouTube/Vimeo/Drive embed link; plays in the large view
      *   caseStudy - a project id from "projects" above, to open its full case study
-     * "slots" is how many tiles the gallery shows; empty ones appear as labelled placeholders until you add works.
      */
     "galleries": [
         {
