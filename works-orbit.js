@@ -312,8 +312,11 @@ export function createOrbit({ scene, center, size, works, mobile, ar = 1.5, key 
         return { x: 0.85 - w / 2, y: 0.08, w };
     }
 
+    // computers (Maleesa, Dec 28): every works carousel (chapter five's ring and each work scene) moves more slowly and
+    // gently, on its own and when moved; phones keep their pace
+    const calm = !mobile;
     const api = {
-        n, panels, ar, key,
+        n, panels, ar, key, calm,
         get focus() { return focus(); },
         get layout() { return focusLayout(S.aspect); },
         set reduce(v) { S.reduce = v; },
@@ -333,7 +336,7 @@ export function createOrbit({ scene, center, size, works, mobile, ar = 1.5, key 
         release() {
             S.drag = false;
             // a flick carries on a little, then settles on the nearest work
-            const throwTo = S.pos + Math.max(-2.5, Math.min(2.5, S.vel * 0.22));
+            const throwTo = S.pos + (calm ? Math.max(-1, Math.min(1, S.vel * 0.12)) : Math.max(-2.5, Math.min(2.5, S.vel * 0.22)));
             S.target = Math.round(throwTo); S.k = S.target - S.base;
             if (S.reduce) { S.pos = S.target; S.vel = 0; }
         },
@@ -373,10 +376,10 @@ export function createOrbit({ scene, center, size, works, mobile, ar = 1.5, key 
             S.dt = dt; S.aspect = camera.aspect;
             const now = performance.now();
             // a slow advance while nobody is touching it, paused while someone points at the works
-            if (!S.reduce && S.active && !S.drag && S.hover < 0 && now - S.last > 6000) { S.last = now; api.step(1); }
+            if (!S.reduce && S.active && !S.drag && S.hover < 0 && now - S.last > (calm ? 9000 : 6000)) { S.last = now; api.step(1); }
             if (!S.drag && !S.reduce) {
                 // a pointed-at category turns the ring slowly and evenly; a drag, key or click answers quickly
-                const a = S.soft ? (S.target - S.pos) * 9 - S.vel * 6 : (S.target - S.pos) * 30 - S.vel * 10.5;
+                const a = S.soft ? (S.target - S.pos) * (calm ? 5 : 9) - S.vel * (calm ? 4.6 : 6) : calm ? (S.target - S.pos) * 11 - S.vel * 6.6 : (S.target - S.pos) * 30 - S.vel * 10.5;
                 S.vel += a * dt; S.pos += S.vel * dt;
             } else if (S.reduce) S.pos = S.target;
             const pos = S.pos, speed = Math.min(1, Math.abs(S.vel) * 0.25);
@@ -506,7 +509,7 @@ export function bindOrbitInput(el, getOrbit, getCamera, { reduce, redraw, isActi
         if (down && ev.pointerId === down.id) {
             const dx = ev.clientX - down.lx, tx = ev.clientX - down.x, ty = ev.clientY - down.y;
             if (!down.moved && Math.abs(tx) > 8 && Math.abs(tx) > Math.abs(ty)) { down.moved = true; el.setPointerCapture?.(ev.pointerId); el.classList.add('is-dragging'); }
-            if (down.moved) { O.dragBy(-dx / (innerWidth * (innerWidth < 700 ? 0.35 : 0.16))); redraw?.(); }
+            if (down.moved) { O.dragBy(-dx / (innerWidth * (innerWidth < 700 ? 0.35 : O.calm ? 0.26 : 0.16))); redraw?.(); }
             down.lx = ev.clientX;
             return;
         }
@@ -531,7 +534,7 @@ export function bindOrbitInput(el, getOrbit, getCamera, { reduce, redraw, isActi
     el.addEventListener('pointercancel', ev => { if (down?.moved) getOrbit()?.release(); down = null; el.classList.remove('is-dragging'); });
     el.addEventListener('pointerleave', () => { getOrbit()?.setHover(-1); el.classList.remove('is-over-work'); });
     // sideways wheel or trackpad turns the ring; up and down stays with the page
-    let acc = 0, accT = 0;
+    let acc = 0, accT = 0, lastStep = 0;
     el.addEventListener('wheel', ev => {
         const O = getOrbit(); if (!O || !isActive()) return;
         if (Math.abs(ev.deltaX) <= Math.abs(ev.deltaY) && !ev.shiftKey) return;
@@ -539,7 +542,8 @@ export function bindOrbitInput(el, getOrbit, getCamera, { reduce, redraw, isActi
         const d = ev.shiftKey && !ev.deltaX ? ev.deltaY : ev.deltaX;
         const now = performance.now(); if (now - accT > 300) acc = 0; accT = now;
         acc += d;
-        if (Math.abs(acc) > 60) { O.step(Math.sign(acc)); acc = 0; redraw?.(); }
+        if (O.calm && now - lastStep < 900) { acc = 0; return; }   // the calm scenes: one work per gesture, at most
+        if (Math.abs(acc) > (O.calm ? 90 : 60)) { O.step(Math.sign(acc)); acc = 0; lastStep = now; redraw?.(); }
     }, { passive: false });
     window.addEventListener('keydown', ev => {
         const O = getOrbit(); if (!O || !isActive() || document.querySelector('dialog[open]')) return;
