@@ -120,7 +120,7 @@
     // position are ever animated (never height, which re-lays the page out on every frame). The open one fades away,
     // then every line glides from where it was to where it now belongs while the new text fades in.
     const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const EASE = 'cubic-bezier(.25, .8, .25, 1)';
+    const EASE = 'cubic-bezier(.22, 1, .36, 1)';   // the same long, soft ease-out as the words' entrance
     const body = d => [...d.children].filter(c => c.tagName !== 'SUMMARY');
     const wasD = new WeakMap();
     const markD = box => wasD.set(box, { tops: [...box.querySelectorAll(':scope > *, :scope > * > *, details > summary')].map(c => [c, c.getBoundingClientRect().top]) });
@@ -129,10 +129,10 @@
         before.tops.forEach(([c, top]) => { if (!c.isConnected || c.closest('details:not([open]) > :not(summary)')) return;
             const dy = top - c.getBoundingClientRect().top;
             if (Math.abs(dy) > 0.5 && !c.parentElement.closest('[data-gliding]')) { c.dataset.gliding = '1';
-                const a = c.animate([{ transform: `translateY(${dy}px)` }, { transform: 'translateY(0)' }], { duration: 620, easing: EASE });
+                const a = c.animate([{ transform: `translateY(${dy}px)` }, { transform: 'translateY(0)' }], { duration: 760, easing: EASE });
                 a.onfinish = a.oncancel = () => delete c.dataset.gliding; } });
     }
-    const fadeOut = (d, ms) => Promise.all(body(d).map(c => c.animate([{ opacity: 1 }, { opacity: 0 }], { duration: ms, easing: 'ease-out', fill: 'forwards' }).finished.catch(() => {})));
+    const fadeOut = (d, ms) => Promise.all(body(d).map(c => c.animate([{ opacity: 1 }, { opacity: 0 }], { duration: ms, easing: 'cubic-bezier(.4, 0, .6, 1)', fill: 'forwards' }).finished.catch(() => {})));
     const settle = d => body(d).forEach(c => c.getAnimations().forEach(a => a.cancel()));
     let busy = false;
     document.addEventListener('click', async e => { if (!desk) return;
@@ -141,7 +141,7 @@
         e.preventDefault(); if (busy) return; busy = true;
         const others = [...box.querySelectorAll('details[open]')].filter(x => x !== d && !x.contains(d) && !d.contains(x));
         const closing = d.open ? [d, ...others] : others;
-        if (!calm() && closing.length) { closing.forEach(x => fadeOut(x, 200)); await new Promise(r => setTimeout(r, 200)); }
+        if (!calm() && closing.length) { closing.forEach(x => fadeOut(x, 240)); await new Promise(r => setTimeout(r, 240)); }
         markD(box);
         closing.forEach(x => { x.open = false; settle(x); });
         if (!closing.includes(d)) d.open = true;
@@ -153,7 +153,7 @@
         if (phone) expand(box);
         glideD(box);
         if (!d.open) return;
-        if (!calm()) body(d).forEach(c => c.animate([{ opacity: 0, transform: 'translateY(-6px)' }, { opacity: 1, transform: 'translateY(0)' }], { duration: 520, delay: 140, easing: EASE, fill: 'backwards' }));
+        if (!calm()) body(d).forEach(c => c.animate([{ opacity: 0, transform: 'translateY(-8px)' }, { opacity: 1, transform: 'translateY(0)' }], { duration: 700, delay: 200, easing: EASE, fill: 'backwards' }));
         if (phone) setTimeout(() => {   // the opened row near the top of the words
             const r = d.getBoundingClientRect(), b = box.getBoundingClientRect();
             box.scrollTo({ top: box.scrollTop + r.top - b.top - 40, behavior: 'smooth' });

@@ -858,3 +858,27 @@ html:not(.preloaded) body { overflow: hidden; }
     .stage.is-arriving .place-copy > *, .stage.is-arriving .work-caption { animation-name: copy-in-desk; will-change: opacity, transform; }
 }
 @keyframes copy-in-desk { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+
+/* computers, finer motion (Maleesa, Dec 28): one family of easing everywhere (a long, soft ease-out), a little more
+   time, a clearer rhythm between lines, and the work scenes' words arriving line by line too. Phones unchanged. */
+@media (min-width: 701px) and (hover: hover) and (pointer: fine) {
+    .stage.is-arriving .place-copy > *, .stage.is-arriving .work-caption { animation-duration: 1.5s; animation-timing-function: cubic-bezier(.22, 1, .36, 1); }
+    .stage.is-arriving .place-copy > :nth-child(1) { animation-delay: 0.05s; }
+    .stage.is-arriving .place-copy > :nth-child(2) { animation-delay: 0.17s; }
+    .stage.is-arriving .place-copy > :nth-child(3) { animation-delay: 0.3s; }
+    .stage.is-arriving .place-copy > :nth-child(4) { animation-delay: 0.42s; }
+    .stage.is-arriving .place-copy > :nth-child(n+5) { animation-delay: 0.52s; }
+    .stage.is-arriving .work-caption { animation-delay: 0.6s; }
+    /* the work scenes: the box itself just fades, its lines rise into place one after another */
+    .sub .place-copy { transform: none; transition: opacity 0.8s cubic-bezier(.22, 1, .36, 1) 0.3s; }
+    html.sub-arrived .sub .place-copy > * { animation: copy-in-desk 1.4s cubic-bezier(.22, 1, .36, 1) both; }
+    html.sub-arrived .sub .place-copy > :nth-child(2) { animation-delay: 0.42s; }
+    html.sub-arrived .sub .place-copy > :nth-child(3) { animation-delay: 0.54s; }
+    html.sub-arrived .sub .place-copy > :nth-child(n+4) { animation-delay: 0.66s; }
+    html.sub-arrived .sub .place-copy > :nth-child(1) { animation-delay: 0.3s; }
+    html:not(.sub-arrived) .sub .place-copy, html:not(.sub-arrived) .sub .work-caption { transition-duration: 0.45s; transition-timing-function: ease; }
+    /* the caption under a work in focus, and the drop-down labels: the same soft ease, a touch slower */
+    .work-caption.is-new .wc-title, .work-caption.is-new .wc-type { animation-duration: 0.9s; animation-timing-function: cubic-bezier(.22, 1, .36, 1); }
+    .place-more summary, .place-more summary::before { transition-duration: 0.45s; transition-timing-function: cubic-bezier(.22, 1, .36, 1); }
+}
+@keyframes copy-in-desk { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: none; } }
