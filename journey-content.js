@@ -129,15 +129,12 @@
             if (b.querySelector('details[open]')) return;
             b.classList.remove('is-anchored'); b.style.setProperty('--h0', b.offsetHeight + 'px'); b.classList.add('is-anchored'); }); };
     setTimeout(anchor, 300); document.fonts?.ready.then(anchor); window.addEventListener('resize', anchor);
-    // portrait phones (Maleesa, Dec 28): the opening chapter's words are centred in the sky; when "More about this world"
-    // opens they grow both ways, so if their top would reach the top bar they ease down just enough to clear it
-    const lift = () => { if (desk || !tall.matches) return;
-        document.querySelectorAll('#world .place-copy').forEach(b => {
-            const bar = document.querySelector('.lab-nav')?.getBoundingClientRect().bottom || 56;
-            const top = b.offsetTop - b.offsetHeight / 2;
-            b.style.setProperty('--lift', Math.max(0, Math.ceil(bar + 14 - top)) + 'px'); }); };
-    document.querySelectorAll('#world .place-copy').forEach(b => b.addEventListener('toggle', () => requestAnimationFrame(lift), true));
-    window.addEventListener('resize', lift); setTimeout(lift, 400);
+    // portrait phones (Maleesa, Dec 28): the opening chapter's words stay exactly where they are when "More about this
+    // world" opens; the box is held by its closed height, so the paragraph simply appears below the line, nothing moves
+    const hold = () => { if (desk || !tall.matches) return;
+        document.querySelectorAll('#world .place-copy').forEach(b => { if (b.querySelector('details[open]')) return;
+            b.style.setProperty('--h0', b.offsetHeight + 'px'); }); };
+    window.addEventListener('resize', hold); setTimeout(hold, 400); document.fonts?.ready.then(hold);
     // computers (Maleesa, Dec 28): the chapter's dark veil shows only while one of its drop-downs is open
     document.addEventListener('toggle', e => { if (!desk || !(e.target instanceof HTMLDetailsElement)) return;
         const sc = e.target.closest('.stage-copy'); if (sc) sc.classList.toggle('has-open', !!sc.querySelector('details[open]')); }, true);
