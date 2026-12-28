@@ -86,23 +86,42 @@
     const scrolly = () => document.querySelectorAll('.place-copy').forEach(b => b.classList.toggle('is-scrolly', b.scrollHeight > b.clientHeight + 60 && getComputedStyle(b).overflowY !== 'visible'));
     document.addEventListener('toggle', () => requestAnimationFrame(scrolly), true);
     window.addEventListener('resize', scrolly); setTimeout(scrolly, 300);
-    // a longer list of interests reads as a compact list: opening one closes the one that was open
-    document.querySelectorAll('[data-fill="interests"]').forEach(box => box.addEventListener('toggle', e => {
-        if (e.target.open) box.querySelectorAll('details[open]').forEach(d => { if (d !== e.target) d.open = false; });
-    }, true));
 
     // portrait phones (Maleesa, Dec 27): one drop-down open at a time; once one opens, the chapter's words may use the
     // whole screen under the top bar, with the opened row brought into view; leaving the chapter closes them again
     const tall = matchMedia('(max-width: 700px) and (orientation: portrait)');
     const expand = box => box.classList.toggle('is-expanded', tall.matches && !!box.querySelector('details[open]'));
-    document.querySelectorAll('main .stage:not(#world):not(#contact):not(#projects) .place-copy').forEach(box => box.addEventListener('toggle', e => {
-        if (!tall.matches || !(e.target instanceof HTMLDetailsElement)) return;
-        if (e.target.open) box.querySelectorAll('details[open]').forEach(d => { if (d !== e.target) d.open = false; });
+    // every device (Maleesa, Dec 28): one drop-down open at a time in each chapter, opening and closing smoothly; the one
+    // that was open folds away as the new one unfolds
+    const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const EASE = 'cubic-bezier(.3, .7, .2, 1)', DUR = 520;
+    const body = d => d.querySelector(':scope > .more-body') || d.querySelector(':scope > :not(summary)');
+    function fold(d) {   // close smoothly: the body eases shut, then the drop-down really closes
+        const b = body(d); if (!d.open || d.dataset.folding) return;
+        if (!b || calm()) { d.open = false; return; }
+        d.dataset.folding = '1';
+        const a = b.animate([{ height: b.offsetHeight + 'px', opacity: 1, overflow: 'hidden' }, { height: '0px', opacity: 0, overflow: 'hidden' }], { duration: DUR, easing: EASE });
+        a.onfinish = a.oncancel = () => { delete d.dataset.folding; const box = d.closest('.place-copy'); if (box && tall.matches) mark(box); d.open = false; };
+    }
+    function unfold(d) {
+        const b = body(d); if (!b || calm()) return;
+        b.animate([{ height: '0px', opacity: 0, overflow: 'hidden' }, { height: b.offsetHeight + 'px', opacity: 1, overflow: 'hidden' }], { duration: DUR + 80, easing: EASE });
+    }
+    document.addEventListener('click', e => {
+        const sm = e.target.closest?.('.place-copy details > summary'); if (!sm) return;
+        const d = sm.parentElement;
+        if (d.open) { e.preventDefault(); fold(d); }   // closing: fold it away instead of snapping shut
+    }, true);
+    document.querySelectorAll('.place-copy').forEach(box => box.addEventListener('toggle', e => {
+        if (!(e.target instanceof HTMLDetailsElement) || !e.target.open) { if (box.closest('main') && tall.matches) { expand(box); glide(box); } return; }
+        box.querySelectorAll('details[open]').forEach(d => { if (d !== e.target && !d.contains(e.target)) fold(d); });
+        unfold(e.target);
+        if (!box.closest('main') || box.closest('#world, #contact, #projects') || !tall.matches) return;
         expand(box); glide(box);
-        if (e.target.open) setTimeout(() => {   // after the box has risen: the opened row near the top of the words
+        setTimeout(() => {   // after the box has risen: the opened row near the top of the words
             const r = e.target.getBoundingClientRect(), b = box.getBoundingClientRect();
             box.scrollTo({ top: box.scrollTop + r.top - b.top - 40, behavior: 'smooth' });
-        }, 560);
+        }, 600);
     }, true));
     // the words glide to their new places instead of jumping (where each line was a moment ago, eased to where it is now)
     const was = new WeakMap();
@@ -124,8 +143,9 @@
     // arriving in a chapter: its words ease in, one line after another (once each time you come to it)
     let hereStage = null;
     const arrive = () => {
-        const mid = innerHeight * 0.5;
-        const st = [...document.querySelectorAll('main [data-stage]')].find(s => { const r = s.getBoundingClientRect(); return r.top <= mid && r.bottom > mid; });
+        // the chapter whose words are starting to show (its own scroll past 0.02, where they begin to fade in), so the
+        // easing runs while you can see it, whether you swipe, scroll, use the keys or jump with a link
+        const st = [...document.querySelectorAll('main [data-stage]')].find(s => { const r = s.getBoundingClientRect(), t = -r.top / r.height; return t >= 0.015 && t < 0.8; });
         if (st === hereStage) return;
         if (hereStage) hereStage.classList.remove('is-arriving');
         hereStage = st || null;
