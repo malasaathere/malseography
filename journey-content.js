@@ -98,12 +98,21 @@
     document.querySelectorAll('main .stage:not(#world):not(#contact):not(#projects) .place-copy').forEach(box => box.addEventListener('toggle', e => {
         if (!tall.matches || !(e.target instanceof HTMLDetailsElement)) return;
         if (e.target.open) box.querySelectorAll('details[open]').forEach(d => { if (d !== e.target) d.open = false; });
-        expand(box);
+        expand(box); glide(box);
         if (e.target.open) setTimeout(() => {   // after the box has risen: the opened row near the top of the words
             const r = e.target.getBoundingClientRect(), b = box.getBoundingClientRect();
             box.scrollTo({ top: box.scrollTop + r.top - b.top - 40, behavior: 'smooth' });
         }, 560);
     }, true));
+    // the words glide to their new places instead of jumping (where each line was a moment ago, eased to where it is now)
+    const was = new WeakMap();
+    const mark = box => was.set(box, [...box.children].map(c => c.getBoundingClientRect().top));
+    document.addEventListener('click', e => { const box = e.target.closest?.('summary') && e.target.closest('.place-copy'); if (box && tall.matches) mark(box); }, true);
+    function glide(box) {
+        const before = was.get(box); was.delete(box); if (!before || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+        [...box.children].forEach((c, k) => { const dy = (before[k] ?? 0) - c.getBoundingClientRect().top;
+            if (Math.abs(dy) > 1) c.animate([{ transform: `translateY(${dy}px)` }, { transform: 'none' }], { duration: 600, easing: 'cubic-bezier(.3, .7, .2, 1)' }); });
+    }
     const shut = () => { if (!tall.matches) return;
         document.querySelectorAll('.place-copy.is-expanded').forEach(box => {
             const st = box.closest('[data-stage]').getBoundingClientRect();
@@ -111,6 +120,18 @@
                 box.querySelectorAll('details[open]').forEach(d => d.open = false); box.scrollTop = 0; expand(box); }
         }); };
     window.addEventListener('scroll', shut, { passive: true });
+
+    // arriving in a chapter: its words ease in, one line after another (once each time you come to it)
+    let hereStage = null;
+    const arrive = () => {
+        const mid = innerHeight * 0.5;
+        const st = [...document.querySelectorAll('main [data-stage]')].find(s => { const r = s.getBoundingClientRect(); return r.top <= mid && r.bottom > mid; });
+        if (st === hereStage) return;
+        if (hereStage) hereStage.classList.remove('is-arriving');
+        hereStage = st || null;
+        if (st && st.id !== 'forest') { void st.offsetWidth; st.classList.add('is-arriving'); }
+    };
+    window.addEventListener('scroll', arrive, { passive: true }); setTimeout(arrive, 400);
 
     // phones: each place shows only its short line; the detail opens in a sheet, so the text never sits on him
     document.querySelectorAll('.place-copy').forEach(el => {
