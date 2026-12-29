@@ -931,3 +931,10 @@ html::-webkit-scrollbar, body::-webkit-scrollbar { display: none; width: 0; heig
 .place-copy .copyright { margin: 22px 0 0; font-size: 11px; line-height: 1.6; letter-spacing: 0.04em; color: rgba(232, 241, 238, 0.5); }
 #contact .copyright { margin-left: auto; margin-right: auto; max-width: 44ch; text-align: center; }
 @media (max-width: 700px) { #contact .copyright { margin-top: 14px; font-size: 10px; } }
+
+/* computers (Maleesa, Dec 29): the opening chapter's words sit a little lower, and the chapters whose words never
+   scroll (the opening one and Contact) have no edge fade at all, so their first line shows at full strength */
+@media (min-width: 701px) and (hover: hover) and (pointer: fine) {
+    main [data-side="center"] .place-copy, main #contact .place-copy { -webkit-mask-image: none !important; mask-image: none !important; }
+    main [data-side="center"] .place-copy { top: calc(clamp(96px, 17vh, 200px) + 24px); }
+}
