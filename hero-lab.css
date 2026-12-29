@@ -986,3 +986,80 @@ html::-webkit-scrollbar, body::-webkit-scrollbar { display: none; width: 0; heig
     #experience .tl-year { margin-left: 0 !important; }
     #experience .tl .place-more .more-body, #experience .tl .place-more p { margin-left: 0 !important; }
 }
+
+/* portrait phones, layout A (Maleesa chose it, Dec 29): in Story, Expertise, Interests, Experience and Recent only the
+   title and one line show, low on the left, with one large button under them in thumb reach; the button raises a sheet
+   that holds the list. Everywhere else (desktop, landscape, the opening, Works, Contact) is unchanged. */
+.ch-open, .ch-sheet { display: none; }
+@media (max-width: 700px) and (orientation: portrait) {
+    :is(#story, #expertise, #interests, #experience, #recent) .place-copy.has-sheet {
+        top: auto !important; bottom: calc(34px + env(safe-area-inset-bottom)) !important; left: 24px !important; right: 24px !important;
+        display: block !important; max-height: none !important; overflow: visible !important; -webkit-mask-image: none !important; mask-image: none !important; }
+    .place-copy.has-sheet > :not(.place-kicker):not(.place-title):not(.place-text):not(.ch-open) { display: none !important; }
+    .place-copy.has-sheet .place-title { font-size: clamp(36px, 11vw, 46px) !important; line-height: 1.02; margin: 0 0 12px !important; max-width: none; }
+    .place-copy.has-sheet .place-text { margin: 0 0 22px !important; font-size: 15px; line-height: 1.5; max-width: 30ch; color: rgba(238, 245, 242, 0.86); }
+    .place-copy.has-sheet .place-title + .ch-open { margin-top: 10px; }
+    .ch-open { display: flex; align-items: center; justify-content: space-between; width: 100%; height: 58px; padding: 0 9px 0 24px; border-radius: 29px;
+        border: 1px solid rgba(255, 255, 255, 0.13); background: rgba(10, 24, 22, 0.46); -webkit-backdrop-filter: blur(18px) saturate(1.2); backdrop-filter: blur(18px) saturate(1.2);
+        color: #eef5f2; font: 500 15px 'Inter Tight', sans-serif; letter-spacing: 0.01em; cursor: pointer; -webkit-tap-highlight-color: transparent; transition: transform .25s ease, background .25s ease; }
+    .ch-open:active { transform: scale(0.98); background: rgba(10, 24, 22, 0.62); }
+    .ch-open .ch-r { display: flex; align-items: center; gap: 10px; }
+    .ch-open .ch-n { font-size: 12px; font-weight: 400; color: rgba(238, 245, 242, 0.62); }
+    .ch-open .ch-a { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; background: #f2d49a; color: #10201d; font-size: 18px; }
+    :is(#story, #expertise, #interests, #experience, #recent) .stage-copy::after { height: 100% !important;
+        background: linear-gradient(to bottom, rgba(3, 12, 11, 0.35) 0%, rgba(3, 12, 11, 0) 26%, rgba(3, 12, 11, 0) 50%, rgba(3, 12, 11, 0.5) 70%, rgba(3, 12, 11, 0.86) 100%) !important; }
+    #expertise .stage-copy::after { background: linear-gradient(to bottom, rgba(3, 12, 11, 0.4) 0%, rgba(3, 12, 11, 0.05) 26%, rgba(3, 12, 11, 0.05) 46%, rgba(3, 12, 11, 0.6) 66%, rgba(3, 12, 11, 0.9) 100%) !important; }
+    :is(#story, #expertise, #interests, #experience, #recent) .stage-copy::before { opacity: 0 !important; }
+
+    /* the sheet */
+    .ch-sheet { display: block; position: fixed; inset: 0; z-index: 60; }
+    .ch-sheet[hidden] { display: none; }
+    .ch-scrim { position: absolute; inset: 0; background: rgba(2, 8, 7, 0.5); opacity: 0; transition: opacity .42s ease; touch-action: none; }
+    .ch-sheet.is-up .ch-scrim { opacity: 1; }
+    .ch-panel { position: absolute; left: 0; right: 0; bottom: 0; height: 74svh; display: flex; flex-direction: column;
+        border-radius: 26px 26px 0 0; border-top: 1px solid rgba(255, 255, 255, 0.12); background: rgba(8, 20, 18, 0.86);
+        -webkit-backdrop-filter: blur(22px) saturate(1.2); backdrop-filter: blur(22px) saturate(1.2);
+        transform: translateY(100%); transition: transform .48s cubic-bezier(.22, 1, .36, 1); padding-bottom: env(safe-area-inset-bottom); }
+    .ch-sheet.is-up .ch-panel { transform: translateY(0); }
+    .ch-sheet.is-closing .ch-panel { transition-duration: .4s; transition-timing-function: cubic-bezier(.4, 0, 1, 1); }
+    .ch-grip { flex: none; height: 26px; width: 100%; border: 0; background: none; position: relative; cursor: pointer; }
+    .ch-grip::after { content: ''; position: absolute; left: 50%; top: 11px; width: 40px; height: 4px; margin-left: -20px; border-radius: 2px; background: rgba(255, 255, 255, 0.3); }
+    .ch-scroll { flex: 1; overflow-y: auto; overscroll-behavior: contain; padding: 4px 24px 18px; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+    .ch-scroll .place-kicker { margin: 0 0 4px; }
+    .ch-scroll .place-title { font-size: 32px !important; line-height: 1.04; margin: 0 0 14px !important; }
+    .ch-close { flex: none; margin: 0 24px 14px; height: 48px; border-radius: 24px; border: 1px solid rgba(255, 255, 255, 0.14); background: rgba(255, 255, 255, 0.04);
+        color: rgba(238, 245, 242, 0.86); font: 500 14px 'Inter Tight', sans-serif; cursor: pointer; }
+    /* the rows inside: one clear line each, a full thumb target, a hairline between */
+    .ch-body .place-list { margin: 0; padding: 0; list-style: none; }
+    .ch-body .place-list > li, .ch-body > .place-more { border-top: 1px solid rgba(255, 255, 255, 0.09); margin: 0 !important; padding: 0; display: block; text-align: left; }
+    .ch-body .place-more summary { display: flex !important; align-items: center; justify-content: space-between !important; min-height: 54px; margin: 0 !important; padding: 0;
+        font: 400 16px 'Inter Tight', sans-serif !important; letter-spacing: 0 !important; text-transform: none !important; color: #eef5f2 !important; list-style: none; cursor: pointer; }
+    .ch-body .place-more summary::-webkit-details-marker { display: none; }
+    .ch-body .place-more summary::before { display: none !important; }
+    .ch-body .place-more summary::after { content: '+' !important; display: block !important; position: static !important; width: auto !important; height: auto !important; background: none !important;
+        font-size: 20px; color: #f2d49a; transform: none; transition: transform .3s ease; margin-left: 12px; opacity: 0.85; border: 0 !important; }
+    .ch-body .place-more[open] > summary::after { transform: rotate(45deg); }
+    .ch-body .place-more .more-body, .ch-body .place-more > p, .ch-body .place-more > div { margin: 0 0 16px !important; text-align: left !important; font-size: 14.5px; line-height: 1.6; color: rgba(238, 245, 242, 0.8); }
+    .ch-body .place-more p { margin: 0 0 10px !important; text-align: left !important; }
+    .ch-body h3 { font-size: 21px; margin: 14px 0 6px; }
+    /* Experience: the date small and gold above each role */
+    .ch-body .tl { padding-top: 12px !important; }
+    .ch-body .tl-year { display: block; margin: 0; font-size: 14px; line-height: 1.2; text-align: left; }
+    .ch-body .tl .place-more summary { min-height: 40px; }
+    .ch-body .tl-org { color: #f2d49a !important; }
+    /* Recent: the project name links out; its "About it" opens below */
+    .ch-body .place-list > li > .place-link { display: inline-block; margin: 14px 0 0; font-size: 17px; }
+    .ch-body .place-list > li .place-more summary { min-height: 40px; font-size: 13px !important; color: rgba(238, 245, 242, 0.66) !important; }
+    .ch-body > :not(.place-list):not(.place-more) { margin-top: 16px; }
+    /* Story: one long read, no row to tap first */
+    .ch-sheet.is-single .ch-body .place-more > summary { display: none !important; }
+    .ch-sheet.is-single .ch-body > .place-more { border-top: 0; }
+}
+@media (max-width: 700px) and (orientation: portrait) {
+    .ch-body .place-more > :not(summary), .ch-body .place-more .more-body > * { margin-left: 0 !important; padding-left: 0 !important; border-left: 0 !important; }
+    .ch-body h3, .ch-body .more-body h3 { font-family: 'Instrument Serif', serif !important; font-weight: 400 !important; font-size: 23px !important; letter-spacing: 0 !important; color: #f2d49a !important; margin: 18px 0 6px !important; }
+    .ch-body .tl .place-more summary { font-size: 16px !important; color: #eef5f2 !important; }
+}
+@media (max-width: 700px) and (orientation: portrait) {
+    .ch-sheet .ch-body .place-list > li.tl .place-more > summary { font-size: 16px !important; color: #eef5f2 !important; letter-spacing: 0 !important; }
+}

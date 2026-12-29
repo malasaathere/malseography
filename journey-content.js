@@ -436,4 +436,71 @@
         document.querySelectorAll('#sub .work-caption').forEach(cp => { cp.hidden = cp.dataset.key !== k; });
     });
     window.__openGallery = openGallery;
+
+    {    // portrait phones, layout A (Maleesa chose it, Dec 29): each list chapter shows only its title and one line, with one
+    // large button; the button raises a sheet from the bottom that holds the whole list, so the scene stays clear and
+    // there is one obvious thing to do. The list is moved into the sheet while it is open and put back when it closes.
+    const SHEET = { story: 'Read my story', expertise: 'See what I make', interests: 'See what I explore', experience: 'Walk the path', recent: 'See the projects' };
+    const UNIT = { story: '', expertise: 'crafts', interests: 'interests', experience: 'steps', recent: 'projects' };
+    const sheet = document.createElement('div');
+    sheet.className = 'ch-sheet'; sheet.hidden = true;
+    sheet.innerHTML = `<div class="ch-scrim"></div><div class="ch-panel" role="dialog" aria-modal="true" aria-labelledby="ch-t">
+        <button type="button" class="ch-grip" aria-label="Close"></button><div class="ch-scroll"><p class="place-kicker"></p><h2 class="place-title" id="ch-t"></h2><div class="ch-body"></div></div>
+        <button type="button" class="ch-close">Close</button></div>`;
+    document.body.appendChild(sheet);
+    const panel = sheet.querySelector('.ch-panel'), sBody = sheet.querySelector('.ch-body'), sScroll = sheet.querySelector('.ch-scroll');
+    let back = null, opener = null;
+    const HEAD = el => el.matches('.place-kicker, .place-title, .place-text, .sheet-toggle, .ch-open');
+    const closeSheet = () => {
+        if (sheet.hidden || sheet.classList.contains('is-closing')) return;
+        sheet.classList.remove('is-up'); sheet.classList.add('is-closing');
+        setTimeout(() => {
+            if (back) { const [box, nodes] = back; nodes.forEach(n => box.appendChild(n));
+                box.querySelectorAll('details[open]').forEach(d => d.open = false); box.classList.remove('is-single'); }
+            back = null; sheet.hidden = true; sheet.classList.remove('is-closing'); sBody.innerHTML = '';
+            if (opener) opener.focus({ preventScroll: true });
+        }, 420);
+    };
+    const openSheet = (box, id, btn) => {
+        const nodes = [...box.children].filter(n => !HEAD(n));
+        back = [box, nodes]; opener = btn;
+        sheet.querySelector('.place-kicker').textContent = box.querySelector('.place-kicker')?.textContent || '';
+        sheet.querySelector('.place-title').innerHTML = box.querySelector('.place-title')?.innerHTML || '';
+        nodes.forEach(n => sBody.appendChild(n));
+        const ds = sBody.querySelectorAll('details');
+        sheet.classList.toggle('is-single', ds.length === 1); if (ds.length === 1) ds[0].open = true;
+        sheet.dataset.ch = id; sScroll.scrollTop = 0; sheet.hidden = false; void panel.offsetWidth; sheet.classList.add('is-up');
+        setTimeout(() => sheet.querySelector('.ch-close').focus({ preventScroll: true }), 50);
+    };
+    sBody.addEventListener('toggle', e => {   // one row open at a time, the opened row eased into view
+        const d = e.target; if (!(d instanceof HTMLDetailsElement) || !d.open || sheet.classList.contains('is-single')) return;
+        sBody.querySelectorAll('details[open]').forEach(o => { if (o !== d && !o.contains(d)) o.open = false; });
+        setTimeout(() => { const r = d.getBoundingClientRect(), b = sScroll.getBoundingClientRect();
+            if (r.top < b.top + 10 || r.top > b.top + b.height * 0.45) sScroll.scrollTo({ top: sScroll.scrollTop + r.top - b.top - 12, behavior: 'smooth' }); }, 60);
+    }, true);
+    sheet.querySelector('.ch-scrim').addEventListener('click', closeSheet);
+    sheet.querySelector('.ch-close').addEventListener('click', closeSheet);
+    sheet.querySelector('.ch-grip').addEventListener('click', closeSheet);
+    sheet.addEventListener('wheel', e => { if (!sScroll.contains(e.target)) e.preventDefault(); }, { passive: false });
+    sheet.querySelector('.ch-scrim').addEventListener('touchmove', e => e.preventDefault(), { passive: false });
+    document.addEventListener('keydown', e => { if (e.key === 'Escape') closeSheet(); });
+    // a pull down from the top of the sheet closes it, as people expect from a phone sheet
+    let y0 = null, pull = 0;
+    panel.addEventListener('touchstart', e => { y0 = (sScroll.scrollTop <= 0 || !sScroll.contains(e.target)) ? e.touches[0].clientY : null; pull = 0; }, { passive: true });
+    panel.addEventListener('touchmove', e => { if (y0 == null) return; pull = Math.max(0, e.touches[0].clientY - y0);
+        if (pull > 0) { panel.style.transition = 'none'; panel.style.transform = `translateY(${pull}px)`; } }, { passive: true });
+    panel.addEventListener('touchend', () => { if (y0 == null) return; panel.style.transition = ''; panel.style.transform = '';
+        if (pull > 90) closeSheet(); y0 = null; });
+    tall.addEventListener?.('change', () => { if (!tall.matches) closeSheet(); });
+    Object.keys(SHEET).forEach(id => {
+        const box = document.querySelector('#' + id + ' .place-copy'); if (!box) return;
+        const n = box.querySelectorAll('summary').length, links = box.querySelectorAll('.place-list > li').length;
+        const count = id === 'recent' ? links : n;
+        const b = document.createElement('button'); b.type = 'button'; b.className = 'ch-open';
+        b.setAttribute('aria-haspopup', 'dialog');
+        b.innerHTML = `<span class="ch-l">${SHEET[id]}</span><span class="ch-r">${UNIT[id] && count ? `<span class="ch-n">${count} ${UNIT[id]}</span>` : ''}<span class="ch-a" aria-hidden="true">↑</span></span>`;
+        b.addEventListener('click', () => openSheet(box, id, b));
+        box.classList.add('has-sheet'); box.appendChild(b);
+    });
+    }
 })();
