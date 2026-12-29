@@ -70,10 +70,15 @@
         const M = []; for (let i = 0; i < (reduce ? 0 : 40); i++) M.push({ x: rnd() * IW, y: 300 + rnd() * 900, s: 2 + rnd() * 5, o: rnd() * 6.28, v: 4 + rnd() * 10 });
         let px = 0, py = 0, mx = 0, my = 0;
         addEventListener('pointermove', e => { mx = e.clientX / W - 0.5; my = e.clientY / H - 0.5; }, { passive: true });
-        let phase = 'load', bt = 0, last = t0, fadeIn = 0;
+        let phase = 'load', bt = 0, last = t0, fadeIn = 0, pfN = 0, pfT = 0;
         const ease = k => k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2, cl = k => Math.max(0, Math.min(1, k));
         function frame(now) {
-            const dt = Math.min(0.05, (now - last) / 1000); last = now;
+            const dt = Math.min(phase === 'enter' ? 0.1 : 0.05, (now - last) / 1000); last = now;   // the walk keeps its own time, even on a slow frame
+            // (Dec 29) a device that can't keep up draws the doorway a little less finely, and with fewer glints, rather
+            // than stuttering; checked every half second, only ever stepping down, so the picture never pulses
+            if (phase === 'load' && now - t0 > 600) { pfN++; pfT += dt;
+                if (pfN >= 30) { if (pfT / pfN > 0.022 && dpr > 0.75) { dpr = Math.max(0.75, dpr - 0.25); size(); if (dpr <= 1) G.length = Math.min(G.length, 140); }
+                    pfN = 0; pfT = 0; } }
             if (!done) target = Math.min(0.9, target + dt * 0.012);
             shown += (target - shown) * Math.min(1, dt * (done ? 5 : 2.4));
             const sh = window.__plP != null ? window.__plP : shown;   // __plP: hold the filling at one point, for checking it
