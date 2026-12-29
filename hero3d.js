@@ -1046,12 +1046,16 @@ function update(dt) {
         P.update(t, camera, dt, mouse);
     }
 }
+let warmed = false;
 function frame(now) {
     if (!visible) return;
     const dt = last ? Math.min(0.05, (now - last) / 1000) : 0.016;
     last = now;
     update(dt);
-    composer.render();
+    // (Dec 29) while the doorway still covers everything, the world is drawn once (so it is ready) and then rests until
+    // the walk through the doorway begins, leaving the whole device to the preloader's own motion
+    const door = document.getElementById('preload');
+    if (!door || door.classList.contains('is-bursting') || !warmed) { composer.render(); warmed = true; }
     // phones that can't keep up draw at a slightly lower sharpness instead of stuttering (checked every 3 seconds;
     // it only ever steps down, so the picture never pulses)
     // (measured only while resting: a change of sharpness mid-flight would show as a jump)

@@ -38,7 +38,7 @@
         const el = document.getElementById('preload'), pct = document.getElementById('pl-pct');
         const cv = document.getElementById('pl-dust'), cx = cv.getContext('2d');
         const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-        let target = 0.04, shown = 0, done = false, t0 = performance.now(), W = 0, H = 0, dpr = Math.min(2, devicePixelRatio || 1);
+        let target = 0.04, shown = 0, done = false, t0 = performance.now(), W = 0, H = 0, dpr = Math.min(1.5, devicePixelRatio || 1);   // (Dec 29) a soft painted scene: 1.5 is sharp enough and much lighter to draw
         const size = () => { W = innerWidth; H = innerHeight; cv.width = W * dpr; cv.height = H * dpr; };
         size(); addEventListener('resize', size);
         window.__plSet = v => { target = Math.max(target, Math.min(0.97, v)); };
@@ -62,7 +62,7 @@
         const dim = () => { const i = L.him.i, c = document.createElement('canvas'); c.width = i.naturalWidth; c.height = i.naturalHeight; const g = c.getContext('2d');
             g.drawImage(i, 0, 0); g.globalCompositeOperation = 'source-atop'; g.fillStyle = 'rgba(6, 22, 20, 0.78)'; g.fillRect(0, 0, c.width, c.height); HIMD = c; };
         // the doorway's light, revealed from the water outwards (drawn into its own canvas each frame)
-        const LC = document.createElement('canvas'), lg = LC.getContext('2d');
+        const LC = document.createElement('canvas'), lg = LC.getContext('2d'); let lcFill = -1;
         // soft glints lifting through the light, and a few gold motes drifting over the lake
         const rnd = Math.random, small = innerWidth < 700, COL = ['236, 250, 244', '200, 238, 226', '255, 236, 196', '255, 170, 200', '170, 200, 255'];
         const G = []; for (let i = 0; i < (reduce ? 0 : small ? 160 : 320); i++) { const u = (rnd() + rnd() + rnd()) / 3;
@@ -106,13 +106,14 @@
                 put(L.world, 1);
                 // the light rises out of the water: revealed upwards and in its reflection downwards from the waterline
                 if (ok(L.light) && fill > 0.01) {
-                    const li = L.light.i; if (LC.width !== li.naturalWidth) { LC.width = li.naturalWidth; LC.height = li.naturalHeight; }
+                    const li = L.light.i; if (LC.width !== li.naturalWidth) { LC.width = li.naturalWidth; LC.height = li.naturalHeight; lcFill = -1; }
+                    if (Math.abs(fill - lcFill) > 0.002) { lcFill = fill;   // (Dec 29) the revealed light is redrawn only when the filling has moved on
                     lg.globalCompositeOperation = 'source-over'; lg.clearRect(0, 0, LC.width, LC.height); lg.drawImage(li, 0, 0);
                     const wl = WL - L.light.y, up = wl * Math.min(1, fill * 1.12), dn = (LC.height - wl) * Math.min(1, fill * 1.3);
                     const gr = lg.createLinearGradient(0, wl - up - 160, 0, wl + dn + 120);
                     const t = v => cl((v - (wl - up - 160)) / (up + dn + 280));
                     gr.addColorStop(0, 'rgba(0,0,0,0)'); gr.addColorStop(t(wl - up + 40), 'rgba(0,0,0,1)'); gr.addColorStop(t(wl + dn - 60), 'rgba(0,0,0,1)'); gr.addColorStop(1, 'rgba(0,0,0,0)');
-                    lg.globalCompositeOperation = 'destination-in'; lg.fillStyle = gr; lg.fillRect(0, 0, LC.width, LC.height);
+                    lg.globalCompositeOperation = 'destination-in'; lg.fillStyle = gr; lg.fillRect(0, 0, LC.width, LC.height); }
                     put(L.light, (0.35 + 0.65 * fill) * (0.94 + 0.06 * Math.sin(tw * 1.7)), LC);
                     // a soft glow where it stands on the water, swelling with it
                     const o = L.light, z = 1 + (Z - 1) * (1 + o.d * 0.9);
