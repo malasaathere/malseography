@@ -25,12 +25,12 @@ const PORTFOLIO_DATA = {
             },
             {
                 "name": "Instagram",
-                "url": "https://www.instagram.com/malseography/",
+                "url": "https://www.instagram.com/smrajasooriya/",
                 "icon": "instagram"
             },
             {
                 "name": "Facebook",
-                "url": "https://web.facebook.com/maleseography/",
+                "url": "https://www.facebook.com/maleesharajasooriya",
                 "icon": "facebook"
             }
         ]
