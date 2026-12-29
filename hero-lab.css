@@ -922,3 +922,7 @@ html:not(.preloaded) body { overflow: hidden; }
 @media (max-width: 700px) and (orientation: portrait) {
     #world .place-copy:not(.is-open) { transform: translateY(calc(var(--h0, 0px) * -0.5)); }
 }
+
+/* Maleesa, Dec 29: no browser scroll bar down the side of the page; scrolling works exactly as before */
+html, body { scrollbar-width: none; -ms-overflow-style: none; }
+html::-webkit-scrollbar, body::-webkit-scrollbar { display: none; width: 0; height: 0; }
