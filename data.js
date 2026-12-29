@@ -32,6 +32,11 @@ const PORTFOLIO_DATA = {
                 "name": "Facebook",
                 "url": "https://www.facebook.com/maleesharajasooriya",
                 "icon": "facebook"
+            },
+            {
+                "name": "WhatsApp",
+                "url": "https://wa.me/message/TVY2R4ARMC7HM1",
+                "icon": "whatsapp"
             }
         ]
     },

@@ -938,3 +938,5 @@ html::-webkit-scrollbar, body::-webkit-scrollbar { display: none; width: 0; heig
     main [data-side="center"] .place-copy, main #contact .place-copy { -webkit-mask-image: none !important; mask-image: none !important; }
     main [data-side="center"] .place-copy { top: calc(clamp(96px, 17vh, 200px) + 24px); }
 }
+/* phones (Dec 29): with WhatsApp added, the five contact links still fit on one line */
+@media (max-width: 700px) { #contact .socials { gap: 12px; letter-spacing: 0.13em; } }
