@@ -81,7 +81,8 @@
         contact: () => head('contact', 'The last chapter', 'Let\u2019s make something <em>new.</em>', 'Tell me about your idea, big or small.') +
             `<p class="mail"><a href="mailto:${esc(D.personal.email)}">${esc(D.personal.email)}</a></p>` +
             `<p class="mail"><a href="mailto:${esc(D.personal.secondaryEmail)}">${esc(D.personal.secondaryEmail)}</a></p>` +
-            `<p class="socials">${D.personal.socials.map(s => `<a href="${esc(s.url)}"${ext(s.url)}>${esc(s.name)}</a>`).join('')}</p>`
+            `<p class="socials">${D.personal.socials.map(s => `<a href="${esc(s.url)}"${ext(s.url)}>${esc(s.name)}</a>`).join('')}</p>` +
+            `<p class="copyright">\u00a9 ${new Date().getFullYear()} Malseography. All rights reserved. Please don\u2019t use or copy any work without permission.</p>`
     };
     document.querySelectorAll('[data-fill]').forEach(el => { const f = fill[el.dataset.fill]; if (f) el.innerHTML = f(); });
     // words long enough to scroll get a soft fade at their edges and a quiet veil behind them
