@@ -940,3 +940,49 @@ html::-webkit-scrollbar, body::-webkit-scrollbar { display: none; width: 0; heig
 }
 /* phones (Dec 29): with WhatsApp added, the five contact links still fit on one line */
 @media (max-width: 700px) { #contact .socials { gap: 12px; letter-spacing: 0.13em; } }
+
+/* portrait phones, one calm system for every chapter with a list (Maleesa, Dec 29: "too messy").
+   How people read a phone: the eye starts top-left and expects things in the same place on every screen, so each of
+   these five chapters is laid out the same way. The title, its kicker and one short line sit top-left in the sky; the
+   things to tap sit together at the bottom-left, in thumb reach, as one tidy column of equal rows. Everything shares one
+   left edge, his middle stays clear between the two, and the same soft shade (darker at the top and bottom) sits behind.
+   The layout before this one is kept in history (commit 999a485) if it is wanted back. */
+@media (max-width: 700px) and (orientation: portrait) {
+    :is(#story, #expertise, #interests, #experience, #recent) .place-copy,
+    :is(#story, #expertise, #interests, #experience, #recent) .place-copy.is-expanded {
+        left: 24px !important; right: 24px !important; top: calc(66px + env(safe-area-inset-top)) !important; bottom: max(20px, env(safe-area-inset-bottom)) !important;
+        display: flex; flex-direction: column; text-align: left !important; transform: none !important; }
+    :is(#story, #expertise, #interests, #experience, #recent) .place-copy > * { flex: none; }
+    :is(#story, #expertise, #interests, #experience, #recent) .place-copy > .sheet-toggle + * { margin-top: auto !important; }
+    /* the top: kicker, title, one line; the same size and rhythm on every screen */
+    :is(#story, #expertise, #interests, #experience, #recent) .place-kicker { margin: 0 0 4px; }
+    :is(#story, #expertise, #interests, #experience, #recent) .place-title { font-size: clamp(30px, 8.6vw, 38px) !important; line-height: 1.04; margin: 0 0 10px !important; max-width: 13ch; }
+    :is(#story, #expertise, #interests, #experience, #recent) .place-text { margin: 0 0 14px !important; max-width: 30ch; }
+    /* the bottom: one column of rows, each a full thumb target, all starting on the same edge with the same short line */
+    :is(#story, #expertise, #interests, #experience, #recent) .place-more summary { justify-content: flex-start !important; min-height: 42px; }
+    :is(#story, #expertise, #interests, #experience, #recent) .place-more summary::after { display: none !important; }
+    :is(#story, #expertise, #interests, #experience, #recent) .place-more summary::before { display: block !important; width: 16px; margin: 0 12px 0 0 !important; opacity: 0.55; }
+    :is(#story, #expertise, #interests, #experience, #recent) .place-more .more-body,
+    :is(#story, #expertise, #interests, #experience, #recent) .place-more p { margin-left: 28px !important; margin-right: 0 !important; text-align: left; }
+    :is(#story, #expertise, #interests, #experience, #recent) .place-list li { justify-content: flex-start !important; text-align: left !important; }
+    /* Experience: the date small and gold just above its role, all on the left like the rest */
+    #experience .tl { margin: 0 0 6px !important; gap: 0 !important; }
+    #experience .tl-year { display: block; margin: 0 0 0 28px; font-size: 12.5px; line-height: 1.2; text-align: left; }
+    #experience .tl .place-more summary { min-height: 30px; font-size: 13px; letter-spacing: 0.01em; }
+    /* Recent: each project's name with its "About it" right under it, close together, an even gap between projects */
+    #recent .place-list li { display: block; margin: 0 0 12px; }
+    #recent .place-list li > .place-link { display: inline-block; font-size: 16px; margin: 0 0 2px; }
+    #recent .place-list .place-more summary { min-height: 30px; }
+    /* the same soft shade behind all five: deeper at the top for the title and at the bottom for the rows */
+    :is(#story, #expertise, #interests, #experience, #recent) .stage-copy::after { height: 100% !important;
+        background: linear-gradient(to bottom, rgba(3, 12, 11, 0.55) 0%, rgba(3, 12, 11, 0.14) 30%, rgba(3, 12, 11, 0) 44%, rgba(3, 12, 11, 0.16) 58%, rgba(3, 12, 11, 0.68) 100%) !important; }
+}
+@media (max-width: 700px) and (orientation: portrait) {
+    /* the rows a touch brighter so they read on every scene, Expertise's bright doorway included */
+    :is(#story, #expertise, #interests, #experience, #recent) .place-more summary { color: rgba(238, 245, 242, 0.88); }
+    #expertise .stage-copy::after { background: linear-gradient(to bottom, rgba(3, 12, 11, 0.6) 0%, rgba(3, 12, 11, 0.2) 28%, rgba(3, 12, 11, 0.1) 42%, rgba(3, 12, 11, 0.45) 58%, rgba(3, 12, 11, 0.82) 100%) !important; }
+    /* Experience: no dash, the date and its role share the same left edge as the title */
+    #experience .tl .place-more summary::before { display: none !important; }
+    #experience .tl-year { margin-left: 0 !important; }
+    #experience .tl .place-more .more-body, #experience .tl .place-more p { margin-left: 0 !important; }
+}
