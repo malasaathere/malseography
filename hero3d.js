@@ -25,6 +25,7 @@ const mobile = Math.min(window.innerWidth, window.innerHeight) < 700 || /Mobi|An
 const probe = document.createElement('canvas');
 if (!(probe.getContext('webgl2'))) {
     document.documentElement.classList.add('no-webgl');
+    if (stillImg && stillImg.dataset.src) stillImg.src = stillImg.dataset.src;   // the still picture is fetched only when it is needed
     throw new Error('WebGL2 not available, showing the still image');
 }
 
@@ -575,8 +576,14 @@ const places = [];
 const build = o => o.kind === 'lake' ? buildLake({ ...o, mobile }) : buildPlace({ ...o, mobile, reduce });
 places[0] = await build(PLACES[0]);
 // each later place has a promise, so a move can wait for its place before it starts (never midway)
+// (Dec 29) they wait until the way in has finished, then build one at a time in the browser's quiet moments, so the
+// doorway and the first scene never stutter while the rest is being prepared
+const afterDoor = new Promise(r => { if (!document.getElementById('preload')) return r();
+    window.addEventListener('preloaded', () => r(), { once: true }); setTimeout(r, 25000); });
+const quiet = () => new Promise(r => window.requestIdleCallback ? requestIdleCallback(() => r(), { timeout: 700 }) : setTimeout(r, 120));
 const placeP = [Promise.resolve(places[0])];
-for (let i = 1; i < PLACES.length; i++) placeP[i] = placeP[i - 1].then(() => build(PLACES[i])).then(P => (places[i] = P));
+let chain = afterDoor;
+for (let i = 1; i < PLACES.length; i++) { chain = chain.then(quiet).then(() => build(PLACES[i])).then(P => (places[i] = P)); placeP[i] = chain; }
 const renderPass = composer.passes[0];
 const flashEl = document.getElementById('flash');
 let orbitActive = null, capX = -1, capY = -1, capK = '';
@@ -1049,9 +1056,9 @@ function frame(now) {
     // it only ever steps down, so the picture never pulses)
     // (measured only while resting: a change of sharpness mid-flight would show as a jump)
     if (nav.anim || subKey) { perfN = 0; perfT = 0; }
-    else if (mobile && t > 4) { perfN++; perfT += dt;
-        if (perfN >= 90) { const pr = renderer.getPixelRatio();
-            if (perfT / perfN > 0.026 && pr > 1.25) { renderer.setPixelRatio(Math.max(1.25, pr - 0.25)); resize(); }
+    else if (t > 4) { perfN++; perfT += dt;   // (Dec 29) computers too, down to 1 on a slow one
+        if (perfN >= 90) { const pr = renderer.getPixelRatio(), lo = mobile ? 1.25 : 1;
+            if (perfT / perfN > 0.026 && pr > lo) { renderer.setPixelRatio(Math.max(lo, pr - 0.25)); resize(); }
             perfN = 0; perfT = 0; } }
     requestAnimationFrame(frame);
 }

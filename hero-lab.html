@@ -20,6 +20,11 @@
         "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
     } }
     </script>
+    <!-- the 3D engine comes from jsDelivr: open the connection early and fetch it while the page is still being read -->
+    <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+    <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js" crossorigin>
+    <link rel="modulepreload" href="hero3d.js">
+    <!-- (the preload of the engine sits after the import map, which must come first) -->
 </head>
 <body>
     <!-- the way in: a dark lake at dusk, painted in layers with real depth (reeds near, him, the light, the hills far off);
@@ -197,7 +202,7 @@
     <a class="skip" href="#world">Skip to the world</a>
     <header class="lab-nav">
         <a class="lab-brand" href="#forest" aria-label="Malseography, back to the start">
-            <img src="assets/images/logo.png" alt="" width="28" height="28">
+            <img src="assets/images/logo-112.webp" alt="" width="28" height="28">
             <span>Malseography</span>
         </a>
         <nav class="lab-links" id="lab-links" aria-label="Sections">
@@ -231,7 +236,7 @@
 
     <div class="world" id="world-canvas" aria-hidden="true">
         <div id="world-gl"></div>
-        <img class="world-still" id="world-still" src="assets/images/scene-hero.webp" alt="">
+        <img class="world-still" id="world-still" data-src="assets/images/scene-hero.webp" alt="">
         <div class="flash" id="flash"></div>
     </div>
 
