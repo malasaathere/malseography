@@ -49,44 +49,61 @@
         <canvas class="pl-dust" id="pl-dust" aria-hidden="true"></canvas>
         <div class="pl-foot" aria-hidden="true"><span id="pl-pct">0%</span><p class="pl-note">The journey is starting</p></div>
     </div>
-    <script>
-    (() => {
-        const el = document.getElementById('preload'), pct = document.getElementById('pl-pct');
-        const cv = document.getElementById('pl-dust'), cx = cv.getContext('2d');
-        const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-        let target = 0.04, shown = 0, done = false, t0 = performance.now(), W = 0, H = 0, dpr = Math.min(1.5, devicePixelRatio || 1);   // (Dec 29) a soft painted scene: 1.5 is sharp enough and much lighter to draw
-        const size = () => { W = innerWidth; H = innerHeight; cv.width = W * dpr; cv.height = H * dpr; };
-        size(); addEventListener('resize', size);
-        window.__plSet = v => { target = Math.max(target, Math.min(0.97, v)); };
-        window.__plDone = () => { target = 1; done = true; };
+    <!-- (Dec 30) the doorway is drawn by its own worker on its own thread where the browser allows it (an OffscreenCanvas),
+         so the 3D world getting ready on the page's thread can no longer make it stall; elsewhere the same code runs on the page -->
+    <script type="text/plain" id="pl-engine">
+        let DBG = false, cv = null, cx = null, W = 0, H = 0, dpr = 1, reduce = false, SMALL = false, BASE = '', HP = null, HT = null;
+        let target = 0.04, shown = 0, done = false, t0 = 0, lastP = -1, preSent = false, started = false;
+        const post = m => self.postMessage(m);
+        const RAF = self.requestAnimationFrame ? f => self.requestAnimationFrame(f) : f => setTimeout(() => f(performance.now()), 16);
+        const mk = (w, h) => { if (typeof document !== 'undefined') { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; } return new OffscreenCanvas(w, h); };
+        const nW = i => i.naturalWidth || i.width, nH = i => i.naturalHeight || i.height;
+        const size = () => { cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); };
+        const load = (src, h) => {   // each picture decoded away from the page's thread
+            const url = BASE + 'assets/preload/' + src;
+            if (typeof createImageBitmap === 'function' && typeof fetch === 'function')
+                fetch(url).then(r => r.blob()).then(b => createImageBitmap(b)).then(bm => { h.i = bm; }).catch(() => { if (typeof Image !== 'undefined') viaImg(); });
+            else viaImg();
+            function viaImg() { const i = new Image(); i.decoding = 'async'; i.onload = () => { h.i = i; }; i.src = url; }
+        };
+        let mx = 0, my = 0;
+        self.onmessage = e => { const d = e.data;
+            if (d.t === 'init') { cv = d.canvas; cx = cv.getContext('2d'); W = d.W; H = d.H; dpr = d.dpr; reduce = d.reduce; SMALL = d.small; BASE = d.base; DBG = d.dbg; t0 = performance.now(); size(); start(); }
+            else if (d.t === 'size') { W = d.W; H = d.H; size(); }
+            else if (d.t === 'ptr') { mx = d.x / W - 0.5; my = d.y / H - 0.5; }
+            else if (d.t === 'set') target = Math.max(target, Math.min(0.97, d.v));
+            else if (d.t === 'done') { target = 1; done = true; }
+            else if (d.t === 'P') HP = d.v;
+            else if (d.t === 'T') HT = d.v;
+        };
+        function start() {
         // the painting, in layers, all in one 2560 x 1440 frame; d is how near each layer is
         const IW = 2560, IH = 1440, WL = 1012;   // WL: where the water meets the light
-        const img = src => { const i = new Image(); i.decoding = 'async'; i.src = 'assets/preload/' + src; return i; };
-        const L = { world: { i: img('world.webp'), x: 0, y: 0, d: 0 }, light: { i: img('light.webp'), x: 895, y: -23, d: 0.12 },
-                    him: { i: img('him.webp'), x: 832, y: 617, d: 0.4 }, reedL: { i: img('reedL.webp'), x: 0, y: 780, d: 1.1 }, reedR: { i: img('reedR.webp'), x: 1960, y: 820, d: 1.1 } };
-        const ok = o => o.i.complete && o.i.naturalWidth > 0;
+        const img = src => { const h = {}; load(src, h); return h; };
+        const L = { world: Object.assign(img('world.webp'), { x: 0, y: 0, d: 0 }), light: Object.assign(img('light.webp'), { x: 895, y: -23, d: 0.12 }),
+                    him: Object.assign(img('him.webp'), { x: 832, y: 617, d: 0.4 }), reedL: Object.assign(img('reedL.webp'), { x: 0, y: 780, d: 1.1 }), reedR: Object.assign(img('reedR.webp'), { x: 1960, y: 820, d: 1.1 }) };
+        const ok = o => !!o.i;
         // a soft light: a gaussian sprite, so nothing has an edge
-        const SP = document.createElement('canvas'); SP.width = SP.height = 64;
+        const SP = mk(64, 64);
         { const g = SP.getContext('2d'), gr = g.createRadialGradient(32, 32, 0, 32, 32, 32);
           for (let i = 0; i <= 10; i++) { const r = i / 10; gr.addColorStop(r, 'rgba(255,255,255,' + (Math.exp(-r * r * 4.5) * (1 - r)).toFixed(3) + ')'); }
           g.fillStyle = gr; g.fillRect(0, 0, 64, 64); }
         const tint = {};
-        const sprite = col => tint[col] || (tint[col] = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d');
+        const sprite = col => tint[col] || (tint[col] = (() => { const c = mk(64, 64); const g = c.getContext('2d');
             g.drawImage(SP, 0, 0); g.globalCompositeOperation = 'source-in'; g.fillStyle = 'rgb(' + col + ')'; g.fillRect(0, 0, 64, 64); return c; })());
         // him before the light comes: the same figure, dimmed into the dusk
         let HIMD = null;
-        const dim = () => { const i = L.him.i, c = document.createElement('canvas'); c.width = i.naturalWidth; c.height = i.naturalHeight; const g = c.getContext('2d');
+        const dim = () => { const i = L.him.i, c = mk(nW(i), nH(i)); const g = c.getContext('2d');
             g.drawImage(i, 0, 0); g.globalCompositeOperation = 'source-atop'; g.fillStyle = 'rgba(6, 22, 20, 0.78)'; g.fillRect(0, 0, c.width, c.height); HIMD = c; };
         // the doorway's light, revealed from the water outwards (drawn into its own canvas each frame)
-        const LC = document.createElement('canvas'), lg = LC.getContext('2d'); let lcFill = -1;
+        const LC = mk(1, 1), lg = LC.getContext('2d'); let lcFill = -1;
         // soft glints lifting through the light, and a few gold motes drifting over the lake
-        const rnd = Math.random, small = innerWidth < 700, COL = ['236, 250, 244', '200, 238, 226', '255, 236, 196', '255, 170, 200', '170, 200, 255'];
+        const rnd = Math.random, small = SMALL, COL = ['236, 250, 244', '200, 238, 226', '255, 236, 196', '255, 170, 200', '170, 200, 255'];
         const G = []; for (let i = 0; i < (reduce ? 0 : small ? 160 : 320); i++) { const u = (rnd() + rnd() + rnd()) / 3;
             G.push({ x: 1090 + u * 380, y: rnd() * WL, v: 14 + rnd() * 60, s: 1.2 + rnd() * rnd() * 4, c: rnd() < 0.6 ? 0 : (rnd() * 5) | 0, o: rnd() * 6.28, th: rnd() * 0.9 }); }
         const M = []; for (let i = 0; i < (reduce ? 0 : 40); i++) M.push({ x: rnd() * IW, y: 300 + rnd() * 900, s: 2 + rnd() * 5, o: rnd() * 6.28, v: 4 + rnd() * 10 });
-        let px = 0, py = 0, mx = 0, my = 0;
-        addEventListener('pointermove', e => { mx = e.clientX / W - 0.5; my = e.clientY / H - 0.5; }, { passive: true });
-        let phase = 'load', bt = 0, last = t0, fadeIn = 0, pfN = 0, pfT = 0;
+        let px = 0, py = 0;
+        let plV = 0, phase = 'load', bt = 0, last = t0, fadeIn = 0, pfN = 0, pfT = 0;
         const ease = k => k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2, cl = k => Math.max(0, Math.min(1, k));
         function frame(now) {
             const dt = Math.min(phase === 'enter' ? 0.1 : 0.05, (now - last) / 1000); last = now;   // the walk keeps its own time, even on a slow frame
@@ -96,14 +113,19 @@
                 if (pfN >= 30) { if (pfT / pfN > 0.022 && dpr > 0.75) { dpr = Math.max(0.75, dpr - 0.25); size(); if (dpr <= 1) G.length = Math.min(G.length, 140); }
                     pfN = 0; pfT = 0; } }
             if (!done) target = Math.min(0.9, target + dt * 0.012);
-            shown += (target - shown) * Math.min(1, dt * (done ? 5 : 2.4));
-            const sh = window.__plP != null ? window.__plP : shown;   // __plP: hold the filling at one point, for checking it
-            const p = Math.round(sh * 100); pct.textContent = p + '%'; el.setAttribute('aria-valuenow', p);
-            if (phase === 'load' && done && shown > 0.995 && now - t0 > 1800) {
-                if (reduce) return leave();
-                phase = 'enter'; bt = 0; el.classList.add('is-bursting');
+            // (Dec 30) the filling glides at a steady, capped speed, easing in at the start and out at the end, however the
+            // loading arrives (in bursts on a fast connection), so the doorway never jumps from faint to full
+            { const gap = target - shown, ramp = Math.min(1, (now - t0) / 900);
+              const vmax = (done ? 0.62 : 0.34) * (0.35 + 0.65 * ramp * ramp);
+              plV += ((gap > 0 ? Math.min(vmax, gap * 2.2) : 0) - plV) * Math.min(1, dt * 4);
+              shown = Math.min(1, shown + Math.max(0, plV) * dt); if (done && 1 - shown < 0.004) shown = 1; }
+            const sh = HP != null ? HP : shown;   // __plP: hold the filling at one point, for checking it
+            const p = Math.round(sh * 100); if (p !== lastP) { lastP = p; post({ p }); } if (DBG) post({ ft: Math.round(now), fp: Math.round(sh * 1000) });
+            if (phase === 'load' && done && shown >= 1 && now - t0 > 1800) {
+                if (reduce) return post({ leave: 1 });
+                phase = 'enter'; bt = 0; post({ burst: 1 });
             }
-            if (phase === 'enter') bt = window.__plT != null ? window.__plT : bt + dt;   // __plT: hold the walk-through at one moment
+            if (phase === 'enter') bt = HT != null ? HT : bt + dt;   // __plT: hold the walk-through at one moment
             const tw = now / 1000, fill = cl(sh * 1.05);
             const walk = phase === 'enter' ? Math.pow(ease(cl(bt / 2.3)), 1.7) : 0;
             // the frame: the painting covers the screen, kept centred between him and the light on narrow screens
@@ -121,20 +143,20 @@
                 const z = 1 + (Z - 1) * (1 + o.d * 0.9), sx = -(px * 14 + Math.sin(tw * 0.21) * 4) * o.d, sy = -(py * 8) * o.d;
                 cx.setTransform(dpr * z * s, 0, 0, dpr * z * s, dpr * (fX + (ox - fX) * z + sx), dpr * (fY + (oy - fY) * z + sy));
                 cx.globalAlpha = alpha * fadeIn; cx.globalCompositeOperation = comp || 'source-over';
-                cx.drawImage(src || o.i, o.x, o.y);
+                if (src && src.__w) cx.drawImage(src, o.x, o.y, src.__w, src.__h); else cx.drawImage(src || o.i, o.x, o.y);
             };
             if (ready) {
                 put(L.world, 1);
                 // the light rises out of the water: revealed upwards and in its reflection downwards from the waterline
                 if (ok(L.light) && fill > 0.01) {
-                    const li = L.light.i; if (LC.width !== li.naturalWidth) { LC.width = li.naturalWidth; LC.height = li.naturalHeight; lcFill = -1; }
+                    const li = L.light.i; if (!LC.__w) { LC.__w = nW(li); LC.__h = nH(li); LC.width = Math.ceil(LC.__w / 2); LC.height = Math.ceil(LC.__h / 2); lcFill = -1; }   // (Dec 30) a soft glow: drawn at half size, a quarter of the work, shown at full size
                     if (Math.abs(fill - lcFill) > 0.002) { lcFill = fill;   // (Dec 29) the revealed light is redrawn only when the filling has moved on
-                    lg.globalCompositeOperation = 'source-over'; lg.clearRect(0, 0, LC.width, LC.height); lg.drawImage(li, 0, 0);
-                    const wl = WL - L.light.y, up = wl * Math.min(1, fill * 1.12), dn = (LC.height - wl) * Math.min(1, fill * 1.3);
+                    lg.setTransform(0.5, 0, 0, 0.5, 0, 0); lg.globalCompositeOperation = 'source-over'; lg.clearRect(0, 0, LC.__w, LC.__h); lg.drawImage(li, 0, 0);
+                    const wl = WL - L.light.y, up = wl * Math.min(1, fill * 1.12), dn = (LC.__h - wl) * Math.min(1, fill * 1.3);
                     const gr = lg.createLinearGradient(0, wl - up - 160, 0, wl + dn + 120);
                     const t = v => cl((v - (wl - up - 160)) / (up + dn + 280));
                     gr.addColorStop(0, 'rgba(0,0,0,0)'); gr.addColorStop(t(wl - up + 40), 'rgba(0,0,0,1)'); gr.addColorStop(t(wl + dn - 60), 'rgba(0,0,0,1)'); gr.addColorStop(1, 'rgba(0,0,0,0)');
-                    lg.globalCompositeOperation = 'destination-in'; lg.fillStyle = gr; lg.fillRect(0, 0, LC.width, LC.height); }
+                    lg.globalCompositeOperation = 'destination-in'; lg.fillStyle = gr; lg.fillRect(0, 0, LC.__w, LC.__h); }
                     put(L.light, (0.35 + 0.65 * fill) * (0.94 + 0.06 * Math.sin(tw * 1.7)), LC);
                     // a soft glow where it stands on the water, swelling with it
                     const o = L.light, z = 1 + (Z - 1) * (1 + o.d * 0.9);
@@ -180,18 +202,62 @@
                 cx.globalCompositeOperation = 'source-over'; }
             cx.globalAlpha = 1;
             if (phase === 'enter') {
-                el.style.opacity = (1 - cl((bt - 1.8) / 0.9)).toFixed(3);
-                if (bt > 1.6 && !document.documentElement.classList.contains('preloaded')) document.documentElement.classList.add('preloaded');
-                if (bt > 2.75 && window.__plT == null) return leave();
+                post({ op: (1 - cl((bt - 1.8) / 0.9)).toFixed(3) });
+                if (bt > 1.6 && !preSent) { preSent = true; post({ pre: 1 }); }
+                if (bt > 2.75 && HT == null) return post({ leave: 1 });
             }
-            requestAnimationFrame(frame);
+            RAF(frame);
         }
+        RAF(frame);
+        }
+    </script>
+    <script>
+    (() => {
+        const el = document.getElementById('preload'), pct = document.getElementById('pl-pct');
+        let cv = document.getElementById('pl-dust');
+        const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+        const dpr = Math.min(1.5, devicePixelRatio || 1);   // (Dec 29) a soft painted scene: 1.5 is sharp enough and much lighter to draw
+        const html = document.documentElement, src = document.getElementById('pl-engine').textContent;
+        const init = c => ({ t: 'init', canvas: c, W: innerWidth, H: innerHeight, dpr, reduce, small: innerWidth < 700, base: location.href.replace(/[#?].*$/, '').replace(/[^/]*$/, ''), dbg: /pldbg/.test(location.search) });
+        const onMsg = d => {
+            if (d.p != null) { pct.textContent = d.p + '%'; el.setAttribute('aria-valuenow', d.p); }
+            if (d.burst) el.classList.add('is-bursting');
+            if (d.op != null) el.style.opacity = d.op;
+            if (d.pre) html.classList.add('preloaded');
+            if (d.leave) leave();
+            if (d.ft) (window.__plF = window.__plF || []).push([d.ft, d.fp]);
+        };
+        let send = null, heard = false, queue = [];
+        const onPage = () => {   // the same drawing, on the page's own thread
+            const S = { postMessage: d => onMsg(d), requestAnimationFrame: f => requestAnimationFrame(f), onmessage: null };
+            new Function('self', src)(S); window.__plMode = 'page';
+            send = m => S.onmessage({ data: m }); send(init(cv));
+            queue.forEach(m => send(m)); queue = [];
+        };
+        const tell = m => { if (send) send(m); else queue.push(m); };
+        try {
+            if (!cv.transferControlToOffscreen || typeof OffscreenCanvas === 'undefined' || typeof Worker === 'undefined') throw 0;
+            const wk = new Worker(URL.createObjectURL(new Blob([src], { type: 'text/javascript' })));
+            const fresh = cv.cloneNode(false);   // kept aside in case the worker can't start
+            const off = cv.transferControlToOffscreen();
+            const fallback = () => { if (heard) return; heard = true; try { wk.terminate(); } catch (e) {} cv.replaceWith(fresh); cv = fresh; send = null; onPage(); };
+            wk.onerror = fallback;
+            wk.onmessage = e => { heard = true; window.__plMode = 'worker'; onMsg(e.data); };
+            wk.postMessage(init(off), [off]);
+            send = m => wk.postMessage(m);
+            setTimeout(() => { if (!heard) fallback(); }, 2500);   // nothing drawn yet: draw it here instead
+        } catch (e) { onPage(); }
+        addEventListener('resize', () => tell({ t: 'size', W: innerWidth, H: innerHeight }));
+        addEventListener('pointermove', e => tell({ t: 'ptr', x: e.clientX, y: e.clientY }), { passive: true });
+        window.__plSet = v => tell({ t: 'set', v });
+        window.__plDone = () => tell({ t: 'done' });
+        Object.defineProperty(window, '__plP', { set: v => tell({ t: 'P', v }), configurable: true });
+        Object.defineProperty(window, '__plT', { set: v => tell({ t: 'T', v }), configurable: true });
         function leave() {
             document.documentElement.classList.add('preloaded');
             el.remove(); delete window.__plSet;
             window.dispatchEvent(new Event('preloaded'));
         }
-        requestAnimationFrame(frame);
         setTimeout(() => window.__plDone(), 20000);
         setTimeout(() => document.getElementById('preload') && leave(), 30000);
         const nw = () => document.documentElement.classList.contains('no-webgl') && window.__plDone();

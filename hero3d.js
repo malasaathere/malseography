@@ -1060,7 +1060,12 @@ function warm() {
             ms.forEach(m => { for (const k in m) { const v = m[k]; if (v && v.isTexture) set.add(v); }
                 if (m.uniforms) for (const u of Object.values(m.uniforms)) if (u && u.value && u.value.isTexture) set.add(u.value); }); });
         warmTex = [...set]; }
-    const tx = warmTex.shift(); if (tx) { try { renderer.initTexture(tx); } catch {} if (warmTex.length) return; }
+    // (Dec 30) each picture is first decoded by the browser off the main thread (img.decode), so sending it to the
+    // graphics card no longer stalls the doorway's motion; one picture per frame, as before
+    const tx = warmTex[0];
+    if (tx) { const im = tx.image;
+        if (im && im.decode && !tx.userData.__dec) { if (!tx.userData.__decP) tx.userData.__decP = im.decode().catch(() => {}).then(() => { tx.userData.__dec = true; }); return; }
+        warmTex.shift(); try { renderer.initTexture(tx); } catch {} if (warmTex.length) return; }
     warmed = 'pending';
     const door = document.getElementById('preload');
     if (!door || door.classList.contains('is-bursting')) { composer.render(); warmed = true; }
@@ -1069,14 +1074,16 @@ function frame(now) {
     if (!visible) return;
     const dt = last ? Math.min(0.05, (now - last) / 1000) : 0.016;
     last = now;
-    update(dt);
+    const door0 = document.getElementById('preload');
+    // (Dec 30) while the doorway covers everything and the world is ready, the world rests completely (no updates either)
+    if (!(door0 && warmed === true && !door0.classList.contains('is-bursting'))) update(dt);
     // (Dec 29) while the doorway still covers everything, the world is drawn once (so it is ready) and then rests until
     // the walk through the doorway begins, leaving the whole device to the preloader's own motion
     const door = document.getElementById('preload');
     if (!warmed) warm();
     // (Dec 29) during the walk the doorway still covers the screen until it starts to fade, so the world is drawn once as
     // the walk begins and then again only from the moment it can be seen
-    else if (!door || (door.classList.contains('is-bursting') && (!walkSeen || parseFloat(door.style.opacity || '1') < 0.999))) { composer.render(); if (door) walkSeen = true; }
+    else if (!door || (door.classList.contains('is-bursting') && parseFloat(door.style.opacity || '1') < 0.999)) { composer.render(); if (door) walkSeen = true; }
     else if (door && warmed === 'pending') { composer.render(); warmed = true; }
     // phones that can't keep up draw at a slightly lower sharpness instead of stuttering (checked every 3 seconds;
     // it only ever steps down, so the picture never pulses)
