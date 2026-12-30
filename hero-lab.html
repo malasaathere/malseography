@@ -264,18 +264,33 @@
         new MutationObserver(nw).observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
         // the opening words resolve out of scrambled letters as the world opens
         const GL = 'ABCDEFGHJKLMNPQRSTUVWXYZ0123456789#%&*+=<>/';
+        // (Dec 30) every letter keeps its own place and size while it resolves: the real letter holds the space (unseen)
+        // and the passing glyph is drawn over it, so the line never re-wraps or changes width and nothing jumps at the end
         function scramble(root, delay) {
             const nodes = []; const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
-            while (w.nextNode()) if (w.currentNode.nodeValue.trim()) nodes.push({ n: w.currentNode, txt: w.currentNode.nodeValue });
-            const total = nodes.reduce((a, b) => a + b.txt.length, 0), dur = Math.min(1100, 380 + total * 22), st = performance.now() + delay;
+            while (w.nextNode()) if (w.currentNode.nodeValue.trim()) nodes.push(w.currentNode);
             root.setAttribute('aria-label', root.textContent.trim());
+            const cells = [], parts = [];
+            nodes.forEach(n => {
+                const frag = document.createDocumentFragment(), col = getComputedStyle(n.parentNode).color;
+                n.nodeValue.split(/(\s+)/).forEach(word => {
+                    if (!word) return;
+                    if (/^\s+$/.test(word)) { frag.appendChild(document.createTextNode(word)); return; }
+                    const wsp = document.createElement('span'); wsp.className = 'sc-w'; wsp.style.setProperty('--sc', col);
+                    for (const ch of word) { const c = document.createElement('span'); c.className = 'sc-c is-off'; c.textContent = ch; wsp.appendChild(c); cells.push(c); }
+                    frag.appendChild(wsp);
+                });
+                const holder = document.createElement('span'); holder.className = 'sc-h'; holder.setAttribute('aria-hidden', 'true'); holder.appendChild(frag);
+                parts.push([n, holder]); n.replaceWith(holder);
+            });
+            const total = cells.length, dur = Math.min(1100, 380 + total * 22), st = performance.now() + delay;
             const tick = now => {
-                const k = Math.max(0, (now - st) / dur); let seen = 0;
-                for (const o of nodes) { let out = '';
-                    for (let i = 0; i < o.txt.length; i++, seen++) { const ch = o.txt[i];
-                        out += ch === ' ' || k >= 1 || seen / total < k * 1.15 - 0.15 ? ch : (seen / total < k * 1.15 + 0.1 ? GL[(Math.random() * GL.length) | 0] : '\u00a0'); }
-                    o.n.nodeValue = out; }
-                if (k < 1) requestAnimationFrame(tick); else { nodes.forEach(o => (o.n.nodeValue = o.txt)); root.removeAttribute('aria-label'); }
+                const k = Math.max(0, (now - st) / dur);
+                cells.forEach((c, i) => { const f = i / total;
+                    if (k >= 1 || f < k * 1.15 - 0.15) { if (c.className !== 'sc-c') c.className = 'sc-c'; }
+                    else if (f < k * 1.15 + 0.1) { c.className = 'sc-c is-glyph'; c.dataset.g = GL[(Math.random() * GL.length) | 0]; }
+                    else if (c.className !== 'sc-c is-off') c.className = 'sc-c is-off'; });
+                if (k < 1) requestAnimationFrame(tick); else { parts.forEach(([n, h]) => h.replaceWith(n)); root.removeAttribute('aria-label'); }
             };
             requestAnimationFrame(tick);
         }

@@ -1070,3 +1070,9 @@ html::-webkit-scrollbar, body::-webkit-scrollbar { display: none; width: 0; heig
 #contact .socials a::after, #contact .mail a::after { content: ''; position: absolute; left: -6px; right: -6px; top: -12px; bottom: -12px; }
 #contact .mail a::after { top: -9px; bottom: -9px; }
 @media (max-width: 860px) { .lab-menu { padding: 14px 10px; margin: -6px -10px; } }
+
+/* the opening words resolving (Dec 30): each letter keeps its place; the passing glyph is drawn over it */
+.sc-w { white-space: nowrap; }
+.sc-c { position: relative; }
+.sc-c.is-off, .sc-c.is-glyph { color: transparent; }
+.sc-c.is-glyph::after { content: attr(data-g); position: absolute; left: 50%; top: 0; transform: translateX(-50%); color: var(--sc); }

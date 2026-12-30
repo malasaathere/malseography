@@ -687,9 +687,9 @@ const realResize = () => {
     seenW = w; seenH = h; return true;
 };
 window.addEventListener('resize', () => {
-    if (!mobile) { resize(); onScroll(); if (reduce) renderStill(); return; }
+    if (!mobile) { resize(); onScroll(); if (reduce) renderStill(); else if (visible) composer.render(); return; }
     clearTimeout(rzT);
-    rzT = setTimeout(() => { if (!realResize()) return; resize(); onScroll(); if (reduce) renderStill(); settleSoon(250); }, 180);
+    rzT = setTimeout(() => { if (!realResize()) return; resize(); onScroll(); if (reduce) renderStill(); else if (visible) composer.render(); settleSoon(250); }, 180);
 }, { passive: true });
 // if a phone runs out of graphics memory the browser drops the 3D picture: start again at the same place, cleanly
 renderer.domElement.addEventListener('webglcontextlost', e => { e.preventDefault(); setTimeout(() => location.reload(), 400); });
@@ -1091,7 +1091,7 @@ function frame(now) {
     if (nav.anim || subKey) { perfN = 0; perfT = 0; }
     else if (t > 4) { perfN++; perfT += dt;   // (Dec 29) computers too, down to 1 on a slow one
         if (perfN >= 90) { const pr = renderer.getPixelRatio(), lo = mobile ? 1.25 : 1;
-            if (perfT / perfN > 0.026 && pr > lo) { renderer.setPixelRatio(Math.max(lo, pr - 0.25)); resize(); }
+            if (perfT / perfN > 0.026 && pr > lo) { renderer.setPixelRatio(Math.max(lo, pr - 0.25)); resize(); onScroll(); composer.render(); }   // (Dec 30) drawn again at once: a resized canvas is blank until it is redrawn, which showed as a black flash on iPhone
             perfN = 0; perfT = 0; } }
     requestAnimationFrame(frame);
 }
