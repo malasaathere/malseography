@@ -560,7 +560,7 @@ PLACES.push(
     place('prism-door', [1536, 864], [1040, 160, 1490, 824], [1320, 790], { rimDir: [-0.014, -0.004], rim: [1.0, 0.9, 0.7], warmth: 0.6 }),
     place('star-river', [1536, 864], [570, 320, 890, 864], [720, 842], { rimDir: [0.012, -0.004], rim: [0.75, 0.95, 1.0], warmth: 0.25 }),
     place('light-rings', [1536, 864], [110, 220, 460, 764], [285, 733], { rimDir: [0.014, -0.006], rim: [1.0, 0.85, 0.6], warmth: 0.6 }),
-    place('floating', [1536, 864], [420, 40, 1120, 820], [770, 480], { figK: 0.97, depthScale: 0.22, shiftX: -0.05,
+    place('floating', [1536, 864], [420, 40, 1120, 820], [770, 480], { figOnTop: true, figK: 0.97, depthScale: 0.22, shiftX: -0.05,
         works: (window.JOURNEY_WORKS?.projects || []) }),
     place('recent', [1672, 941], [1160, 270, 1560, 854], [1395, 825], { rimDir: [-0.012, -0.006], warmth: 0.55 }),
     place('contact', [1672, 941], [500, 420, 1090, 941], [795, 941], { rimDir: [0.0, -0.012], rim: [1.0, 0.82, 0.5], depthScale: 0.2, warmth: 0.6, noPhoneFrame: true })

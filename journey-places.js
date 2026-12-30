@@ -116,12 +116,15 @@ export async function buildPlace(opts) {
                 tc.rgb = mix(tc.rgb, vec3(0.08, 0.2, 0.19), 0.06);
                 diffuseColor *= tc;`);
         };
+        // (Dec 30) a figure floating in front of the scene is never cut by the painting's ground behind him (his boots were)
+        if (opts.figOnTop) fmat.depthTest = false;
         figure = new THREE.Mesh(fgeo, fmat);
         figure.position.set((A.x + B.x) / 2, A.y, A.z);
         figure.renderOrder = 2;
         scene.add(figure);
         // his outline in the depth buffer only: what flies behind him is hidden by him
         const dmat = new THREE.MeshBasicMaterial({ map: fmat.map, alphaTest: 0.6, colorWrite: false });
+        if (opts.figOnTop) dmat.depthTest = false;
         const dmask = new THREE.Mesh(fgeo, dmat); dmask.position.copy(figure.position); dmask.renderOrder = 1.5;
         figure.userData.mask = dmask; scene.add(dmask);
         // a soft contact shadow under his feet
