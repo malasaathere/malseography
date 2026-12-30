@@ -454,6 +454,7 @@
     const closeSheet = () => {
         if (sheet.hidden || sheet.classList.contains('is-closing')) return;
         sheet.classList.remove('is-up'); sheet.classList.add('is-closing');
+        if (!popped && history.state && history.state.chSheet) { try { history.back(); } catch (e) {} } popped = false;
         setTimeout(() => {
             if (back) { const [box, nodes] = back; nodes.forEach(n => box.appendChild(n));
                 box.querySelectorAll('details[open]').forEach(d => d.open = false); box.classList.remove('is-single'); }
@@ -471,7 +472,10 @@
         sheet.classList.toggle('is-single', ds.length === 1); if (ds.length === 1) ds[0].open = true;
         sheet.dataset.ch = id; sScroll.scrollTop = 0; sheet.hidden = false; void panel.offsetWidth; sheet.classList.add('is-up');
         setTimeout(() => sheet.querySelector('.ch-close').focus({ preventScroll: true }), 50);
+        try { history.pushState({ chSheet: 1 }, ''); } catch (e) {}   // the phone's Back closes the sheet instead of leaving the site
     };
+    addEventListener('popstate', () => { if (!sheet.hidden) { popped = true; closeSheet(); } });
+    let popped = false;
     sBody.addEventListener('toggle', e => {   // one row open at a time, the opened row eased into view
         const d = e.target; if (!(d instanceof HTMLDetailsElement) || !d.open || sheet.classList.contains('is-single')) return;
         sBody.querySelectorAll('details[open]').forEach(o => { if (o !== d && !o.contains(d)) o.open = false; });
