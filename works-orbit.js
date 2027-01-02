@@ -20,8 +20,8 @@ function placeholderTex(ar, label = 'A new piece lands here') {
     g.beginPath(); g.arc(w / 2, h * 0.42, 26, 0, Math.PI * 2); g.stroke();
     g.beginPath(); g.moveTo(w / 2 - 10, h * 0.42); g.lineTo(w / 2 + 10, h * 0.42); g.moveTo(w / 2, h * 0.42 - 10); g.lineTo(w / 2, h * 0.42 + 10); g.stroke();
     g.fillStyle = 'rgba(232,241,238,0.75)'; g.textAlign = 'center';
-    g.font = 'italic 34px "Instrument Serif", Georgia, serif'; g.fillText(label, w / 2, h * 0.6);
-    g.fillStyle = 'rgba(232,241,238,0.45)'; g.font = '500 16px "Inter Tight", sans-serif';
+    g.font = 'italic 34px "Perfect Harmony", "Instrument Serif", Georgia, serif'; g.fillText(label, w / 2, h * 0.6);
+    g.fillStyle = 'rgba(232,241,238,0.45)'; g.font = '500 16px "Hanken Grotesk", "Inter Tight", sans-serif';
     g.fillText('P L A C E H O L D E R', w / 2, h * 0.68);
     const t = new THREE.CanvasTexture(c);
     return t;
